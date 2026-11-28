@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { createBrowserRouter, createMemoryRouter, type RouteObject } from "react-router-dom";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
+import { StartPage } from "@/features/start/StartPage";
 import { CapabilitiesPage } from "@/features/capabilities/CapabilitiesPage";
 import { DomainsPage } from "@/features/domains/DomainsPage";
 import { ContactsPage } from "@/features/contacts/ContactsPage";
@@ -24,6 +25,7 @@ import { ALL_ITEMS } from "./navigation";
 const handle = (titleKey: string): RouteHandle => ({ titleKey });
 
 const screens: Record<string, ReactElement> = {
+  "/overview": <DashboardPage />,
   "/connection": <ConnectionPage />,
   "/domains": <DomainsPage />,
   "/contacts": <ContactsPage />,
@@ -46,7 +48,7 @@ export const routes: RouteObject[] = [
     element: <AppShell />,
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <DashboardPage />, handle: handle("nav.overview.label") },
+      { index: true, element: <StartPage />, handle: handle("nav.start.label") },
       ...ALL_ITEMS.filter((item) => item.to !== "/").map(
         (item): RouteObject => ({
           path: item.to.slice(1),

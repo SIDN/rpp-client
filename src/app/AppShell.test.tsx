@@ -48,8 +48,8 @@ describe("application shell", () => {
     expect(screen.getByRole("main")).toBeInTheDocument();
     expect(screen.getByRole("banner")).toHaveTextContent("Not connected");
     expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#main");
-    expect(screen.getByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("heading", { level: 1, name: "Start using RPP" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Start/ })).toHaveAttribute("aria-current", "page");
   });
 
   it("routes to every screen of the menu, sets the title and moves focus to the content", () => {
@@ -61,7 +61,7 @@ describe("application shell", () => {
     expect(screen.getByRole("main")).toHaveFocus();
     expect(within(nav).getByRole("link", { name: /Domain names/ })).toHaveAttribute("aria-current", "page");
 
-    for (const label of ["Contacts", "Hosts", "Organisations", "Users", "Messages", "Processes", "Capabilities", "Exchanges", "Schemas", "Settings", "Connection"]) {
+    for (const label of ["Overview", "Contacts", "Hosts", "Organisations", "Users", "Messages", "Processes", "Capabilities", "Exchanges", "Schemas", "Settings", "Connection"]) {
       fireEvent.click(screen.getByRole("link", { name: new RegExp(`^${label}`) }));
       expect(screen.getByRole("heading", { level: 1, name: label })).toBeInTheDocument();
     }

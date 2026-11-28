@@ -4,6 +4,7 @@ import {
   Building2,
   Cable,
   Globe,
+  House,
   Inbox,
   LayoutDashboard,
   ListChecks,
@@ -42,20 +43,14 @@ export interface NavGroup {
 
 export const NAVIGATION: readonly NavGroup[] = [
   {
-    id: "overview",
-    items: [
-      {
-        to: "/",
-        labelKey: "nav.overview.label",
-        icon: LayoutDashboard,
-        purposeKey: "nav.overview.purpose",
-      },
-    ],
+    id: "start",
+    items: [{ to: "/", labelKey: "nav.start.label", icon: House, purposeKey: "nav.start.purpose" }],
   },
   {
     id: "registry",
     labelKey: "nav.group.registry",
     items: [
+      { to: "/overview", labelKey: "nav.overview.label", icon: LayoutDashboard, purposeKey: "nav.overview.purpose" },
       { to: "/domains", labelKey: "nav.domainNames.label", icon: Globe, requires: "domainName", purposeKey: "nav.domainNames.purpose" },
       { to: "/contacts", labelKey: "nav.contacts.label", icon: UserRound, requires: "contact", purposeKey: "nav.contacts.purpose" },
       { to: "/hosts", labelKey: "nav.hosts.label", icon: Server, requires: "host", purposeKey: "nav.hosts.purpose" },

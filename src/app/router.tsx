@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { createBrowserRouter, createMemoryRouter, type RouteObject } from "react-router-dom";
 import { DashboardPage } from "@/features/dashboard/DashboardPage";
+import { ReferencesPage } from "@/features/references/ReferencesPage";
 import { StartPage } from "@/features/start/StartPage";
 import { CapabilitiesPage } from "@/features/capabilities/CapabilitiesPage";
 import { DomainsPage } from "@/features/domains/DomainsPage";
@@ -26,6 +27,7 @@ const handle = (titleKey: string): RouteHandle => ({ titleKey });
 
 const screens: Record<string, ReactElement> = {
   "/overview": <DashboardPage />,
+  "/references": <ReferencesPage />,
   "/connection": <ConnectionPage />,
   "/domains": <DomainsPage />,
   "/contacts": <ContactsPage />,

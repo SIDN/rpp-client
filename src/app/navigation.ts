@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  BookOpen,
   Braces,
   Building2,
   Cable,
@@ -44,7 +45,10 @@ export interface NavGroup {
 export const NAVIGATION: readonly NavGroup[] = [
   {
     id: "start",
-    items: [{ to: "/", labelKey: "nav.start.label", icon: House, purposeKey: "nav.start.purpose" }],
+    items: [
+      { to: "/", labelKey: "nav.start.label", icon: House, purposeKey: "nav.start.purpose" },
+      { to: "/references", labelKey: "nav.references.label", icon: BookOpen, purposeKey: "nav.references.purpose" },
+    ],
   },
   {
     id: "registry",

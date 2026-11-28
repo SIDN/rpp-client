@@ -169,8 +169,15 @@ describe("users on the server", () => {
 });
 
 describe("synthesized users", () => {
-  it("makes up users without a connection, and sends nothing", async () => {
-    const { calls } = renderPage(() => answer({}), { status: "not-started" }, USER_PROFILE, true);
+  it("is not shown before there is a connection either", () => {
+    renderPage(() => answer({}), { status: "not-started" }, USER_PROFILE, true);
+    expect(screen.getByText("Connect to a server first")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByTestId("users-organisation")).toBeNull();
+  });
+
+  it("makes up users, even when the server offers no users, and sends nothing", async () => {
+    const { calls } = renderPage(() => answer({}), discoveryWith(["organisation"]), USER_PROFILE, true);
     expect(screen.getByText("Synthesized data")).toBeInTheDocument();
     expect(screen.getByTestId("users-organisation")).toHaveTextContent("ORG-1");
     const list = await table();
@@ -180,7 +187,7 @@ describe("synthesized users", () => {
   });
 
   it("uses an example organisation when no profile names one", async () => {
-    renderPage(() => answer({}), { status: "not-started" }, PROFILE, true);
+    renderPage(() => answer({}), undefined, PROFILE, true);
     expect(screen.getByTestId("users-organisation")).toHaveTextContent("Users of organisation ORG-EXAMPLE.");
     expect(await table()).toBeInTheDocument();
   });

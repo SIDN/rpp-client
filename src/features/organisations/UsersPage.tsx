@@ -27,28 +27,23 @@ function OrganisationLine({ organisation, username }: { organisation: string; us
  * own organisation (draft-ietf-rpp-data-objects 16). With synthesized data on, the users are made up and nothing is sent.
  */
 export function UsersPage() {
-  const { session, lastProfile } = useConnection();
+  const { session } = useConnection();
   const { settings } = useSettings();
 
-  // Made-up users need no server, so they need no connection either.
-  if (settings.synthesizeData) {
-    const account = accountOf(session?.profile ?? lastProfile);
-    const organisation = account?.organisation ?? EXAMPLE_ORGANISATION;
-    return (
-      <>
-        {header()}
-        <div className="flex flex-col gap-6">
-          <OrganisationLine organisation={organisation} username={account?.username} />
-          <SyntheticUsers key={organisation} organisationId={organisation} />
-        </div>
-      </>
-    );
-  }
-
   return (
-    <ScreenGate header={header()} type="user" notOffered={t("users.connection.notOffered")} notListed={t("users.connection.discoveryNotListed")}>
+    <ScreenGate header={header()} synthetic={settings.synthesizeData} type="user" notOffered={t("users.connection.notOffered")} notListed={t("users.connection.discoveryNotListed")}>
       {() => {
         const account = accountOf(session?.profile);
+        // Made-up data needs the connection only for whose data it is; without an organisation an example one is used.
+        if (settings.synthesizeData) {
+          const organisation = account?.organisation ?? EXAMPLE_ORGANISATION;
+          return (
+            <div className="flex flex-col gap-6">
+              <OrganisationLine organisation={organisation} username={account?.username} />
+              <SyntheticUsers key={organisation} organisationId={organisation} />
+            </div>
+          );
+        }
         if (!account) {
           return (
             <Callout tone="warning" title={t("users.organisation.missingTitle")}>

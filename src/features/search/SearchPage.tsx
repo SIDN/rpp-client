@@ -92,7 +92,7 @@ export function SearchPage() {
   const discovery = useDiscoveryState();
   const { session } = useConnection();
 
-  if (discovery.status === "not-started") {
+  if (discovery.status === "not-started" || !session) {
     return (
       <>
         {header()}
@@ -105,16 +105,6 @@ export function SearchPage() {
       <>
         {header()}
         <Callout tone="info" title={t("search.connection.readingCapabilities")} />
-      </>
-    );
-  }
-  if (!session) {
-    return (
-      <>
-        {header()}
-        <Callout tone="warning" title={discovery.status === "failed" ? t("search.connection.capabilitiesFailed") : t("search.connection.noConnection")}>
-          {discovery.status === "failed" ? discovery.error.message : t("search.connection.setUpFirst")}
-        </Callout>
       </>
     );
   }

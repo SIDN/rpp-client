@@ -28,30 +28,25 @@ function ParentLine({ parent, username }: { parent: string; username: string | u
  * nothing is sent. A link with `?name=` (from Search) shows that organisation at once.
  */
 export function OrganisationsPage() {
-  const { session, lastProfile } = useConnection();
+  const { session } = useConnection();
   const { settings } = useSettings();
   const [params] = useSearchParams();
   const [initial] = useState(() => params.get("name")?.trim() || undefined);
 
-  // Made-up organisations need no server, so they need no connection either.
-  if (settings.synthesizeData) {
-    const account = accountOf(session?.profile ?? lastProfile);
-    const parent = account?.organisation ?? EXAMPLE_ORGANISATION;
-    return (
-      <>
-        {header()}
-        <div className="flex flex-col gap-6">
-          <ParentLine parent={parent} username={account?.username} />
-          <SyntheticOrganisations key={parent} parentId={parent} />
-        </div>
-      </>
-    );
-  }
-
   return (
-    <ScreenGate header={header()} type="organisation" notOffered={t("organisations.connection.notOffered")} notListed={t("organisations.connection.discoveryNotListed")}>
+    <ScreenGate header={header()} synthetic={settings.synthesizeData} type="organisation" notOffered={t("organisations.connection.notOffered")} notListed={t("organisations.connection.discoveryNotListed")}>
       {() => {
         const account = accountOf(session?.profile);
+        // Made-up data needs the connection only for whose data it is; without an organisation an example one is used.
+        if (settings.synthesizeData) {
+          const parent = account?.organisation ?? EXAMPLE_ORGANISATION;
+          return (
+            <div className="flex flex-col gap-6">
+              <ParentLine parent={parent} username={account?.username} />
+              <SyntheticOrganisations key={parent} parentId={parent} />
+            </div>
+          );
+        }
         if (!account) {
           return (
             <Callout tone="warning" title={t("organisations.parent.missingTitle")}>

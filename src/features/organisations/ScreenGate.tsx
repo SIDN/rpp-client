@@ -8,22 +8,25 @@ import { Callout } from "@/components/ui/callout";
 import type { ResourceType } from "@/rpp/core/types/resources";
 
 /**
- * The header, then the screen only once there is a connection to a server that lists `type`; otherwise why not.
+ * The header, then the screen only once there is a connection to a server that lists `type`; otherwise why not. With
+ * `synthetic` the screen makes up its data, so it only needs the connection, not the server's support for `type`.
  */
-export function ScreenGate({ header, type, notOffered, notListed, children }: { header: ReactNode; type: ResourceType; notOffered: string; notListed: string; children: () => ReactNode }) {
+export function ScreenGate({ header, type, notOffered, notListed, synthetic = false, children }: { header: ReactNode; type: ResourceType; notOffered: string; notListed: string; synthetic?: boolean; children: () => ReactNode }) {
   const discovery = useDiscoveryState();
   const { session } = useConnection();
   const support = objectSupport(discovery, type);
 
   let body: ReactNode;
-  if (discovery.status === "not-started") {
+  if (discovery.status === "not-started" || !session) {
     body = <NotConnected />;
+  } else if (synthetic) {
+    body = children();
   } else if (discovery.status === "loading") {
     body = <Callout tone="info" title={t("organisations.connection.readingCapabilities")} />;
-  } else if (support !== "offered" || !session) {
+  } else if (support !== "offered") {
     body = (
-      <Callout tone="warning" title={discovery.status === "failed" ? t("organisations.connection.capabilitiesFailed") : support !== "offered" ? notOffered : t("organisations.connection.noConnection")}>
-        {discovery.status === "failed" ? discovery.error.message : support !== "offered" ? notListed : t("organisations.connection.setUpFirst")}
+      <Callout tone="warning" title={discovery.status === "failed" ? t("organisations.connection.capabilitiesFailed") : notOffered}>
+        {discovery.status === "failed" ? discovery.error.message : notListed}
       </Callout>
     );
   } else {

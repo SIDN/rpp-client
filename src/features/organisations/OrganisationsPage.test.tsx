@@ -268,8 +268,15 @@ describe("child organisations on the server", () => {
 });
 
 describe("synthesized child organisations", () => {
-  it("makes up children of the user's organisation without a connection, naming no registrar, and sends nothing", async () => {
-    const { calls } = renderPage(() => answer({}), { discovery: { status: "not-started" }, synthesize: true });
+  it("is not shown before there is a connection either", () => {
+    renderPage(() => answer({}), { discovery: { status: "not-started" }, synthesize: true });
+    expect(screen.getByText("Connect to a server first")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByTestId("organisations-parent")).toBeNull();
+  });
+
+  it("makes up children of the user's organisation, even when the server offers no organisations, naming no registrar, and sends nothing", async () => {
+    const { calls } = renderPage(() => answer({}), { discovery: discoveryWith(["domainName"]), synthesize: true });
     expect(screen.getByText("Synthesized data")).toBeInTheDocument();
     expect(screen.getByTestId("organisations-parent")).toHaveTextContent("ORG-1");
     const list = await table();
@@ -315,7 +322,7 @@ describe("synthesized child organisations", () => {
   });
 
   it("uses an example organisation when no profile names one", async () => {
-    renderPage(() => answer({}), { discovery: { status: "not-started" }, profile: PROFILE, synthesize: true });
+    renderPage(() => answer({}), { profile: PROFILE, synthesize: true });
     expect(screen.getByTestId("organisations-parent")).toHaveTextContent("Organisations under ORG-EXAMPLE.");
     expect(await table()).toBeInTheDocument();
   });

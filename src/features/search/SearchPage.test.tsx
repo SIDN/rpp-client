@@ -43,7 +43,7 @@ const answer = (body: unknown, status = 200) =>
     headers: { "Content-Type": status < 300 ? "application/rpp+json" : "application/problem+json", "RPP-Code": status < 300 ? "01000" : "02101", "RPP-Svtrid": "S-7" },
   });
 
-function renderPage(responder: (call: Call) => Response) {
+function renderPage(responder: (call: Call) => Response, connected = true) {
   const calls: Call[] = [];
   const session = createSession(PROFILE, undefined, {
     fetch: async (input, init) => {
@@ -57,7 +57,7 @@ function renderPage(responder: (call: Call) => Response) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter>
-        <ConnectionContext.Provider value={{ session, resolvedPreset: resolvePreset(DEFAULT_PRESET_SETTINGS, snapshot) } as ConnectionApi}>
+        <ConnectionContext.Provider value={{ session: connected ? session : undefined, resolvedPreset: resolvePreset(DEFAULT_PRESET_SETTINGS, snapshot) } as ConnectionApi}>
           <DiscoveryContext.Provider value={DISCOVERY}>
             <SearchPage />
           </DiscoveryContext.Provider>
@@ -71,6 +71,12 @@ function renderPage(responder: (call: Call) => Response) {
 const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe("SearchPage", () => {
+  it("is not shown without a connection, even when capabilities were read before", () => {
+    renderPage(() => new Response(null), false);
+    expect(screen.getByText("Connect to a server first")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+  });
+
   it("builds a query, shows it live, sends it with QUERY and shows synthesized domain names", async () => {
     const { calls } = renderPage(() => answer({ results: [] }));
 

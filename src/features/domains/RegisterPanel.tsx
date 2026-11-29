@@ -13,6 +13,7 @@ import { domainDataOf, periodOf, type CloneSource } from "./formValues";
 import { Callout } from "@/components/ui/callout";
 import { OperationOutcome } from "../shared/OperationOutcome";
 import { DomainDataFields, NameField, PeriodFields, type DomainDataValues, type PanelProps, type PeriodValues } from "./parts";
+import { RegistrationProfileBar } from "./RegistrationProfileBar";
 import { useDomainWorkflows } from "./useDomainWorkflows";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation } from "../shared/useOperation";
@@ -77,6 +78,7 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
               {t("domains.register.clonedDetail")}
             </Callout>
           )}
+          <RegistrationProfileBar />
           <NameField name={name} onNameChange={onNameChange} />
           <Field
             label={t("domains.register.unicodeName")}

@@ -149,6 +149,7 @@ describe("domain names screen", () => {
     expect(screen.getByRole("tab", { name: "Register" })).toHaveAttribute("aria-selected", "true");
     expect(panel().getByText("Details copied from example.test")).toBeInTheDocument();
     expect(panel().getByLabelText("Domain name")).toHaveValue("");
+    expect(panel().getByLabelText("Name server 1")).toHaveValue("ns1.example.test");
     expect(panel().getByLabelText("Registrant")).toHaveValue("C-1");
     expect(panel().getByLabelText("Name server 1")).toHaveValue("ns1.example.test");
     expect(panel().getByLabelText("Identifier of contact 1")).toHaveValue("C-2");
@@ -294,6 +295,32 @@ describe("check and register", () => {
         processes: { createProcess: [{ period: { value: 2, unit: "y" } }] },
       },
     });
+  });
+
+  it("saves the form as a profile, fills it in again and deletes it", () => {
+    localStorage.clear();
+    renderPage(() => answer(DOMAIN, { status: 201 }));
+    openTab("Register");
+    fireEvent.change(panel().getByLabelText("Registration period, number"), { target: { value: "3" } });
+    fireEvent.change(panel().getByLabelText("Registrant"), { target: { value: "C-1" } });
+    fireEvent.click(panel().getByRole("button", { name: "Add a name server" }));
+    fireEvent.change(panel().getByLabelText("Name server 1"), { target: { value: "ns1.example.test" } });
+    fireEvent.click(panel().getByRole("button", { name: "Save form as profile" }));
+    fireEvent.change(panel().getByLabelText("Profile name"), { target: { value: "Standard" } });
+    fireEvent.click(panel().getByRole("button", { name: "Save profile" }));
+    expect(JSON.parse(localStorage.getItem("rpp-client.registration-profiles") ?? "[]")).toMatchObject([
+      { name: "Standard", nameservers: ["ns1.example.test"], period: { value: 3, unit: "y" } },
+    ]);
+
+    fireEvent.change(panel().getByLabelText("Name server 1"), { target: { value: "other.example.test" } });
+    fireEvent.change(panel().getByLabelText("Registration profile"), { target: { value: "" } });
+    fireEvent.change(panel().getByLabelText("Registration profile"), { target: { value: JSON.parse(localStorage.getItem("rpp-client.registration-profiles") ?? "[]")[0].id } });
+    expect(panel().getByLabelText("Name server 1")).toHaveValue("ns1.example.test");
+    expect(panel().getByLabelText("Registrant")).toHaveValue("C-1");
+
+    fireEvent.click(panel().getByRole("button", { name: "Delete profile" }));
+    fireEvent.click(panel().getByRole("button", { name: "Delete Standard" }));
+    expect(JSON.parse(localStorage.getItem("rpp-client.registration-profiles") ?? "[]")).toEqual([]);
   });
 
   it("fills in a generated transfer code of 20 characters when registering", async () => {

@@ -1,9 +1,12 @@
+import { useEffect, useRef } from "react";
 import { t } from "@/i18n";
 import { useForm } from "react-hook-form";
 import { HOSTS_FILTERS, type HostsFilter } from "@/application/domains/domainWorkflows";
 import { Choice } from "@/components/ui/choice";
 import { Field, Select } from "@/components/ui/field";
 import { useDomainStore } from "./domainCache";
+import { CloneAction } from "../shared/CloneAction";
+import type { DomainName } from "@/rpp/core/types/objects";
 import { DomainDetails } from "./DomainDetails";
 import { OperationOutcome } from "../shared/OperationOutcome";
 import { NameField, type PanelProps } from "./parts";
@@ -11,7 +14,8 @@ import { useDomainWorkflows } from "./useDomainWorkflows";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation } from "../shared/useOperation";
 
-export function InfoPanel({ name, onNameChange }: PanelProps) {
+/** `startNow` asks for the info of the name as soon as the panel is shown, as when a link leads here. */
+export function InfoPanel({ name, onNameChange, onClone, startNow = false }: PanelProps & { startNow?: boolean; onClone(domain: DomainName): void }) {
   const workflows = useDomainWorkflows();
   const store = useDomainStore();
   const { register, handleSubmit } = useForm<{ authInfo: boolean; hostsFilter: HostsFilter | "" }>({ defaultValues: { authInfo: false, hostsFilter: "" } });
@@ -22,6 +26,14 @@ export function InfoPanel({ name, onNameChange }: PanelProps) {
       if (result.data) store.remember(variables.name, result.data);
     },
   );
+
+  const started = useRef(false);
+  const { start } = info;
+  useEffect(() => {
+    if (!startNow || started.current || name.trim() === "") return;
+    started.current = true;
+    start({ name, authInfo: false });
+  }, [startNow, name, start]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -50,7 +62,12 @@ export function InfoPanel({ name, onNameChange }: PanelProps) {
         </div>
       </form>
       <OperationOutcome operation={info} success={t("domains.info.success", { name: info.variables?.name ?? t("domains.name.generic") })}>
-        {(domain) => <DomainDetails domain={domain} />}
+        {(domain) => (
+          <div className="flex flex-col gap-6">
+            <CloneAction onClone={() => onClone(domain)} hint={t("domains.info.cloneHint")} />
+            <DomainDetails domain={domain} />
+          </div>
+        )}
       </OperationOutcome>
     </div>
   );

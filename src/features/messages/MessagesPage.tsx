@@ -39,21 +39,20 @@ export function MessagesPage() {
   const { settings } = useSettings();
   const support = objectSupport(discovery, "message");
 
-  // Synthesized messages need no server, so they need no connection either.
+  if (discovery.status === "not-started" || !session) {
+    return (
+      <>
+        {header()}
+        <NotConnected />
+      </>
+    );
+  }
+  // Synthesized messages need a connection, but not a server that offers messages.
   if (settings.synthesizeData) {
     return (
       <>
         {header()}
         <Workspace key="synthetic" synthetic />
-      </>
-    );
-  }
-
-  if (discovery.status === "not-started") {
-    return (
-      <>
-        {header()}
-        <NotConnected />
       </>
     );
   }
@@ -65,16 +64,12 @@ export function MessagesPage() {
       </>
     );
   }
-  if (support !== "offered" || !session) {
+  if (support !== "offered") {
     return (
       <>
         {header()}
-        <Callout tone="warning" title={discovery.status === "failed" ? t("messages.connection.capabilitiesFailed") : support !== "offered" ? t("messages.connection.notOffered") : t("messages.connection.noConnection")}>
-          {discovery.status === "failed"
-            ? discovery.error.message
-            : support !== "offered"
-              ? t("messages.connection.discoveryNotListed")
-              : t("messages.connection.setUpFirst")}
+        <Callout tone="warning" title={discovery.status === "failed" ? t("messages.connection.capabilitiesFailed") : t("messages.connection.notOffered")}>
+          {discovery.status === "failed" ? discovery.error.message : t("messages.connection.discoveryNotListed")}
         </Callout>
       </>
     );

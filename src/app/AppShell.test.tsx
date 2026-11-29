@@ -48,8 +48,8 @@ describe("application shell", () => {
     expect(screen.getByRole("main")).toBeInTheDocument();
     expect(screen.getByRole("banner")).toHaveTextContent("Not connected");
     expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#main");
-    expect(screen.getByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("heading", { level: 1, name: "Start using RPP" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Start/ })).toHaveAttribute("aria-current", "page");
   });
 
   it("routes to every screen of the menu, sets the title and moves focus to the content", () => {
@@ -61,10 +61,24 @@ describe("application shell", () => {
     expect(screen.getByRole("main")).toHaveFocus();
     expect(within(nav).getByRole("link", { name: /Domain names/ })).toHaveAttribute("aria-current", "page");
 
-    for (const label of ["Contacts", "Hosts", "Organisations", "Messages", "Processes", "Capabilities", "Exchanges", "Schemas", "Settings", "Connection"]) {
+    for (const label of ["References", "Overview", "Contacts", "Hosts", "Organisations", "Users", "Messages", "Processes", "Capabilities", "Exchanges", "Schemas", "Settings", "Connection"]) {
       fireEvent.click(screen.getByRole("link", { name: new RegExp(`^${label}`) }));
       expect(screen.getByRole("heading", { level: 1, name: label })).toBeInTheDocument();
     }
+  });
+
+  it("lists Users below Organisations, each the current screen only on its own address", () => {
+    renderAt("/organisations/users");
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    const children = within(nav).getByRole("list", { name: "Organisations" });
+    expect(within(children).getByRole("link", { name: /^Users/ })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: /^Organisations/ })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("heading", { level: 1, name: "Users" })).toBeInTheDocument();
+    expect(document.title).toBe("Users - RPP Client");
+
+    fireEvent.click(within(nav).getByRole("link", { name: /^Organisations/ }));
+    expect(screen.getByRole("heading", { level: 1, name: "Organisations" })).toBeInTheDocument();
+    expect(within(children).getByRole("link", { name: /^Users/ })).not.toHaveAttribute("aria-current");
   });
 
   it("shows an address without a screen as not found", () => {

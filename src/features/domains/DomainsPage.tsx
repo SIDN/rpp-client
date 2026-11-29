@@ -17,6 +17,7 @@ import { cloneValuesOf } from "./formValues";
 import { RenewPanel } from "./RenewPanel";
 import { RestorePanel } from "./RestorePanel";
 import { TransferPanel } from "./TransferPanel";
+import { useDraftState } from "../shared/drafts";
 
 const WORKFLOWS = ["info", "check", "register", "change", "renew", "restore", "transfer", "delete"] as const;
 
@@ -28,9 +29,10 @@ export function DomainsPage() {
   const { session } = useConnection();
   const support = objectSupport(discovery, "domainName");
   const [params] = useSearchParams();
-  const [workflow, setWorkflow] = useState<WorkflowId>(() => WORKFLOWS.find((id) => id === params.get("tab")) ?? "info");
-  const [name, setName] = useState(() => params.get("name") ?? "");
-  const [clone, setClone] = useState<RegisterClone>();
+  // Kept for the connection, so that the screen is as it was left; a link that names a tab or a name wins.
+  const [workflow, setWorkflow] = useDraftState<WorkflowId>("domains/workflow", "info", WORKFLOWS.find((id) => id === params.get("tab")));
+  const [name, setName] = useDraftState("domains/name", "", params.get("name") ?? undefined);
+  const [clone, setClone] = useDraftState<RegisterClone | undefined>("domains/clone", undefined);
   const [lookUpAtOnce] = useState(() => params.get("run") === "1");
 
   const labels: Record<WorkflowId, string> = {
@@ -79,7 +81,7 @@ export function DomainsPage() {
         {...panelProps}
         startNow={lookUpAtOnce}
         onClone={(domain) => {
-          setClone((current) => ({ serial: (current?.serial ?? 0) + 1, from: domain.name, values: cloneValuesOf(domain) }));
+          setClone({ serial: (clone?.serial ?? 0) + 1, from: domain.name, values: cloneValuesOf(domain) });
           setName("");
           setWorkflow("register");
         }}

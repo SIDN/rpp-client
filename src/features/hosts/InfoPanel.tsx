@@ -4,7 +4,7 @@ import { useOperation } from "../shared/useOperation";
 import { OperationOutcome } from "../shared/OperationOutcome";
 import { SubmitButton } from "../shared/SubmitButton";
 import { tryParseHostName } from "@/application/hosts/hostWorkflows";
-import { useHostStore, useHostWorkflows } from "./hostHooks";
+import { useHostStore, useHostWorkflows, useLoadedHost } from "./hostHooks";
 import { HostDetails } from "./HostDetails";
 import { NameField, type AddressValues, type PanelProps } from "./parts";
 import { CloneAction } from "../shared/CloneAction";
@@ -15,11 +15,15 @@ import type { Host } from "@/rpp/core/types/objects";
 export function InfoPanel({ name, onNameChange, onClone, startNow = false }: PanelProps & { startNow?: boolean; onClone(host: Host, values: AddressValues): void }) {
   const workflows = useHostWorkflows();
   const store = useHostStore();
+  const { setLoaded } = useLoadedHost();
   const info = useOperation(
     (variables: string, signal) => workflows.info(variables, { signal }),
     (result, variables) => {
-      if (result.data) store.remember(variables, result.data);
+      if (!result.data) return;
+      store.remember(variables, result.data);
+      setLoaded(variables);
     },
+    { keep: "hosts/info.info" },
   );
 
   const started = useRef(false);

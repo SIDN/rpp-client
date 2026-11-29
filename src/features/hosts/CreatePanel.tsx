@@ -1,5 +1,8 @@
 import { useEffect } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider } from "react-hook-form";
+import { editOf } from "@/application/hosts/hostData";
+import { useDraftForm, useDraftState, usePrefill } from "../shared/drafts";
+import { PrefillNote, ResetButton } from "../shared/DraftActions";
 import type { CloneSource } from "../domains/formValues";
 import { t } from "@/i18n";
 import { Callout } from "@/components/ui/callout";
@@ -7,29 +10,42 @@ import { OperationOutcome } from "../shared/OperationOutcome";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation } from "../shared/useOperation";
 import type { CreateHostInput } from "@/application/hosts/hostWorkflows";
-import { useHostStore, useHostWorkflows } from "./hostHooks";
+import { useHostStore, useHostWorkflows, useLoadedHost } from "./hostHooks";
 import { HostDetails } from "./HostDetails";
 import { AddressFields, NameField, type AddressValues, type PanelProps } from "./parts";
+
+const EMPTY: AddressValues = { addresses: [] };
 
 export type CreateClone = CloneSource<AddressValues>;
 
 export function CreatePanel({ name, onNameChange, clone }: PanelProps & { clone?: CreateClone }) {
   const workflows = useHostWorkflows();
   const store = useHostStore();
-  const form = useForm<AddressValues>({ defaultValues: { addresses: [] } });
+  const draft = useDraftForm<AddressValues>("hosts/create", EMPTY);
+  const { form } = draft;
 
+  // A host loaded in Info or Change fills in the addresses.
+  const loaded = useLoadedHost().host;
+  const source = loaded && { id: loaded.hostName, values: { addresses: editOf(loaded).addresses.map((value) => ({ value })) } };
+  usePrefill(draft, source);
+
+  // A clone is taken in once; coming back to the screen must not undo what was typed since.
+  const [applied, setApplied] = useDraftState("hosts/clone.applied", 0);
+  const { resetTo } = draft;
   const serial = clone?.serial;
   useEffect(() => {
-    if (clone) form.reset(clone.values);
-    // Only a new clone resets the form; edits made since must survive a re-render.
+    if (!clone || clone.serial === applied) return;
+    setApplied(clone.serial);
+    resetTo(clone.values);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serial, form]);
+  }, [serial]);
 
   const create = useOperation(
     (input: CreateHostInput, signal) => workflows.create(input, { signal }),
     (result, input) => {
       if (result.data) store.remember(input.name, result.data);
     },
+    { keep: "hosts/create.create" },
   );
 
   const submit = form.handleSubmit((values) => create.start({ name, addresses: values.addresses.map((entry) => entry.value) }));
@@ -44,12 +60,16 @@ export function CreatePanel({ name, onNameChange, clone }: PanelProps & { clone?
             </Callout>
           )}
           <NameField name={name} onNameChange={onNameChange} />
+          <PrefillNote draft={draft} source={source} />
           <AddressFields hint={t("hosts.create.addressesHint")} />
           <Callout tone="info" title={t("hosts.create.requirementsVary")}>
             {t("hosts.create.requirementsDescription")}
           </Callout>
-          <div>
+          <div className="flex flex-wrap gap-2">
             <SubmitButton pending={create.pending}>{t("hosts.create.submit")}</SubmitButton>
+            <ResetButton draft={draft} to={EMPTY}>
+              {t("shared.form.clear")}
+            </ResetButton>
           </div>
         </form>
       </FormProvider>

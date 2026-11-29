@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { useDraftState } from "../shared/drafts";
 import { useSearchParams } from "react-router-dom";
 import { objectSupport } from "@/application/capability";
 import { useConnection } from "@/app/connection-context";
@@ -22,9 +23,10 @@ export function HostsPage() {
   const { session } = useConnection();
   const support = objectSupport(discovery, "host");
   const [params] = useSearchParams();
-  const [workflow, setWorkflow] = useState<WorkflowId>(() => WORKFLOW_IDS.find((id) => id === params.get("tab")) ?? "info");
-  const [name, setName] = useState(() => params.get("name") ?? "");
-  const [clone, setClone] = useState<CreateClone>();
+  // Kept for the connection, so that the screen is as it was left; a link that names a tab or a name wins.
+  const [workflow, setWorkflow] = useDraftState<WorkflowId>("hosts/workflow", "info", WORKFLOW_IDS.find((id) => id === params.get("tab")));
+  const [name, setName] = useDraftState("hosts/name", "", params.get("name") ?? undefined);
+  const [clone, setClone] = useDraftState<CreateClone | undefined>("hosts/clone", undefined);
   const [lookUpAtOnce] = useState(() => params.get("run") === "1");
 
   const workflows = [
@@ -81,7 +83,7 @@ export function HostsPage() {
         {...panelProps}
         startNow={lookUpAtOnce}
         onClone={(host, values) => {
-          setClone((current) => ({ serial: (current?.serial ?? 0) + 1, from: host.hostName, values }));
+          setClone({ serial: (clone?.serial ?? 0) + 1, from: host.hostName, values });
           setName("");
           setWorkflow("create");
         }}

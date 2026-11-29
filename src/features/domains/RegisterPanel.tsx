@@ -1,17 +1,19 @@
 import { t } from "@/i18n";
 import { TransferCodeInput } from "../shared/TransferCodeInput";
 import { useEffect } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider } from "react-hook-form";
 import { useDiscoveryState } from "@/app/discovery-context";
 import { idnLgrsFor } from "@/application/capability";
 import { tryParseDomainName } from "@/application/domains/domainWorkflows";
 import { Field, Input, Select } from "@/components/ui/field";
-import { useDomainStore } from "./domainCache";
+import { useDomainStore, useLoadedDomain } from "./domainCache";
 import { DomainDetails } from "./DomainDetails";
 import { DnsRecordFields } from "./DnsRecordFields";
 import { DNS_RECORD_DEFAULTS, recordInputsOf, type DnsRecordValues } from "./dnsRecordValues";
 import { DnssecFields, DNSSEC_DEFAULTS, dnssecOf, type DnssecValues } from "./DnssecFields";
-import { domainDataOf, periodOf, type CloneSource } from "./formValues";
+import { cloneValuesOf, domainDataOf, periodOf, type CloneSource } from "./formValues";
+import { useDraftForm, useDraftState, usePrefill } from "../shared/drafts";
+import { PrefillNote, ResetButton } from "../shared/DraftActions";
 import { Callout } from "@/components/ui/callout";
 import { OperationOutcome } from "../shared/OperationOutcome";
 import { DomainDataFields, NameField, PeriodFields, type DomainDataValues, type PanelProps, type PeriodValues } from "./parts";
@@ -34,29 +36,41 @@ const DEFAULTS: RegisterValues = { periodValue: "", periodUnit: "y", registrant:
 export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clone?: RegisterClone }) {
   const workflows = useDomainWorkflows();
   const store = useDomainStore();
-  const form = useForm<RegisterValues>({ defaultValues: DEFAULTS });
   const discovery = useDiscoveryState();
   const idnOffered = idnLgrsFor(discovery).length > 0;
   const forTld = idnLgrsFor(discovery, tryParseDomainName(name)?.name ?? name);
   const lgrs = forTld.length > 0 ? forTld : idnLgrsFor(discovery);
   const defaultLgr = lgrs.find((lgr) => lgr.isDefault)?.name ?? (lgrs.length === 1 ? lgrs[0]?.name : undefined);
+  const empty: RegisterValues = { ...DEFAULTS, lgr: defaultLgr ?? "" };
+  const draft = useDraftForm<RegisterValues>("domains/register", empty);
+  const { form } = draft;
+
+  // A domain loaded in Info or Change fills the form in, contacts, name servers and DNSSEC data; never its password.
+  const loaded = useLoadedDomain().domain;
+  const source = loaded && { id: loaded.name, values: { ...empty, ...cloneValuesOf(loaded) } };
+  usePrefill(draft, source);
 
   useEffect(() => {
     if (defaultLgr && !form.getValues("lgr")) form.setValue("lgr", defaultLgr);
   }, [defaultLgr, form]);
 
+  // A clone is taken in once; coming back to the screen must not undo what was typed since.
+  const [applied, setApplied] = useDraftState("domains/clone.applied", 0);
+  const { resetTo } = draft;
   const serial = clone?.serial;
   useEffect(() => {
-    if (clone) form.reset({ ...DEFAULTS, lgr: form.getValues("lgr"), ...clone.values });
-    // Only a new clone resets the form; edits made since must survive a re-render.
+    if (!clone || clone.serial === applied) return;
+    setApplied(clone.serial);
+    resetTo({ ...DEFAULTS, lgr: form.getValues("lgr"), ...clone.values });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serial, form]);
+  }, [serial]);
 
   const register = useOperation(
     (input: RegisterInput, signal) => workflows.register(input, { signal }),
     (result, input) => {
       if (result.data) store.remember(input.name, result.data);
     },
+    { keep: "domains/register.register" },
   );
 
   const submit = form.handleSubmit((values) => {
@@ -83,6 +97,7 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
           )}
           <RegistrationProfileBar />
           <NameField name={name} onNameChange={onNameChange} />
+          <PrefillNote draft={draft} source={source} />
           <Field
             label={t("domains.register.unicodeName")}
             hint={idnOffered ? t("domains.register.unicodeHint") : t("domains.register.disabledIdn")}
@@ -112,8 +127,11 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
           <Field label={t("domains.register.transferPassword")} hint={t("domains.register.transferPasswordHint")}>
             {(control) => <TransferCodeInput name="authInfo" control={control} />}
           </Field>
-          <div>
+          <div className="flex flex-wrap gap-2">
             <SubmitButton pending={register.pending}>{t("domains.register.submit")}</SubmitButton>
+            <ResetButton draft={draft} to={empty}>
+              {t("shared.form.clear")}
+            </ResetButton>
           </div>
         </form>
       </FormProvider>

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
+import { Providers } from "@/app/providers";
 import { ConnectionContext, type ConnectionApi } from "@/app/connection-context";
 import { DiscoveryContext } from "@/app/discovery-context";
 import { resolvePreset } from "@/application/connection/preset";
@@ -55,7 +55,7 @@ function renderPage(responder: (call: Call) => Response, connected = true) {
   });
   const snapshot = DISCOVERY.status === "ready" ? DISCOVERY.snapshot : undefined;
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <Providers>
       <MemoryRouter>
         <ConnectionContext.Provider value={{ session: connected ? session : undefined, resolvedPreset: resolvePreset(DEFAULT_PRESET_SETTINGS, snapshot) } as ConnectionApi}>
           <DiscoveryContext.Provider value={DISCOVERY}>
@@ -63,7 +63,7 @@ function renderPage(responder: (call: Call) => Response, connected = true) {
           </DiscoveryContext.Provider>
         </ConnectionContext.Provider>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </Providers>,
   );
   return { calls };
 }

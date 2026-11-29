@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { createSession, type Session } from "@/application/connection/session";
 import { DEFAULT_PRESET_SETTINGS } from "@/config/connectionProfile";
+import { DEFAULT_SETTINGS } from "@/config/appSettings";
+import { debugLog } from "@/lib/debugLog";
+import { SettingsContext } from "./settings-context";
 import { ConnectionContext, type ConnectionApi } from "./connection-context";
 import { ErrorConsole } from "./ErrorConsole";
 
@@ -119,5 +123,30 @@ describe("error console", () => {
     expect(screen.getByRole("button", { name: "Error console, 1 error, 1 new" })).toBeInTheDocument();
     rerender(rendered(newSession(() => new Response("{}"))));
     expect(screen.getByRole("button", { name: "Error console, 0 errors" })).toBeInTheDocument();
+  });
+
+  it("shows debug entries only while debug mode is on, and lets the filter switch it", () => {
+    debugLog.clear();
+    debugLog.add({ source: "dns", summary: "DNSKEY lookup for example.test: 1 keys", details: '{"rcode":0}' });
+    const Harness = () => {
+      const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+      return (
+        <SettingsContext.Provider value={{ settings, update: (changes) => setSettings({ ...settings, ...changes }) }}>
+          {rendered(newSession(() => new Response("{}")))}
+        </SettingsContext.Provider>
+      );
+    };
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("button", { name: "Error console, 0 errors" }));
+    // A new session remounts the console, so look it up again each time.
+    const history = () => within(screen.getByRole("region", { name: "Error console" }));
+    expect(history().queryByText("DNSKEY lookup for example.test: 1 keys")).toBeNull();
+    fireEvent.click(history().getByRole("checkbox", { name: "Debug" }));
+    expect(screen.getByRole("button", { name: "Error console, 0 errors, 1 debug entries" })).toHaveTextContent(/^Errors0/);
+    expect(history().getAllByText("DNSKEY lookup for example.test: 1 keys").length).toBeGreaterThan(0);
+    expect(history().getByText("Debug dns")).toBeInTheDocument();
+    fireEvent.click(history().getByRole("checkbox", { name: "Debug" }));
+    expect(history().queryByText("DNSKEY lookup for example.test: 1 keys")).toBeNull();
+    debugLog.clear();
   });
 });

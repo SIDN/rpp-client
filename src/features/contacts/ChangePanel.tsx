@@ -1,9 +1,12 @@
-import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { FormProvider, useWatch } from "react-hook-form";
+import { useDraftForm } from "../shared/drafts";
+import { ResetButton } from "../shared/DraftActions";
+import { TransferCodeInput } from "../shared/TransferCodeInput";
 import { t } from "@/i18n";
 import { buildContactPatch, CONTACT_CLIENT_STATUSES, dataOf, describeContactOperation, editOf, type ContactEdit, type PostalMode } from "@/application/contacts/contactCard";
 import { Callout } from "@/components/ui/callout";
 import { Choice } from "@/components/ui/choice";
-import { Field, Input } from "@/components/ui/field";
+import { Field } from "@/components/ui/field";
 import type { Contact } from "@/rpp/core/types/objects";
 import { OperationOutcome } from "../shared/OperationOutcome";
 import { SubmitButton } from "../shared/SubmitButton";
@@ -11,7 +14,7 @@ import { useOperation, type Operation } from "../shared/useOperation";
 import { UpdateModeSection } from "../shared/UpdateModeSection";
 import { useObjectUpdate } from "../shared/useObjectUpdate";
 import type { ObjectUpdate } from "@/application/updates/objectUpdate";
-import { useCachedContact, useContactForm, useContactStore, useContactWorkflows } from "./contactHooks";
+import { useCachedContact, useContactForm, useContactStore, useContactWorkflows, useLoadedContact } from "./contactHooks";
 import { ContactDetails } from "./ContactDetails";
 import { ContactFields } from "./ContactFields";
 import { addressTypeOfErrors, toData, toValues, type ContactValues } from "./formValues";
@@ -45,8 +48,11 @@ function editOfValues(values: Partial<ChangeValues>): ContactEdit {
   };
 }
 
-function ChangeForm({ contact, change, mode, authInfo, note }: { contact: Contact; change: Operation<Change, Contact>; mode: PostalMode; authInfo: boolean; note: string | undefined }) {
-  const form = useForm<ChangeValues>({ defaultValues: toChangeValues(contact, mode) });
+/** `version` names the contact as loaded and the form's shape: what was typed for anything else is not given back. */
+function ChangeForm({ contact, version, change, mode, authInfo, note }: { contact: Contact; version: string; change: Operation<Change, Contact>; mode: PostalMode; authInfo: boolean; note: string | undefined }) {
+  const loaded = toChangeValues(contact, mode);
+  const draft = useDraftForm<ChangeValues>("contacts/change", loaded, version);
+  const { form } = draft;
   const values = useWatch({ control: form.control });
   const operations = buildContactPatch(contact, editOfValues(values as Partial<ChangeValues>), mode);
   const plan = useObjectUpdate("contact.update", contact, operations);
@@ -85,7 +91,7 @@ function ChangeForm({ contact, change, mode, authInfo, note }: { contact: Contac
             <Choice type="radio" value="set" label={t("contacts.change.authInfoSet")} {...form.register("authAction")} />
             {values.authAction === "set" && (
               <Field label={t("contacts.change.newAuthInfo")} hint={t("contacts.change.newAuthInfoHint")}>
-                {(control) => <Input {...control} type="password" autoComplete="off" className="max-w-64" {...form.register("authValue")} />}
+                {(control) => <TransferCodeInput name="authValue" control={control} />}
               </Field>
             )}
           </fieldset>
@@ -108,10 +114,13 @@ function ChangeForm({ contact, change, mode, authInfo, note }: { contact: Contac
           <UpdateModeSection plan={plan} />
         </section>
 
-        <div>
+        <div className="flex flex-wrap gap-2">
           <SubmitButton pending={change.pending} disabled={!plan.update}>
             {t("contacts.change.submit")}
           </SubmitButton>
+          <ResetButton draft={draft} to={loaded}>
+            {t("shared.form.discard")}
+          </ResetButton>
         </div>
       </form>
     </FormProvider>
@@ -124,12 +133,16 @@ export function ChangePanel({ id, onIdChange }: PanelProps) {
   const contact = useCachedContact(id);
   const shape = useContactForm();
   const mode = shape.status === "ready" ? shape.mode : "both";
+  const { setLoaded } = useLoadedContact();
 
   const load = useOperation(
     (variables: string, signal) => workflows.info(variables, { signal }),
     (result, variables) => {
-      if (result.data) store.remember(variables, result.data);
+      if (!result.data) return;
+      store.remember(variables, result.data);
+      setLoaded(variables);
     },
+    { keep: "contacts/change.load" },
   );
   // Held here, not in the form: the form starts over when the saved contact replaces the loaded one.
   const change = useOperation(
@@ -138,6 +151,7 @@ export function ChangePanel({ id, onIdChange }: PanelProps) {
       if (result.data) store.remember(variables.id, result.data);
       else store.forget(variables.id);
     },
+    { keep: "contacts/change.change" },
   );
 
   return (
@@ -164,7 +178,15 @@ export function ChangePanel({ id, onIdChange }: PanelProps) {
       )}
       {contact && shape.status === "loading" && <SchemaLoading />}
       {contact && shape.status === "ready" && (
-        <ChangeForm key={`${mode}${shape.authInfo}${JSON.stringify(editOf(contact, mode))}`} contact={contact} change={change} mode={mode} authInfo={shape.authInfo} note={shape.note} />
+        <ChangeForm
+          key={JSON.stringify([contact.id, mode, shape.authInfo, editOf(contact, mode)])}
+          version={JSON.stringify([contact.id, mode, shape.authInfo, editOf(contact, mode)])}
+          contact={contact}
+          change={change}
+          mode={mode}
+          authInfo={shape.authInfo}
+          note={shape.note}
+        />
       )}
       <OperationOutcome operation={change} success={t("contacts.change.success", { contact: change.variables?.id ?? "the contact" })}>
         {(changed) => <ContactDetails contact={changed} />}

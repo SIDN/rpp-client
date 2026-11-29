@@ -416,6 +416,7 @@ describe("domain names under DENIC RRI", () => {
     expect(calls[0]?.headers.get("RPP-Authorization")).toBe(`authinfo value=${btoa("Abc2345678")}`);
     expect(calls[0]?.body).toEqual({
       "@type": "domainTransferProcess",
+      transferDir: "pull",
       registrant: { "@type": "contact", id: "DENIC-1000002-HOLDER" },
       generalRequest: { "@type": "requestContact", id: "DENIC-1000002-GENERAL" },
       dns: {

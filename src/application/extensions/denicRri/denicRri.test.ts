@@ -212,7 +212,7 @@ describe("transfer request under DENIC RRI", () => {
     expect(sent.method).toBe("POST");
     expect(sent.path).toBe("/rpp/domainNames/foo.de/processes/transferProcesses");
     expect(sent.headers.get("RPP-Authorization")).toMatch(/^authinfo value=/);
-    expect(sent.body).toEqual({ "@type": "domainTransferProcess", ...members });
+    expect(sent.body).toEqual({ "@type": "domainTransferProcess", transferDir: "pull", ...members });
     expect(JSON.stringify(sent.body)).not.toContain("Abc2345678");
   });
 });

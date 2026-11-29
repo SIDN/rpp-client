@@ -142,7 +142,7 @@ export function ConnectionPage() {
     if (!result.success) {
       for (const issue of result.error.issues) {
         const field = issue.path[0];
-        if (field === "host" || field === "port" || field === "username") setError(field, { type: issue.code, message: issue.message });
+        if (field === "host" || field === "port" || field === "username" || field === "organisation") setError(field, { type: issue.code, message: issue.message });
       }
       return undefined;
     }
@@ -204,15 +204,13 @@ export function ConnectionPage() {
       <BookmarkBar
         bookmarks={bookmarks}
         pickedId={pickedId}
-        activeId={activeId}
-        editing={editing}
         onPick={setPickedId}
         onUse={(bookmark) => load(bookmark, false)}
         onEdit={(bookmark) => load(bookmark, true)}
         onDelete={deleteBookmark}
       />
 
-      <Section id="server" title={t("connection.server.title")}>
+      <section id="server" aria-label={t("connection.server.title")} className="flex flex-col gap-4">
         {active && !editing && (
           <Callout title={t("connection.bookmark.inForm", { name: active.name })} className="max-w-xl">
             {active.profile.auth.type === "basic" ? t("connection.bookmark.passwordNeeded") : t("connection.bookmark.ready")}
@@ -301,6 +299,9 @@ export function ConnectionPage() {
               <Field label={t("connection.server.username")} error={errors.username?.message}>
                 {(control) => <Input {...control} autoComplete="off" spellCheck={false} {...register("username")} />}
               </Field>
+              <Field label={t("connection.server.organisation")} hint={t("connection.server.organisationHint")} error={errors.organisation?.message}>
+                {(control) => <Input {...control} autoComplete="off" spellCheck={false} {...register("organisation")} />}
+              </Field>
               <Field label={t("connection.server.password")} error={errors.password?.message}>
                 {(control) => <Input {...control} type="password" autoComplete="off" {...register("password")} />}
               </Field>
@@ -373,7 +374,7 @@ export function ConnectionPage() {
             )}
           </div>
         </form>
-      </Section>
+      </section>
 
       <Section id="capabilities" title={t("connection.capabilities.title")}>
         {discovery.status === "not-started" && (

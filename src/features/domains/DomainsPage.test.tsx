@@ -3,9 +3,12 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { ConnectionContext, type ConnectionApi } from "@/app/connection-context";
+import { SettingsContext } from "@/app/settings-context";
+import { DEFAULT_SETTINGS, type AppSettings } from "@/config/appSettings";
 import { DiscoveryContext } from "@/app/discovery-context";
 import { Providers } from "@/app/providers";
 import { createSession } from "@/application/connection/session";
+import { debugLog } from "@/lib/debugLog";
 import { DEFAULT_PRESET_SETTINGS } from "@/config/connectionProfile";
 import type { DiscoveryState } from "@/rpp/discovery/capability-types";
 import { parseDiscoveryDocument } from "@/rpp/discovery/parseDiscoveryDocument";
@@ -60,7 +63,7 @@ const answer = (body: unknown, init: { status?: number; code?: string; type?: st
     headers: { ...(body === undefined ? {} : { "Content-Type": init.type ?? "application/rpp+json" }), "RPP-Code": init.code ?? "01000", "RPP-Svtrid": "S-7" },
   });
 
-function renderPage(responder: Responder, discovery: DiscoveryState = discoveryWith(["domainName"]), entry = "/") {
+function renderPage(responder: Responder, discovery: DiscoveryState = discoveryWith(["domainName"]), entry = "/", settings: AppSettings = DEFAULT_SETTINGS) {
   const calls: { method: string; path: string; headers: Headers; body: unknown }[] = [];
   const session = createSession(PROFILE, undefined, {
     fetch: async (input, init) => {
@@ -80,18 +83,27 @@ function renderPage(responder: Responder, discovery: DiscoveryState = discoveryW
       });
     },
   });
-  render(
+  // The page can be left and come back to, as when another screen is opened in between; the app's state stays.
+  const tree = (shown: boolean) => (
     <Providers>
-      <MemoryRouter initialEntries={[entry]}>
-        <ConnectionContext.Provider value={{ session } as ConnectionApi}>
-          <DiscoveryContext.Provider value={discovery}>
-            <DomainsPage />
-          </DiscoveryContext.Provider>
-        </ConnectionContext.Provider>
-      </MemoryRouter>
-    </Providers>,
+      <SettingsContext.Provider value={{ settings, update: () => {} }}>
+        <MemoryRouter initialEntries={[entry]}>
+          <ConnectionContext.Provider value={{ session } as ConnectionApi}>
+            <DiscoveryContext.Provider value={discovery}>{shown && <DomainsPage />}</DiscoveryContext.Provider>
+          </ConnectionContext.Provider>
+        </MemoryRouter>
+      </SettingsContext.Provider>
+    </Providers>
   );
-  return { session, calls };
+  const { rerender } = render(tree(true));
+  const leaveAndComeBack = () => {
+    rerender(tree(false));
+    expect(screen.queryByRole("tab")).toBeNull();
+    rerender(tree(true));
+  };
+  const hide = () => rerender(tree(false));
+  const show = () => rerender(tree(true));
+  return { session, calls, leaveAndComeBack, hide, show };
 }
 
 const panel = () => within(screen.getByRole("tabpanel"));
@@ -132,6 +144,37 @@ describe("domain names screen", () => {
     expect(screen.getByRole("tab", { name: "Check" })).toHaveFocus();
     fireEvent.keyDown(screen.getByRole("tab", { name: "Check" }), { key: "End" });
     expect(screen.getByRole("tab", { name: "Delete" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("looks a domain up at once when a link asks for it", async () => {
+    const { calls } = renderPage(() => answer(DOMAIN), undefined, "/domains?name=example.test&tab=info&run=1");
+    await waitFor(() => expect(panel().getByText("Found example.test")).toBeInTheDocument());
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ method: "GET", path: "/domainNames/example.test" });
+  });
+
+  it("clones a domain to the Register tab, without its name, and registers a new one from it", async () => {
+    const { calls } = renderPage((request) => (request.method === "GET" ? answer(DOMAIN) : answer({ ...DOMAIN, name: "other.test" }, { status: 201 })), undefined, "/domains?name=example.test&tab=info&run=1");
+    await waitFor(() => expect(panel().getByText("Found example.test")).toBeInTheDocument());
+    fireEvent.click(panel().getByRole("button", { name: "Clone" }));
+
+    expect(screen.getByRole("tab", { name: "Register" })).toHaveAttribute("aria-selected", "true");
+    expect(panel().getByText("Details copied from example.test")).toBeInTheDocument();
+    expect(panel().getByLabelText("Domain name")).toHaveValue("");
+    expect(panel().getByLabelText("Name server 1")).toHaveValue("ns1.example.test");
+    expect(panel().getByLabelText("Registrant")).toHaveValue("C-1");
+    expect(panel().getByLabelText("Name server 1")).toHaveValue("ns1.example.test");
+    expect(panel().getByLabelText("Identifier of contact 1")).toHaveValue("C-2");
+
+    typeName("other.test");
+    fireEvent.click(panel().getByRole("button", { name: "Register domain" }));
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1]).toMatchObject({
+      method: "POST",
+      path: "/domainNames",
+      body: { name: "other.test", registrant: { id: "C-1" }, contacts: [{ label: "tech", object: { id: "C-2" } }], nameservers: [{ hostName: "ns1.example.test" }] },
+    });
+    expect(JSON.stringify(calls[1]?.body)).not.toContain("clientHold");
   });
 
   it("looks a domain up and shows all of it", async () => {
@@ -264,6 +307,78 @@ describe("check and register", () => {
         processes: { createProcess: [{ period: { value: 2, unit: "y" } }] },
       },
     });
+  });
+
+  it("saves the form as a profile, fills it in again and deletes it", () => {
+    localStorage.clear();
+    renderPage(() => answer(DOMAIN, { status: 201 }));
+    openTab("Register");
+    fireEvent.change(panel().getByLabelText("Registration period, number"), { target: { value: "3" } });
+    fireEvent.change(panel().getByLabelText("Registrant"), { target: { value: "C-1" } });
+    fireEvent.click(panel().getByRole("button", { name: "Add a name server" }));
+    fireEvent.change(panel().getByLabelText("Name server 1"), { target: { value: "ns1.example.test" } });
+    fireEvent.click(panel().getByRole("button", { name: "Save form as profile" }));
+    fireEvent.change(panel().getByLabelText("Profile name"), { target: { value: "Standard" } });
+    fireEvent.click(panel().getByRole("button", { name: "Save profile" }));
+    expect(JSON.parse(localStorage.getItem("rpp-client.registration-profiles") ?? "[]")).toMatchObject([
+      { name: "Standard", nameservers: ["ns1.example.test"], period: { value: 3, unit: "y" } },
+    ]);
+
+    fireEvent.change(panel().getByLabelText("Name server 1"), { target: { value: "other.example.test" } });
+    fireEvent.change(panel().getByLabelText("Registration profile"), { target: { value: "" } });
+    fireEvent.change(panel().getByLabelText("Registration profile"), { target: { value: JSON.parse(localStorage.getItem("rpp-client.registration-profiles") ?? "[]")[0].id } });
+    expect(panel().getByLabelText("Name server 1")).toHaveValue("ns1.example.test");
+    expect(panel().getByLabelText("Registrant")).toHaveValue("C-1");
+
+    fireEvent.click(panel().getByRole("button", { name: "Delete profile" }));
+    fireEvent.click(panel().getByRole("button", { name: "Delete Standard" }));
+    expect(JSON.parse(localStorage.getItem("rpp-client.registration-profiles") ?? "[]")).toEqual([]);
+  });
+
+  it("imports the DNSKEY of the domain from DNS into the DNSSEC fields", async () => {
+    renderPage(() => answer(DOMAIN, { status: 201 }));
+    const doh = vi.fn(async (_url: unknown) => new Response(JSON.stringify({ Status: 0, AD: true, Answer: [{ type: 48, data: "257 3 13 AAAA BBBB" }] })));
+    vi.stubGlobal("fetch", doh);
+    try {
+      openTab("Register");
+      typeName("example.test");
+      fireEvent.click(panel().getByRole("button", { name: "Import DNSKEY from DNS" }));
+      await waitFor(() => expect(panel().getByLabelText("Public key")).toHaveValue("AAAABBBB"));
+      expect(String(doh.mock.calls[0]?.[0])).toContain("name=example.test");
+      expect(panel().getByLabelText("Flags")).toHaveValue("257");
+      expect(debugLog.entries()).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("adds a debug entry for the DNSKEY lookup when debug mode is on", async () => {
+    debugLog.clear();
+    renderPage(() => answer(DOMAIN, { status: 201 }), discoveryWith(["domainName"]), "/", { ...DEFAULT_SETTINGS, debugMode: true });
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ Status: 0, AD: true, Answer: [{ type: 48, data: "257 3 13 AAAA" }] })));
+    try {
+      openTab("Register");
+      typeName("example.test");
+      fireEvent.click(panel().getByRole("button", { name: "Import DNSKEY from DNS" }));
+      await waitFor(() => expect(debugLog.entries()).toHaveLength(1));
+      expect(debugLog.entries()[0]).toMatchObject({ source: "dns", summary: "DNSKEY lookup for example.test: 1 keys" });
+    } finally {
+      vi.unstubAllGlobals();
+      debugLog.clear();
+    }
+  });
+
+  it("fills in a generated transfer code of 20 characters when registering", async () => {
+    const { calls } = renderPage(() => answer(DOMAIN, { status: 201 }));
+    openTab("Register");
+    typeName("example.test");
+    fireEvent.click(panel().getByRole("button", { name: "Generate code" }));
+    const code = (panel().getByLabelText(/^Transfer password/) as HTMLInputElement).value;
+    expect(code).toHaveLength(20);
+    expect(panel().getByLabelText(/^Transfer password/)).toHaveAttribute("type", "text");
+    fireEvent.click(panel().getByRole("button", { name: "Register domain" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]?.body).toMatchObject({ authInfo: { authdata: code } });
   });
 
   it("lets a contact's role be chosen from admin, billing and tech only, and asks for one", async () => {
@@ -478,6 +593,167 @@ describe("change", () => {
   });
 });
 
+describe("work in progress", () => {
+  it("keeps the tab, the name and what was typed when the screen is left and come back to", () => {
+    const { leaveAndComeBack } = renderPage(() => answer({}));
+    openTab("Register");
+    typeName("new.test");
+    fireEvent.change(panel().getByLabelText("Registrant"), { target: { value: "C-5" } });
+    fireEvent.click(panel().getByRole("button", { name: "Add a name server" }));
+    fireEvent.change(panel().getByLabelText("Name server 1"), { target: { value: "ns.new.test" } });
+
+    leaveAndComeBack();
+
+    expect(screen.getByRole("tab", { name: "Register" })).toHaveAttribute("aria-selected", "true");
+    expect(panel().getByLabelText("Domain name")).toHaveValue("new.test");
+    expect(panel().getByLabelText("Registrant")).toHaveValue("C-5");
+    expect(panel().getByLabelText("Name server 1")).toHaveValue("ns.new.test");
+  });
+
+  it("clears the registration form on request", async () => {
+    renderPage(() => answer({}));
+    openTab("Register");
+    const clear = panel().getByRole("button", { name: "Clear form" });
+    expect(clear).toBeDisabled();
+    fireEvent.change(panel().getByLabelText("Registrant"), { target: { value: "C-5" } });
+    await waitFor(() => expect(clear).toBeEnabled());
+    fireEvent.click(clear);
+    expect(panel().getByLabelText("Registrant")).toHaveValue("");
+    await waitFor(() => expect(clear).toBeDisabled());
+  });
+
+  it("fills a new registration in from the domain looked up in Info, but not its password", async () => {
+    const { calls, leaveAndComeBack } = renderPage(() => answer(DOMAIN));
+    typeName("example.test");
+    fireEvent.click(panel().getByRole("button", { name: "Get info" }));
+    await waitFor(() => expect(panel().getByText("Found example.test")).toBeInTheDocument());
+
+    openTab("Register");
+    expect(panel().getByText("Filled in from example.test")).toBeInTheDocument();
+    expect(panel().getByLabelText("Registrant")).toHaveValue("C-1");
+    expect(panel().getByLabelText("Identifier of contact 1")).toHaveValue("C-2");
+    expect(panel().getByLabelText("Name server 1")).toHaveValue("ns1.example.test");
+    expect(panel().getByLabelText("Transfer password")).toHaveValue("");
+
+    // What is filled in is kept, and is not filled in again over the person's own changes.
+    fireEvent.change(panel().getByLabelText("Registrant"), { target: { value: "C-8" } });
+    leaveAndComeBack();
+    expect(panel().getByLabelText("Registrant")).toHaveValue("C-8");
+
+    // Cleared, it offers the domain again instead of filling it in by itself.
+    fireEvent.click(panel().getByRole("button", { name: "Clear form" }));
+    expect(panel().getByLabelText("Registrant")).toHaveValue("");
+    expect(panel().getByText("example.test was loaded in Info or Change")).toBeInTheDocument();
+    leaveAndComeBack();
+    expect(panel().getByLabelText("Registrant")).toHaveValue("");
+    fireEvent.click(panel().getByRole("button", { name: "Fill in from example.test" }));
+    expect(panel().getByLabelText("Registrant")).toHaveValue("C-1");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("does not fill in over what was typed into the registration form", async () => {
+    renderPage(() => answer(DOMAIN));
+    openTab("Register");
+    fireEvent.change(panel().getByLabelText("Registrant"), { target: { value: "C-5" } });
+    openTab("Info");
+    typeName("example.test");
+    fireEvent.click(panel().getByRole("button", { name: "Get info" }));
+    await waitFor(() => expect(panel().getByText("Found example.test")).toBeInTheDocument());
+
+    openTab("Register");
+    expect(panel().getByLabelText("Registrant")).toHaveValue("C-5");
+    expect(panel().getByRole("button", { name: "Fill in from example.test" })).toBeInTheDocument();
+  });
+
+  it("keeps the changes being made to a loaded domain, and discards them on request", async () => {
+    const { calls, leaveAndComeBack } = renderPage(() => answer(DOMAIN));
+    openTab("Change");
+    typeName("example.test");
+    fireEvent.click(panel().getByRole("button", { name: "Load the domain" }));
+    await waitFor(() => expect(panel().getByLabelText("Registrant")).toHaveValue("C-1"));
+    const discard = panel().getByRole("button", { name: "Discard changes" });
+    expect(discard).toBeDisabled();
+    fireEvent.change(panel().getByLabelText("Registrant"), { target: { value: "C-9" } });
+
+    leaveAndComeBack();
+
+    expect(screen.getByRole("tab", { name: "Change" })).toHaveAttribute("aria-selected", "true");
+    expect(panel().getByLabelText("Registrant")).toHaveValue("C-9");
+    expect(panel().getByRole("region", { name: "Changes to send" })).toHaveTextContent("Replace the registrant with C-9");
+    expect(calls).toHaveLength(1);
+
+    fireEvent.click(panel().getByRole("button", { name: "Discard changes" }));
+    expect(panel().getByLabelText("Registrant")).toHaveValue("C-1");
+    expect(panel().getByText("Nothing has been changed yet.")).toBeInTheDocument();
+  });
+
+  it("shows the answer again when the screen is left and come back to", async () => {
+    const { calls, leaveAndComeBack } = renderPage(() => answer(DOMAIN));
+    typeName("example.test");
+    fireEvent.click(panel().getByRole("button", { name: "Get info" }));
+    await waitFor(() => expect(panel().getByText("Found example.test")).toBeInTheDocument());
+
+    leaveAndComeBack();
+
+    expect(panel().getByText("Found example.test")).toBeInTheDocument();
+    expect(panel().getByText("ns1.example.test")).toBeInTheDocument();
+    expect(calls).toHaveLength(1);
+  });
+
+  it("keeps a refusal too", async () => {
+    const { leaveAndComeBack } = renderPage(() =>
+      answer({ type: "urn:ietf:params:rpp:error", title: "RPP Error", errors: [{ type: "t", result: "02303", reason: "No such domain" }] }, { status: 404, code: "02303", type: "application/problem+json" }),
+    );
+    typeName("nope.test");
+    fireEvent.click(panel().getByRole("button", { name: "Get info" }));
+    await panel().findByRole("alert");
+    leaveAndComeBack();
+    expect(panel().getByRole("alert")).toHaveTextContent("No such domain");
+  });
+
+  it("follows a request still under way when the screen is come back to, and shows the answer that came meanwhile", async () => {
+    let release: (response: Response) => void = () => undefined;
+    const { leaveAndComeBack } = renderPage(() => new Promise<Response>((resolve) => (release = resolve)));
+    typeName("example.test");
+    fireEvent.click(panel().getByRole("button", { name: "Get info" }));
+    await panel().findByRole("button", { name: "Cancel the request" });
+
+    leaveAndComeBack();
+    expect(panel().getByRole("button", { name: "Waiting for the registry" })).toBeDisabled();
+    // Stopping still works after coming back.
+    expect(panel().getByRole("button", { name: "Cancel the request" })).toBeInTheDocument();
+
+    release(answer(DOMAIN));
+    await waitFor(() => expect(panel().getByText("Found example.test")).toBeInTheDocument());
+  });
+
+  it("takes an answer that arrives while the screen is away, for the result and for the other workflows", async () => {
+    let release: (response: Response) => void = () => undefined;
+    const { hide, show } = renderPage(() => new Promise<Response>((resolve) => (release = resolve)));
+    typeName("example.test");
+    fireEvent.click(panel().getByRole("button", { name: "Get info" }));
+    await panel().findByRole("button", { name: "Cancel the request" });
+
+    hide();
+    release(answer(DOMAIN));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    show();
+
+    await waitFor(() => expect(panel().getByText("Found example.test")).toBeInTheDocument());
+    openTab("Register");
+    expect(panel().getByText("Filled in from example.test")).toBeInTheDocument();
+  });
+
+  it("lets a link name the tab and the domain over what was kept", () => {
+    const { leaveAndComeBack } = renderPage(() => answer({}), discoveryWith(["domainName"]), "/domains?name=linked.test&tab=renew");
+    openTab("Register");
+    typeName("typed.test");
+    leaveAndComeBack();
+    expect(screen.getByRole("tab", { name: "Renew" })).toHaveAttribute("aria-selected", "true");
+    expect(panel().getByLabelText("Domain name")).toHaveValue("linked.test");
+  });
+});
+
 describe("change DNS records", () => {
   it("switches a domain from hosts to NS records in one patch", async () => {
     const { calls } = renderPage((request) => answer(request.method === "PATCH" ? { ...DOMAIN, nameservers: undefined } : DOMAIN));
@@ -565,6 +841,32 @@ describe("hosts filter", () => {
 });
 
 describe("restore", () => {
+  it("shows where the domain is in the RGP flow when the status is read", async () => {
+    renderPage(() => answer({ "@type": "restoreProcess", restoreStatus: "pendingRestore", requestDate: "2026-01-20T15:30:00Z", reportDueDate: "2026-01-27T15:30:00Z" }));
+    openTab("Restore");
+    typeName("example.test");
+    fireEvent.click(panel().getByRole("radio", { name: "Check the restore status" }));
+    fireEvent.click(panel().getByRole("button", { name: "Check the status" }));
+    const flow = await panel().findByRole("region", { name: "Redemption Grace Period" });
+    const current = within(flow).getAllByRole("listitem").filter((item) => item.getAttribute("aria-current") === "step");
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent("Current position");
+    expect(current[0]).toHaveTextContent("Restore requested");
+    expect(current[0]).toHaveTextContent("Report due by");
+    expect(within(flow).getByText("If the report does not reach the registry in time, the domain goes back to the redemption period.")).toBeInTheDocument();
+  });
+
+  it("says so when the restore status is one it does not know, and marks no position", async () => {
+    renderPage(() => answer({ "@type": "restoreProcess", restoreStatus: "somethingNew" }));
+    openTab("Restore");
+    typeName("example.test");
+    fireEvent.click(panel().getByRole("radio", { name: "Check the restore status" }));
+    fireEvent.click(panel().getByRole("button", { name: "Check the status" }));
+    const flow = await panel().findByRole("region", { name: "Redemption Grace Period" });
+    expect(within(flow).getByText("Unknown restore status somethingNew")).toBeInTheDocument();
+    expect(within(flow).getAllByRole("listitem").some((item) => item.hasAttribute("aria-current"))).toBe(false);
+  });
+
   it("asks for a restore, then sends the report, then reads the status", async () => {
     const { calls } = renderPage(() => answer({ "@type": "restoreProcess", restoreStatus: "pendingRestore" }));
     openTab("Restore");
@@ -627,11 +929,65 @@ describe("transfer", () => {
     expect(panel().getByText("THEM")).toBeInTheDocument();
   });
 
+  it("pushes the domain to a designated registrar, after asking, with no password", async () => {
+    const { calls } = renderPage(() => answer({ "@type": "domainTransferProcess", trStatus: "pending", transferDir: "push", gainingClientId: "other-registrar", reqClientId: "ME", requestDate: "2026-01-01T00:00:00Z", actClientId: "other-registrar", actionDate: "2026-01-06T00:00:00Z" }));
+    openTab("Transfer");
+    typeName("example.test");
+    fireEvent.click(panel().getByRole("radio", { name: /^Push the domain to another registrar/ }));
+    expect(panel().queryByLabelText("Transfer password")).not.toBeInTheDocument();
+    expect(panel().getByRole("button", { name: "Push the domain" })).toBeDisabled();
+
+    fireEvent.change(panel().getByLabelText("Receiving registrar"), { target: { value: " other-registrar " } });
+    fireEvent.click(panel().getByRole("button", { name: "Push the domain" }));
+    expect(calls).toHaveLength(0);
+    const confirm = panel().getByRole("group", { name: "Push example.test to other-registrar?" });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Push example.test" }));
+
+    await waitFor(() => expect(panel().getByText("The registry took the push transfer")).toBeInTheDocument());
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/domainNames/example.test/processes/transferProcesses", body: { "@type": "domainTransferProcess", transferDir: "push", gainingClientId: "other-registrar" } });
+    expect(calls[0]?.headers.get("RPP-Authorization")).toBeNull();
+    expect(panel().getAllByText("other-registrar").length).toBeGreaterThanOrEqual(1);
+  });
+
+  const checkStatus = async (process: Record<string, unknown>) => {
+    renderPage(() => answer({ "@type": "domainTransferProcess", reqClientId: "ME", requestDate: "2026-01-01T00:00:00Z", actClientId: "THEM", actionDate: "2026-01-06T00:00:00Z", ...process }));
+    openTab("Transfer");
+    typeName("example.test");
+    fireEvent.click(panel().getByRole("radio", { name: /^Check the transfer status/ }));
+    fireEvent.click(panel().getByRole("button", { name: "Check the status" }));
+    return panel().findByRole("region", { name: /^Transfer process/ });
+  };
+
+  it("draws a pending pull transfer at the decision, with who must act and by when", async () => {
+    const flow = await checkStatus({ trStatus: "pending", transferDir: "pull" });
+    expect(within(flow).getByRole("heading", { name: "Transfer process (pull)" })).toBeInTheDocument();
+    const current = within(flow).getAllByRole("listitem").filter((item) => item.getAttribute("aria-current") === "step");
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent("Awaiting decision");
+    expect(current[0]).toHaveTextContent("Waiting for THEM");
+    expect(current[0]).toHaveTextContent("Decision due by");
+    expect(within(flow).getByText("ME asked to take over the object.")).toBeInTheDocument();
+  });
+
+  it("draws a transfer the registry cancelled as an outcome that ended it", async () => {
+    const flow = await checkStatus({ trStatus: "serverCancelled", transferDir: "push", gainingClientId: "THEM" });
+    const current = within(flow).getAllByRole("listitem").find((item) => item.getAttribute("aria-current") === "step");
+    expect(current).toHaveTextContent("Cancelled");
+    expect(current).toHaveTextContent("By the registry");
+    expect(within(flow).getByText("ME offered the object to THEM.")).toBeInTheDocument();
+  });
+
+  it("names an unknown transfer status and marks no position", async () => {
+    const flow = await checkStatus({ trStatus: "clientEscalated" });
+    expect(within(flow).getByText("Unknown transfer status clientEscalated")).toBeInTheDocument();
+    expect(within(flow).getAllByRole("listitem").filter((item) => item.getAttribute("aria-current") === "step")).toHaveLength(0);
+  });
+
   it("asks before it approves, and then approves the latest transfer", async () => {
     const { calls } = renderPage(() => answer(undefined));
     openTab("Transfer");
     typeName("example.test");
-    fireEvent.click(panel().getByRole("radio", { name: /Approve a transfer away from you/ }));
+    fireEvent.click(panel().getByRole("radio", { name: /^Approve a transfer/ }));
     fireEvent.click(panel().getByRole("button", { name: "Approve the transfer" }));
     expect(calls).toHaveLength(0);
     const confirm = panel().getByRole("group", { name: "Approve the transfer of example.test?" });

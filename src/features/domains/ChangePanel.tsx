@@ -1,13 +1,16 @@
 import { t } from "@/i18n";
-import { FormProvider, useForm, useWatch, type DeepPartial } from "react-hook-form";
+import { TransferCodeInput } from "../shared/TransferCodeInput";
+import { FormProvider, useWatch, type DeepPartial } from "react-hook-form";
 import { buildDomainPatch, CLIENT_STATUSES, describePatchOperation, dnssecEditOf, editOf, type AuthInfoEdit } from "@/application/domains/domainPatch";
 import { Callout } from "@/components/ui/callout";
 import { Choice } from "@/components/ui/choice";
-import { Field, Input } from "@/components/ui/field";
+import { Field } from "@/components/ui/field";
 import { DnssecFields, type DnssecValues } from "./DnssecFields";
 import type { DomainName } from "@/rpp/core/types/objects";
 import type { PatchOperation } from "@/rpp/operations/patch";
-import { useCachedDomain, useDomainStore } from "./domainCache";
+import { useCachedDomain, useDomainStore, useLoadedDomain } from "./domainCache";
+import { useDraftForm } from "../shared/drafts";
+import { ResetButton } from "../shared/DraftActions";
 import { DomainDetails } from "./DomainDetails";
 import { DnsRecordFields } from "./DnsRecordFields";
 import { recordInputOf, recordRowOf, type DnsRecordRow, type DnsRecordValues } from "./dnsRecordValues";
@@ -77,8 +80,12 @@ function editOfValues(values: DeepPartial<ChangeValues>) {
 /** A line for each operation; those of an extension are described by it. */
 const describe = (operation: PatchOperation) => describeRriPatchOperation(operation) ?? describePatchOperation(operation);
 
-function ChangeForm({ domain, change }: { domain: DomainName; change: Operation<Change, DomainName> }) {
-  const form = useForm<ChangeValues>({ defaultValues: toValues(domain) });
+
+/** `version` names the domain as loaded: what was typed for another name or state of it is not given back. */
+function ChangeForm({ domain, version, change }: { domain: DomainName; version: string; change: Operation<Change, DomainName> }) {
+  const loaded = toValues(domain);
+  const draft = useDraftForm<ChangeValues>("domains/change", loaded, version);
+  const { form } = draft;
   const values = useWatch({ control: form.control });
   const { rri } = useDomainExtensions();
   const operations = [
@@ -105,7 +112,7 @@ function ChangeForm({ domain, change }: { domain: DomainName; change: Operation<
           <p className="text-sm text-muted-foreground">{t("domains.change.statusHint")}</p>
         </fieldset>
 
-        <DnssecFields />
+        <DnssecFields domainName={domain.name} />
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 text-sm font-medium">{t("domains.change.transferPasswordLegend")}</legend>
@@ -114,7 +121,7 @@ function ChangeForm({ domain, change }: { domain: DomainName; change: Operation<
           <Choice type="radio" value="remove" label={t("domains.change.removePassword")} {...form.register("authAction")} />
           {values.authAction === "set" && (
             <Field label={t("domains.change.newTransferPassword")}>
-              {(control) => <Input {...control} type="password" autoComplete="off" className="max-w-64" {...form.register("authValue")} />}
+              {(control) => <TransferCodeInput name="authValue" control={control} />}
             </Field>
           )}
         </fieldset>
@@ -126,7 +133,7 @@ function ChangeForm({ domain, change }: { domain: DomainName; change: Operation<
           ) : (
             <ul className="list-disc pl-5">
               {operations.map((operation, index) => (
-                <li key={index}>{describe(operation)}</li>
+                <li key={index} className="break-words">{describe(operation)}</li>
               ))}
             </ul>
           )}
@@ -136,26 +143,35 @@ function ChangeForm({ domain, change }: { domain: DomainName; change: Operation<
           <UpdateModeSection plan={plan} />
         </section>
 
-        <div>
+        <div className="flex flex-wrap gap-2">
           <SubmitButton pending={change.pending} disabled={!plan.update}>
             {t("domains.change.save")}
           </SubmitButton>
+          <ResetButton draft={draft} to={loaded}>
+            {t("shared.form.discard")}
+          </ResetButton>
         </div>
       </form>
     </FormProvider>
   );
 }
 
+const version = (domain: DomainName) => JSON.stringify([domain.name, editOf(domain), rriEditOf(domain)]);
+
 export function ChangePanel({ name, onNameChange }: PanelProps) {
   const workflows = useDomainWorkflows();
   const store = useDomainStore();
   const domain = useCachedDomain(name);
+  const { setLoaded } = useLoadedDomain();
 
   const load = useOperation(
     (variables: string, signal) => workflows.info(variables, { signal }),
     (result, variables) => {
-      if (result.data) store.remember(variables, result.data);
+      if (!result.data) return;
+      store.remember(variables, result.data);
+      setLoaded(variables);
     },
+    { keep: "domains/change.load" },
   );
   // Held here, not in the form: the form starts over when the saved domain replaces the loaded one.
   const change = useOperation(
@@ -164,6 +180,7 @@ export function ChangePanel({ name, onNameChange }: PanelProps) {
       if (result.data) store.remember(variables.name, result.data);
       else store.forget(variables.name);
     },
+    { keep: "domains/change.change" },
   );
 
   return (
@@ -188,7 +205,7 @@ export function ChangePanel({ name, onNameChange }: PanelProps) {
           {t("domains.change.loadHint")}
         </Callout>
       )}
-      {domain && <ChangeForm key={JSON.stringify([editOf(domain), rriEditOf(domain)])} domain={domain} change={change} />}
+      {domain && <ChangeForm key={version(domain)} version={version(domain)} domain={domain} change={change} />}
       <OperationOutcome operation={change} success={t("domains.change.success", { name: change.variables?.name ?? t("domains.name.generic") })}>
         {(changed) => <DomainDetails domain={changed} />}
       </OperationOutcome>

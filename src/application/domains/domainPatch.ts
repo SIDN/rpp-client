@@ -230,6 +230,26 @@ function mergeDnsAdds(operations: PatchOperation[]): PatchOperation[] {
   );
 }
 
+const DNSSEC_FIELDS: Record<string, readonly (readonly [string, string])[]> = {
+  ds: [["keyTag", "domains.dnssec.keyTag"], ["algorithm", "domains.dnssec.algorithm"], ["digestType", "domains.dnssec.digestType"], ["digest", "domains.dnssec.digest"]],
+  dnskey: [["flags", "domains.dnssec.flags"], ["protocol", "domains.dnssec.protocol"], ["algorithm", "domains.dnssec.algorithm"], ["publicKey", "domains.dnssec.publicKey"]],
+};
+
+/** `DS (key tag 11261, algorithm 13, ...)`: the fields named and in the order of the record, not as JSON. Unknown fields keep their own name. */
+function describeDnssecRecord(record: Record<string, unknown>): string {
+  const type = String(record.type ?? "").toUpperCase();
+  const rdata = asRecord(record.rdata);
+  const known = DNSSEC_FIELDS[type.toLowerCase()] ?? [];
+  const names = new Set(known.map(([field]) => field));
+  const parts = [
+    ...known.filter(([field]) => field in rdata).map(([field, label]) => `${t(label).toLowerCase()} ${String(rdata[field])}`),
+    ...Object.entries(rdata).filter(([field]) => !names.has(field)).map(([field, value]) => `${field} ${String(value)}`),
+  ];
+  return parts.length > 0 ? `${type} (${parts.join(", ")})` : type;
+}
+
+const isDnssecRecord = (value: unknown): boolean => (DNSSEC_KINDS as readonly string[]).includes(String(asRecord(value).type ?? "").toLowerCase());
+
 const asRecord = (value: unknown): Record<string, unknown> => (typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {});
 
 /** One operation as a line a registrar can read before sending it. The password itself is never part of it. */
@@ -245,7 +265,7 @@ export function describePatchOperation(operation: PatchOperation): string {
     "/dns": t("domains.patch.subject.dnsData"),
   };
   const touched = operation.op === "remove" ? operation.match : operation.value;
-  const dnssecRecord = operation.path === "/dns/records" && (DNSSEC_KINDS as readonly string[]).includes(String(asRecord(touched).type ?? "").toLowerCase());
+  const dnssecRecord = operation.path === "/dns/records" && isDnssecRecord(touched);
   const subject = operation.path === "/dns/records" && !dnssecRecord ? t("domains.patch.subject.dnsRecord") : (subjects[operation.path] ?? operation.path);
   const detail = (source: unknown): string => {
     const record = asRecord(source);
@@ -259,9 +279,9 @@ export function describePatchOperation(operation: PatchOperation): string {
       case "/status":
         return String(record.label ?? "");
       case "/dns/records":
-        return recordText(record);
+        return dnssecRecord ? describeDnssecRecord(record) : recordText(record);
       case "/dns":
-        return (Array.isArray(record.records) ? record.records : []).map(recordText).join(", ");
+        return (Array.isArray(record.records) ? record.records : []).map((entry) => (isDnssecRecord(entry) ? describeDnssecRecord(asRecord(entry)) : recordText(entry))).join(", ");
       default:
         return "";
     }

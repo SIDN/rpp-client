@@ -360,14 +360,21 @@ describe("acknowledging", () => {
 });
 
 describe("synthesized data", () => {
-  it("works without a connection, marks itself, and asks nothing of any server", () => {
+  it("is not shown before there is a connection either", () => {
     renderPage(() => answer([]), { synthesize: true, connected: false, discovery: { status: "not-started" } });
+    expect(screen.getByText("Connect to a server first")).toBeInTheDocument();
+    expect(screen.queryByText("Synthesized data")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show messages" })).toBeNull();
+  });
+
+  it("works on a server that offers no messages, marks itself, and asks nothing of any server", () => {
+    const { calls } = renderPage(() => answer([]), { synthesize: true, discovery: discoveryWith(["domainName"]) });
     expect(screen.getByText("Synthesized data")).toBeInTheDocument();
-    expect(screen.queryByText("Connect to a server first")).toBeNull();
     expect(screen.queryByText(/Retrieving messages marks them as delivered/)).toBeNull();
     show();
     expect(rows()).toHaveLength(12);
     expect(screen.getAllByText("Synthesized").length).toBe(12);
+    expect(calls).toHaveLength(0);
   });
 
   it("makes two examples of each type, and sends nothing even when connected", () => {
@@ -379,7 +386,7 @@ describe("synthesized data", () => {
   });
 
   it("filters on the message type, and limits what is shown", () => {
-    renderPage(() => answer([]), { synthesize: true, connected: false, discovery: { status: "not-started" } });
+    renderPage(() => answer([]), { synthesize: true });
     choose("Message type", "serviceNoticeMessage");
     show();
     expect(rows()).toHaveLength(2);

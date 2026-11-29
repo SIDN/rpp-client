@@ -5,7 +5,7 @@ export type TimeDisplay = "local" | "utc";
 
 /** What the person has chosen for this client as a whole, not for one connection. Nothing in it is secret. */
 export interface AppSettings {
-  /** Screens show examples this client makes up, instead of asking the server. */
+  /** Screens that support it (Overview, Messages) show examples this client makes up, instead of asking the server. */
   synthesizeData: boolean;
   /** The bookmark the connection screen starts with; undefined when there is none. */
   defaultBookmarkId: string | undefined;
@@ -21,12 +21,15 @@ export interface AppSettings {
   dohEndpoint: string;
   /** Seconds to wait for the answer to any request to the RPP server. */
   requestTimeoutSeconds: number;
+  /** Record what the client does besides requests to the RPP server (such as DNS lookups) in the console at the bottom. */
+  debugMode: boolean;
 }
 
 export const TIMEOUT_SECONDS = { min: 1, max: 300 } as const;
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  synthesizeData: false,
+  // On, as the server cannot search or list yet.
+  synthesizeData: true,
   defaultBookmarkId: undefined,
   autoConnect: false,
   messageLimit: 25,
@@ -34,6 +37,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   timeDisplay: "local",
   dohEndpoint: DEFAULT_DOH_ENDPOINT,
   requestTimeoutSeconds: 5,
+  debugMode: false,
 };
 
 const count = (fallback: number) => z.number().int().min(1).max(1000).catch(fallback);
@@ -47,6 +51,7 @@ const storedSettingsSchema = z.object({
   timeDisplay: z.enum(["local", "utc"]).catch(DEFAULT_SETTINGS.timeDisplay),
   dohEndpoint: z.url({ protocol: /^https$/ }).catch(DEFAULT_SETTINGS.dohEndpoint),
   requestTimeoutSeconds: z.number().int().min(TIMEOUT_SECONDS.min).max(TIMEOUT_SECONDS.max).catch(DEFAULT_SETTINGS.requestTimeoutSeconds),
+  debugMode: z.boolean().catch(DEFAULT_SETTINGS.debugMode),
 });
 
 const STORAGE_KEY = "rpp-client.settings";

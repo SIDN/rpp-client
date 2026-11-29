@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
-import { Choice } from "@/components/ui/choice";
 import { Field, Input, Select } from "@/components/ui/field";
 import { buildReplayRequest, formFromExchange, RAW_METHODS, type RawRequestField, type RawRequestForm } from "@/application/developer/rawRequest";
 import type { Session } from "@/application/connection/session";
@@ -40,7 +39,7 @@ export function ReplayDialog({ session, record, onClose, onSent }: { session: Se
 
   const send = async (event: FormEvent) => {
     event.preventDefault();
-    const built = buildReplayRequest(form);
+    const built = buildReplayRequest(form, session.transport.sentCredentials?.(record.id));
     if (!built.ok) {
       setProblems(Object.fromEntries(built.problems.map(({ field, message }) => [field, message])));
       return;
@@ -98,13 +97,6 @@ export function ReplayDialog({ session, record, onClose, onSent }: { session: Se
           <Field label={t("developer.fields.body")} hint={t("developer.fields.bodyHint")} error={problems.body}>
             {(control) => <textarea {...control} rows={10} value={form.body} className={TEXTAREA} spellCheck={false} onChange={(event) => set("body", event.target.value)} />}
           </Field>
-          <Choice
-            type="checkbox"
-            label={t("developer.fields.sendCredentials")}
-            hint={t("developer.fields.sendCredentialsHint")}
-            checked={form.authenticate}
-            onChange={(event) => set("authenticate", event.target.checked)}
-          />
           {failure !== undefined && (
             <Callout tone="danger" title={t("exchanges.replay.failed")}>
               {failure}

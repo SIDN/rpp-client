@@ -7,6 +7,12 @@ import type { RppHttpResponse } from "./response";
 /** Sends one request and returns the response of any HTTP status. Rejects with `TransportError`. */
 export interface RppTransport {
   send(request: RppRequest): Promise<RppHttpResponse>;
+  /**
+   * The credential headers (Authorization, Proxy-Authorization, Cookie) actually sent with a recent exchange: `{}` when it
+   * carried none, undefined when it is unknown or no longer remembered. Held in memory only, never in the diagnostics
+   * record, and meant for sending that request again.
+   */
+  sentCredentials?(exchangeId: string): Readonly<Record<string, string>> | undefined;
 }
 
 /**

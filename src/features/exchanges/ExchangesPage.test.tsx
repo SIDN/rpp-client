@@ -193,9 +193,9 @@ describe("exchanges screen", () => {
       expect(headers.value).toContain("accept:");
       expect(headers.value).toContain("content-type:");
       expect(headers.value).toContain("rpp-cltrid:");
-      expect(headers.value).toContain("authorization: [REDACTED]");
+      expect(headers.value).not.toMatch(/authorization/i);
       expect(headers.value).toContain("x-trace: abc");
-      expect(within(dialog).getByLabelText(/^Send the credentials/)).toBeChecked();
+      expect(within(dialog).queryByLabelText(/^Send the credentials/)).not.toBeInTheDocument();
 
       fireEvent.change(within(dialog).getByLabelText("Body"), { target: { value: '{"name":"other.test"}' } });
       fireEvent.change(headers, { target: { value: headers.value.replace("x-trace: abc", "X-Trace: changed") } });

@@ -333,6 +333,17 @@ describe("diagnostics", () => {
     expect(entry?.outcome.kind === "response" && entry.outcome.headers["x-trace"]).toBe("t");
   });
 
+  it("remembers the credentials sent with an exchange in memory only, for replay", async () => {
+    const log = createExchangeLog();
+    const { transport } = setup(() => json({}), { onExchange: log.record, authorizationHeaders: async () => ({ Authorization: "Bearer secret-token" }) });
+    const first = await transport.send({ method: "GET", target: "a" });
+    const second = await transport.send({ method: "GET", target: "a", authenticate: false });
+    expect(transport.sentCredentials?.(first.exchangeId)).toEqual({ authorization: "Bearer secret-token" });
+    expect(transport.sentCredentials?.(second.exchangeId)).toEqual({});
+    expect(transport.sentCredentials?.("unknown")).toBeUndefined();
+    expect(JSON.stringify(log.entries())).not.toContain("secret-token");
+  });
+
   it("records failures and survives a throwing listener", async () => {
     const onExchange = vi.fn(() => {
       throw new Error("listener");

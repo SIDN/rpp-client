@@ -116,26 +116,39 @@ export function buildRawRequest(form: RawRequestForm): RawRequestResult {
 }
 
 /** Builds a replay while allowing the recorded request's client-owned headers to be edited and resent. */
-export function buildReplayRequest(form: RawRequestForm): RawRequestResult {
+export function buildReplayRequest(form: RawRequestForm, sentCredentials?: Readonly<Record<string, string>>): RawRequestResult {
   const extraHeaders: string[] = [];
   const standardHeaders: string[] = [];
   for (const line of lines(form.headers)) {
     const split = line.indexOf(":");
     const name = split < 0 ? "" : line.slice(0, split).trim().toLowerCase();
     const value = split < 0 ? "" : line.slice(split + 1).trim();
+    // The connection supplies the credentials; a redacted value is a placeholder, never what the server should receive.
+    if (CREDENTIAL_HEADERS.has(name) || value === REDACTED) continue;
     if (OWNED_HEADERS.has(name)) {
-      if (CREDENTIAL_HEADERS.has(name) && value === REDACTED) continue;
       standardHeaders.push(line);
     } else {
       extraHeaders.push(line);
     }
   }
-  return buildRawRequest({
+  const built = buildRawRequest({
     ...form,
     headers: extraHeaders.join("\n"),
+    authenticate: true,
     setStandardHeaders: standardHeaders.length > 0,
     standardHeaders: standardHeaders.join("\n"),
   });
+  // The credentials of the original request replace the connection's; none were sent then means none are sent now.
+  if (!built.ok || sentCredentials === undefined) return built;
+  const { request } = built;
+  return {
+    ok: true,
+    request: {
+      ...request,
+      authenticate: false,
+      ...(Object.keys(sentCredentials).length > 0 && { headerOverrides: { ...request.headerOverrides, ...sentCredentials } }),
+    },
+  };
 }
 
 /** Search parameter of the raw request screen naming a recorded exchange whose request fills in the form. */
@@ -198,8 +211,6 @@ export function holdsRedactedValue(form: RawRequestForm): boolean {
   return [form.target, form.query, form.headers, form.standardHeaders, form.body].some((text) => text.includes(REDACTED));
 }
 
-const AUTHORIZATION_HEADERS = new Set(["authorization", "proxy-authorization", "rpp-authorization", "cookie"]);
-
 /**
  * The raw request form for sending a recorded request again. The record holds what was sent after redaction, so secrets
  * are gone; all recorded headers are shown for editing. A redacted credential header uses the connection's credentials
@@ -218,7 +229,7 @@ export function formFromExchange(request: RequestSnapshot, baseUrl: string): { f
     // An address that does not parse is shown as recorded, for the user to fix.
   }
 
-  const headers = Object.entries(request.headers);
+  const headers = Object.entries(request.headers).filter(([name]) => !CREDENTIAL_HEADERS.has(name.toLowerCase()));
   const body = request.body === undefined ? "" : formatJson(request.body);
   const method = RAW_METHODS.find((known) => known === request.method.toUpperCase()) ?? "GET";
 
@@ -230,7 +241,7 @@ export function formFromExchange(request: RequestSnapshot, baseUrl: string): { f
       headers: headers.map(([name, value]) => `${name}: ${value}`).join("\n"),
       body,
       clientTransactionId: "",
-      authenticate: Object.entries(request.headers).some(([name, value]) => AUTHORIZATION_HEADERS.has(name.toLowerCase()) && value === REDACTED),
+      authenticate: true,
       setStandardHeaders: false,
       standardHeaders: "",
     },

@@ -153,7 +153,7 @@ describe("form from a recorded exchange", () => {
       method: "POST",
       target: "domainNames",
       query: "flag=1\nflag=2\ntoken=[REDACTED]",
-      headers: "accept: application/rpp+json\nauthorization: [REDACTED]\nproxy-authorization: [REDACTED]\ncookie: [REDACTED]\nrpp-cltrid: T-1\ncontent-type: application/rpp+json\nx-trace: abc",
+      headers: "accept: application/rpp+json\nrpp-cltrid: T-1\ncontent-type: application/rpp+json\nx-trace: abc",
       body: '{\n  "name": "example.test",\n  "authInfo": "[REDACTED]"\n}',
       clientTransactionId: "",
       authenticate: true,
@@ -174,18 +174,31 @@ describe("form from a recorded exchange", () => {
         },
       },
     });
-    const unauthenticated = buildReplayRequest({ ...form, authenticate: false });
-    expect(unauthenticated).toMatchObject({ ok: true, request: { authenticate: false, headerOverrides: { "rpp-cltrid": "T-1" } } });
-    if (unauthenticated.ok) {
-      expect(unauthenticated.request.headerOverrides).not.toHaveProperty("authorization");
-      expect(unauthenticated.request.headerOverrides).not.toHaveProperty("proxy-authorization");
-      expect(unauthenticated.request.headerOverrides).not.toHaveProperty("cookie");
+    const typed = buildReplayRequest({ ...form, authenticate: false, headers: `${form.headers}\nAuthorization: Bearer typed` });
+    expect(typed).toMatchObject({ ok: true, request: { headerOverrides: { "rpp-cltrid": "T-1" } } });
+    if (typed.ok) {
+      expect(typed.request.authenticate).toBeUndefined();
+      expect(typed.request.headerOverrides).not.toHaveProperty("authorization");
+      expect(typed.request.headerOverrides).not.toHaveProperty("Authorization");
     }
   });
 
-  it("keeps an address on another origin absolute, and does not authenticate a request that had no credentials", () => {
+  it("sends the credentials of the original request instead of the connection's", () => {
+    const { form } = formFromExchange(record, BASE);
+    const original = buildReplayRequest(form, { authorization: "Basic b3JpZ2luYWw=" });
+    expect(original).toMatchObject({ ok: true, request: { authenticate: false, headerOverrides: { authorization: "Basic b3JpZ2luYWw=" } } });
+    expect(buildReplayRequest(form, {})).toMatchObject({ ok: true, request: { authenticate: false } });
+  });
+
+  it("never sends a redacted placeholder as a header value", () => {
+    const result = buildReplayRequest({ ...FORM, headers: "authorization: [REDACTED]\nrpp-authorization: [REDACTED]\nx-api-key: [REDACTED]\nx-trace: abc" });
+    expect(result).toMatchObject({ ok: true, request: { headers: { "x-trace": "abc" } } });
+    expect(JSON.stringify(result)).not.toContain("REDACTED");
+  });
+
+  it("keeps an address on another origin absolute", () => {
     const { form, hasRedactions } = formFromExchange({ method: "GET", url: "https://other.example.test/x/y", headers: {}, body: undefined }, BASE);
-    expect(form).toMatchObject({ method: "GET", target: "https://other.example.test/x/y", query: "", body: "", authenticate: false });
+    expect(form).toMatchObject({ method: "GET", target: "https://other.example.test/x/y", query: "", body: "" });
     expect(hasRedactions).toBe(false);
   });
 });

@@ -32,6 +32,8 @@ export const OWNED_HEADERS: ReadonlySet<string> = new Set([
 ]);
 /** Lower-case names of owned headers that carry credentials; overrides with these go to the base origin only. */
 const CREDENTIAL_HEADERS: ReadonlySet<string> = new Set(["authorization", "proxy-authorization", "cookie"]);
+/** How many exchanges keep their credential headers in memory, for replay. */
+const MAX_REMEMBERED_CREDENTIALS = 200;
 const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
 const NO_CONTENT_STATUSES: ReadonlySet<number> = new Set([204, 205, 304]);
 const PRINTABLE_ASCII = /^[\x20-\x7e]+$/;
@@ -94,6 +96,7 @@ export function createFetchTransport(config: TransportConfig): RppTransport {
   const maxBodyChars = config.maxDiagnosticBodyChars ?? 100_000;
   const doFetch: typeof fetch = config.fetch ?? ((input, init) => globalThis.fetch(input, init));
   let sequence = 0;
+  const sentCredentials = new Map<string, Record<string, string>>();
   const newClientTransactionId = config.newClientTransactionId ?? createClientTransactionIdGenerator();
 
   const clip = (text: string) =>
@@ -285,6 +288,10 @@ export function createFetchTransport(config: TransportConfig): RppTransport {
 
     try {
       const { url, headers, bodyText, clientTransactionId, expectedMediaTypes } = await prepare(request, snapshot);
+      const credentials: Record<string, string> = {};
+      for (const [name, value] of headers) if (CREDENTIAL_HEADERS.has(name.toLowerCase())) credentials[name.toLowerCase()] = value;
+      sentCredentials.set(id, credentials);
+      if (sentCredentials.size > MAX_REMEMBERED_CREDENTIALS) sentCredentials.delete(sentCredentials.keys().next().value as string);
       progress({ id, phase: "sent", url: snapshot.url, clientTransactionId, at: performance.now() });
       const response = await doFetch(url, {
         method: request.method,
@@ -340,5 +347,5 @@ export function createFetchTransport(config: TransportConfig): RppTransport {
     }
   }
 
-  return { send };
+  return { send, sentCredentials: (exchangeId) => sentCredentials.get(exchangeId) };
 }

@@ -64,4 +64,3 @@ export function fullUpdateOptions<O extends object>(update: { includeElements: r
 
 /** What a Change screen sends: the operations, or the full update worked out from them. */
 export type ObjectUpdate = { mode: "partial"; operations: readonly PatchOperation[] } | { mode: "full"; body: Record<string, unknown>; includeElements: readonly string[] };
-

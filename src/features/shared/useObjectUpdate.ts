@@ -45,4 +45,3 @@ export function useObjectUpdate(definition: string, current: object, operations:
           : undefined;
   return { mode, operations, full, update };
 }
-

@@ -4,6 +4,8 @@ import { ResultCodeChip } from "@/components/protocol/protocol-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { debugLog, type DebugEntry } from "@/lib/debugLog";
+import { useSettings } from "./settings-context";
 import { t } from "@/i18n";
 import { formatBody, targetOf } from "@/features/exchanges/exchangeView";
 import type { ErrorEntry, ErrorLog } from "@/rpp/errors/errorLog";
@@ -11,6 +13,7 @@ import { useConnection } from "./connection-context";
 
 const NONE: readonly ErrorEntry[] = [];
 const noSubscription = () => () => {};
+const NO_DEBUG: readonly DebugEntry[] = [];
 
 const timeOf = (iso: string) => {
   const date = new Date(iso);
@@ -103,8 +106,39 @@ function ErrorRow({ entry }: { entry: ErrorEntry }) {
   );
 }
 
+function DebugRow({ entry }: { entry: DebugEntry }) {
+  return (
+    <details className="group border-b border-sidebar-border">
+      <summary className="grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-4 py-2 hover:bg-sidebar-active sm:grid-cols-[6rem_6rem_minmax(0,1fr)]">
+        <span className="font-mono text-xs text-sidebar-muted">{timeOf(entry.at)}</span>
+        <span>
+          <Badge tone="neutral" className="bg-sidebar-active text-sidebar-foreground">
+            {t("errors.console.debugBadge", { source: entry.source })}
+          </Badge>
+        </span>
+        <span className="col-span-2 block min-w-0 truncate text-sm sm:col-span-1">{entry.summary}</span>
+      </summary>
+      {entry.details !== undefined && (
+        <div className="px-4 pt-1 pb-4 sm:pl-[calc(6rem+1.75rem)]">
+          <Body label={t("errors.console.details")} text={entry.details} />
+        </div>
+      )}
+    </details>
+  );
+}
+
 function Console({ log }: { log: ErrorLog | undefined }) {
   const entries = useSyncExternalStore(log ? log.subscribe : noSubscription, () => (log ? log.entries() : NONE));
+  const { settings, update } = useSettings();
+  const debugEntries = useSyncExternalStore(debugLog.subscribe, debugLog.entries);
+  const [showErrors, setShowErrors] = useState(true);
+  const debugOn = settings.debugMode;
+  const shownDebug = debugOn ? debugEntries : NO_DEBUG;
+  const shownErrors = showErrors ? entries : NONE;
+  const rows = [
+    ...shownErrors.map((entry) => ({ at: entry.at, key: `e${entry.seq}`, node: <ErrorRow entry={entry} /> })),
+    ...shownDebug.map((entry) => ({ at: entry.at, key: `d${entry.seq}`, node: <DebugRow entry={entry} /> })),
+  ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.key < b.key ? 1 : -1));
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(0);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -113,7 +147,8 @@ function Console({ log }: { log: ErrorLog | undefined }) {
   const lastSeq = entries.at(-1)?.seq ?? 0;
   const unread = open ? 0 : entries.filter((entry) => entry.seq > seen).length;
   const latest = entries.at(-1);
-  const entryCount = t(entries.length === 1 ? "errors.console.aria.one" : "errors.console.aria.other", { count: entries.length });
+  const errorCount = t(entries.length === 1 ? "errors.console.aria.one" : "errors.console.aria.other", { count: entries.length });
+  const entryCount = debugOn ? `${errorCount}, ${t("errors.console.aria.debug", { count: debugEntries.length })}` : errorCount;
   const unreadCount = unread > 0 ? t(unread === 1 ? "errors.console.unread.one" : "errors.console.unread.other", { count: unread }) : undefined;
   const badgeLabel = unread > 0 ? t(unread === 1 ? "errors.console.new.one" : "errors.console.new.other", { count: unread }) : entries.length;
 
@@ -163,8 +198,26 @@ function Console({ log }: { log: ErrorLog | undefined }) {
           <div className="flex h-[40dvh] flex-col">
             <div className="flex items-center gap-2 border-y border-sidebar-border px-4 py-1.5">
               <h2 className="text-sm font-semibold">{t("errors.console.heading")}</h2>
+              <fieldset className="ml-4 flex items-center gap-4 text-sm">
+                <legend className="sr-only">{t("errors.console.filter")}</legend>
+                <label className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={showErrors} onChange={(event) => setShowErrors(event.target.checked)} />
+                  {t("errors.console.filterErrors")}
+                </label>
+                <label className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={debugOn} onChange={(event) => update({ debugMode: event.target.checked })} />
+                  {t("errors.console.filterDebug")}
+                </label>
+              </fieldset>
               <div className="ml-auto flex gap-1">
-                <Button variant="ghost" size="sm" disabled={entries.length === 0} onClick={() => log?.clear()} className="text-sidebar-foreground hover:bg-sidebar-active">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={entries.length === 0 && debugEntries.length === 0}
+                  onClick={() => {
+                    log?.clear();
+                    debugLog.clear();
+                  }} className="text-sidebar-foreground hover:bg-sidebar-active">
                   <Trash2 aria-hidden />
                   {t("errors.console.clear")}
                 </Button>
@@ -174,10 +227,10 @@ function Console({ log }: { log: ErrorLog | undefined }) {
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
-              {entries.length === 0 ? (
-                <p className="px-4 py-6 text-sidebar-muted">{t("errors.console.empty")}</p>
+              {rows.length === 0 ? (
+                <p className="px-4 py-6 text-sidebar-muted">{entries.length === 0 && !debugOn ? t("errors.console.empty") : t("errors.console.emptyFiltered")}</p>
               ) : (
-                [...entries].reverse().map((entry) => <ErrorRow key={entry.seq} entry={entry} />)
+                rows.map((row) => <div key={row.key}>{row.node}</div>)
               )}
             </div>
           </div>

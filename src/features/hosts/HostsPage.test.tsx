@@ -12,7 +12,7 @@ import type { DiscoveryState } from "@/rpp/discovery/capability-types";
 import { parseDiscoveryDocument } from "@/rpp/discovery/parseDiscoveryDocument";
 import { HostsPage } from "./HostsPage";
 
-const PROFILE = { baseUrl: "https://rpp.example.test/rpp", allowInsecureHttp: false, auth: { type: "none" }, preset: DEFAULT_PRESET_SETTINGS } as const;
+const PROFILE = { baseUrl: "https://rpp.example.test/rpp", allowInsecureHttp: false, auth: { type: "none" }, preset: DEFAULT_PRESET_SETTINGS, updateMode: "partial" } as const;
 
 const SOURCE = {
   url: "https://rpp.example.test/.well-known/rpp",
@@ -172,6 +172,17 @@ describe("check and create", () => {
     expect(panel().getByLabelText("Host name")).toHaveValue("ns2.example.test");
   });
 
+  it("clones a host to the Create tab with its addresses and no name", async () => {
+    renderPage(() => answer(HOST), discoveryWith(["host"]), "/hosts?tab=info&name=ns1.example.test&run=1");
+    await panel().findByText("Found ns1.example.test");
+    press("Clone");
+    expect(screen.getByRole("tab", { name: "Create" })).toHaveAttribute("aria-selected", "true");
+    expect(panel().getByText("Details copied from ns1.example.test")).toBeInTheDocument();
+    expect(panel().getByLabelText("Host name")).toHaveValue("");
+    expect(panel().getByLabelText("IP address 1")).toHaveValue("192.0.2.1");
+    expect(panel().getByLabelText("IP address 2")).toHaveValue("2001:db8::1");
+  });
+
   it("creates a host with its ns record and a record for each address", async () => {
     const { calls } = renderPage(() => answer(HOST, { status: 201 }));
     openTab("Create");
@@ -234,6 +245,23 @@ describe("check and create", () => {
 describe("change", () => {
   const RENAMED = { ...HOST, hostName: "ns9.example.test" };
 
+  it("fills a new host in from the host loaded in Change, and clears it on request", async () => {
+    renderPage(() => answer(HOST));
+    openTab("Change");
+    typeName("ns1.example.test");
+    press("Load the host");
+    await waitFor(() => expect(panel().getByLabelText("IP address 1")).toHaveValue("192.0.2.1"));
+
+    openTab("Create");
+    expect(panel().getByText("Filled in from ns1.example.test")).toBeInTheDocument();
+    expect(panel().getByLabelText("IP address 1")).toHaveValue("192.0.2.1");
+    expect(panel().getByLabelText("IP address 2")).toHaveValue("2001:db8::1");
+
+    press("Clear form");
+    expect(panel().queryByLabelText("IP address 1")).toBeNull();
+    expect(panel().getByRole("button", { name: "Fill in from ns1.example.test" })).toBeInTheDocument();
+  });
+
   it("loads the host, shows what will be sent and sends only that", async () => {
     const changed = { ...HOST, status: [...HOST.status, { "@type": "hostStatus", label: "clientUpdateProhibited" }] };
     const { calls } = renderPage((request) => (request.method === "PATCH" ? answer(changed) : answer(HOST)));
@@ -257,6 +285,8 @@ describe("change", () => {
     expect(summary).toHaveTextContent("Add the address 192.0.2.7");
     expect(summary).toHaveTextContent("Add the address 2001:db8::7");
     expect(summary).toHaveTextContent("Add status clientUpdateProhibited");
+    expect(summary).toHaveTextContent("Set on Connection: Partial update (PATCH)");
+    expect(panel().queryByRole("radio", { name: /Full update \(PUT\)/ })).not.toBeInTheDocument();
 
     fireEvent.click(save);
     await waitFor(() => expect(panel().getByText("Changed ns1.example.test")).toBeInTheDocument());

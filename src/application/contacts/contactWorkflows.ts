@@ -1,4 +1,5 @@
-import type { Availability, Contact, ContactCreate, TransferProcess } from "@/rpp/core/types/objects";
+import { type ObjectUpdate, fullUpdateOptions } from "@/application/updates/objectUpdate";
+import type { Availability, Contact, ContactCreate, ContactUpdate, TransferProcess } from "@/rpp/core/types/objects";
 import { t } from "@/i18n";
 import type { PatchOperation } from "@/rpp/operations/patch";
 import { invalidRequest } from "@/rpp/operations/paths";
@@ -67,11 +68,25 @@ export function createContactWorkflows(client: RppClient) {
       return contacts.patch(parseContactId(id), operations, options);
     },
 
+    /** A partial update (PATCH, json §5.2) or a full update (PUT with the whole update view, json §5.1). */
+    async update(id: string, update: ObjectUpdate, options: Signal = {}): Promise<OperationSuccess<Contact>> {
+      const contactId = parseContactId(id);
+      return update.mode === "full" ? contacts.replace(contactId, update.body as ContactUpdate, fullUpdateOptions(update, options)) : contacts.patch(contactId, update.operations, options);
+    },
+
     transfer: {
       /** Asks for the contact to be transferred to this client; the password goes in `RPP-Authorization`, never the body. */
       async request(id: string, transfer: { authInfo: string }, options: Signal = {}): Promise<OperationSuccess<TransferProcess>> {
         const body = { "@type": "transferProcess", transferDir: "pull" };
         return typed(transferOf().create(parseContactId(id), body, { ...options, authorization: { value: transfer.authInfo } }));
+      },
+      /**
+       * Push transfer (data objects §2.7.7, §10.1.1.1): the sponsoring client designates the gaining client. No password goes
+       * with it, because only the sponsoring client may start one; the gaining client then approves or rejects it.
+       */
+      async push(id: string, transfer: { gainingClientId: string }, options: Signal = {}): Promise<OperationSuccess<TransferProcess>> {
+        const body = { "@type": "transferProcess", transferDir: "push", gainingClientId: transfer.gainingClientId };
+        return typed(transferOf().create(parseContactId(id), body, options));
       },
       async status(id: string, options: Signal = {}): Promise<OperationSuccess<TransferProcess>> {
         return typed(transferOf().read(parseContactId(id), "latest", options));
@@ -80,11 +95,11 @@ export function createContactWorkflows(client: RppClient) {
       async cancel(id: string, options: Signal = {}): Promise<OperationSuccess<unknown>> {
         return transferOf().delete(parseContactId(id), "latest", options);
       },
-      /** The sponsoring client lets the transfer go ahead. */
+      /** The client that has to decide (the sponsoring client of a pull, the gaining client of a push) lets the transfer go ahead. */
       async approve(id: string, options: Signal = {}): Promise<OperationSuccess<unknown>> {
         return transferOf().approve(parseContactId(id), "latest", options);
       },
-      /** The sponsoring client refuses it. */
+      /** The same client refuses it. */
       async reject(id: string, options: Signal = {}): Promise<OperationSuccess<unknown>> {
         return transferOf().reject(parseContactId(id), "latest", undefined, options);
       },

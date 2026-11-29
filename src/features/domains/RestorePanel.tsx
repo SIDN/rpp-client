@@ -1,4 +1,4 @@
-import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
+import { FormProvider, useFormContext, useWatch } from "react-hook-form";
 import { t } from "@/i18n";
 import type { RestoreReportInput } from "@/application/domains/domainWorkflows";
 import { DefinitionList, DefinitionRow, Nothing } from "@/components/common/definition";
@@ -7,6 +7,7 @@ import { Choice } from "@/components/ui/choice";
 import { Field, Input } from "@/components/ui/field";
 import type { RestoreProcess } from "@/rpp/core/types/objects";
 import { useDomainStore } from "./domainCache";
+import { RgpFlow } from "./RgpFlow";
 import { reportOf, validateReport, type RestoreReportValues } from "./formValues";
 import { OperationOutcome } from "../shared/OperationOutcome";
 import { NameField, type PanelProps } from "./parts";
@@ -14,6 +15,8 @@ import { useDomainWorkflows } from "./useDomainWorkflows";
 import { Timestamp } from "../shared/objectParts";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation } from "../shared/useOperation";
+import { useDraftForm } from "../shared/drafts";
+import { ResetButton } from "../shared/DraftActions";
 
 type RestoreAction = "request" | "report" | "status";
 
@@ -114,7 +117,8 @@ function RestoreResult({ process }: { process: RestoreProcess }) {
 export function RestorePanel({ name, onNameChange }: PanelProps) {
   const workflows = useDomainWorkflows();
   const store = useDomainStore();
-  const form = useForm<RestoreValues>({ defaultValues: DEFAULTS });
+  const draft = useDraftForm<RestoreValues>("domains/restore", DEFAULTS);
+  const { form } = draft;
   const action = useWatch({ control: form.control, name: "action" });
   const withReport = useWatch({ control: form.control, name: "withReport" });
 
@@ -132,6 +136,7 @@ export function RestorePanel({ name, onNameChange }: PanelProps) {
     (_result, command) => {
       if (command.kind !== "status") store.forget(command.name);
     },
+    { keep: "domains/restore.restore" },
   );
 
   const submit = form.handleSubmit((values) => {
@@ -167,16 +172,24 @@ export function RestorePanel({ name, onNameChange }: PanelProps) {
           {showSent && <SentReport report={sent} />}
           {!showSent && (action === "report" || (action === "request" && withReport)) && <ReportFields />}
           {!showSent && (
-            <div>
+            <div className="flex flex-wrap gap-2">
               <SubmitButton pending={restore.pending} disabled={action === "request" && requested}>
                 {action === "request" ? t("domains.restore.submitRequest") : action === "report" ? t("domains.restore.submitReport") : t("domains.restore.submitStatus")}
               </SubmitButton>
+              <ResetButton draft={draft} to={DEFAULTS}>
+                {t("shared.form.clear")}
+              </ResetButton>
             </div>
           )}
         </form>
       </FormProvider>
       <OperationOutcome operation={restore} success={restore.variables?.kind === "status" ? t("domains.restore.statusSuccess") : t("domains.restore.requestSuccess")}>
-        {(process) => <RestoreResult process={process} />}
+        {(process) => (
+          <div className="flex flex-col gap-6">
+            {restore.variables?.kind === "status" && <RgpFlow process={process} />}
+            <RestoreResult process={process} />
+          </div>
+        )}
       </OperationOutcome>
     </div>
   );

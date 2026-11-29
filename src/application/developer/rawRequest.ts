@@ -4,7 +4,7 @@ import { REDACTED } from "@/rpp/client/redaction";
 import { t } from "@/i18n";
 import type { HttpMethod, RppRequest } from "@/rpp/client/request";
 
-export const RAW_METHODS: readonly HttpMethod[] = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"];
+export const RAW_METHODS: readonly HttpMethod[] = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE", "QUERY"];
 
 /** What the raw request form holds, as typed. */
 export interface RawRequestForm {
@@ -173,4 +173,53 @@ export function formFromRequest(request: RequestSnapshot, baseUrl: string): RawR
 /** True when the form holds a value that was redacted when it was recorded. */
 export function holdsRedactedValue(form: RawRequestForm): boolean {
   return [form.target, form.query, form.headers, form.standardHeaders, form.body].some((text) => text.includes(REDACTED));
+}
+
+const AUTHORIZATION_HEADERS = new Set(["authorization", "proxy-authorization", "rpp-authorization", "cookie"]);
+
+/**
+ * The raw request form for sending a recorded request again. The record holds what was sent after redaction, so secrets
+ * are gone: credentials are added again by the connection (`authenticate`), and any other value that was redacted is left
+ * as `[REDACTED]` for the user to replace; `hasRedactions` says whether there is one. Headers the transport owns
+ * (RPP-Cltrid, Accept, Content-Type, ...) are left out, so a replay gets a new transaction id.
+ */
+export function formFromExchange(request: RequestSnapshot, baseUrl: string): { form: RawRequestForm; hasRedactions: boolean } {
+  let target = request.url;
+  let query = "";
+  try {
+    const url = new URL(request.url);
+    const base = new URL(baseUrl);
+    if (!base.pathname.endsWith("/")) base.pathname += "/";
+    target = url.origin === base.origin && url.pathname.startsWith(base.pathname) ? url.pathname.slice(base.pathname.length) : `${url.origin}${url.pathname}`;
+    query = [...url.searchParams].map(([name, value]) => `${name}=${value}`).join("\n");
+  } catch {
+    // An address that does not parse is shown as recorded, for the user to fix.
+  }
+
+  const headers = Object.entries(request.headers).filter(([name]) => !OWNED_HEADERS.has(name.toLowerCase()));
+  const body = request.body === undefined ? "" : formatJson(request.body);
+  const method = RAW_METHODS.find((known) => known === request.method.toUpperCase()) ?? "GET";
+
+  return {
+    form: {
+      method,
+      target,
+      query,
+      headers: headers.map(([name, value]) => `${name}: ${value}`).join("\n"),
+      body,
+      clientTransactionId: "",
+      authenticate: Object.entries(request.headers).some(([name, value]) => AUTHORIZATION_HEADERS.has(name.toLowerCase()) && value === REDACTED),
+      setStandardHeaders: false,
+      standardHeaders: "",
+    },
+    hasRedactions: [query, body, ...headers.map(([, value]) => value)].some((text) => text.includes(REDACTED)),
+  };
+}
+
+function formatJson(text: string): string {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2);
+  } catch {
+    return text;
+  }
 }

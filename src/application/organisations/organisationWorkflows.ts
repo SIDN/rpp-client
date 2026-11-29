@@ -1,9 +1,12 @@
+import { type ObjectUpdate, fullUpdateOptions } from "@/application/updates/objectUpdate";
 import { t } from "@/i18n";
-import type { Organisation, User } from "@/rpp/core/types/objects";
+import type { Organisation, OrganisationUpdate, User, UserUpdate } from "@/rpp/core/types/objects";
 import type { PatchOperation } from "@/rpp/operations/patch";
 import { invalidRequest } from "@/rpp/operations/paths";
 import type { RppClient } from "@/rpp/operations/RppClient";
 import type { OperationSuccess } from "@/rpp/operations/types";
+import type { QueryResults } from "@/rpp/query/queryObject";
+import { childrenQuery } from "./childOrganisations";
 import { createBody as organisationBody, parseOrganisationId, userLinksOf, type CreateOrganisationInput } from "./organisationData";
 import { createBody as userBody, parseUserId, type CreateUserInput } from "./userData";
 
@@ -35,6 +38,11 @@ export function createOrganisationWorkflows(client: RppClient) {
       return organisations.read(parseOrganisationId(id), options);
     },
 
+    /** The first page of the organisations whose parent is `parentId`, found with the optional `query` operation. */
+    async children(parentId: string, options: Signal = {}): Promise<OperationSuccess<QueryResults<Organisation>>> {
+      return organisations.query(childrenQuery(parseOrganisationId(parentId)), options);
+    },
+
     async create(input: CreateOrganisationInput, options: Signal = {}): Promise<OperationSuccess<Organisation>> {
       return organisations.create(organisationBody(input), options);
     },
@@ -42,6 +50,14 @@ export function createOrganisationWorkflows(client: RppClient) {
     /** Partial update: only what the operations name changes (json §5.2). */
     async change(id: string, operations: readonly PatchOperation[], options: Signal = {}): Promise<OperationSuccess<Organisation>> {
       return organisations.patch(parseOrganisationId(id), operations, options);
+    },
+
+    /** A partial update (PATCH, json §5.2) or a full update (PUT with the whole update view, json §5.1). */
+    async update(id: string, update: ObjectUpdate, options: Signal = {}): Promise<OperationSuccess<Organisation>> {
+      const organisationId = parseOrganisationId(id);
+      return update.mode === "full"
+        ? organisations.replace(organisationId, update.body as OrganisationUpdate, fullUpdateOptions(update, options))
+        : organisations.patch(organisationId, update.operations, options);
     },
 
     /**
@@ -82,6 +98,12 @@ export function createOrganisationWorkflows(client: RppClient) {
 
       async change(organisationId: string, userId: string, operations: readonly PatchOperation[], options: Signal = {}): Promise<OperationSuccess<User>> {
         return usersOf(organisationId).patch(parseUserId(userId), operations, options);
+      },
+      /** A partial update (PATCH, json §5.2) or a full update (PUT with the whole update view, json §5.1). */
+      async update(organisationId: string, userId: string, update: ObjectUpdate, options: Signal = {}): Promise<OperationSuccess<User>> {
+        const users = usersOf(organisationId);
+        const id = parseUserId(userId);
+        return update.mode === "full" ? users.replace(id, update.body as UserUpdate, fullUpdateOptions(update, options)) : users.patch(id, update.operations, options);
       },
 
       async remove(organisationId: string, userId: string, options: Signal = {}): Promise<OperationSuccess<unknown>> {

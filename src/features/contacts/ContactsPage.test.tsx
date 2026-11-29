@@ -13,7 +13,7 @@ import { parseDiscoveryDocument } from "@/rpp/discovery/parseDiscoveryDocument";
 import { contactPresetSchema, type ContactProfileFixture } from "@/test/contactPresetSchemas";
 import { ContactsPage } from "./ContactsPage";
 
-const PROFILE = { baseUrl: "https://rpp.example.test/rpp", allowInsecureHttp: false, auth: { type: "none" }, preset: DEFAULT_PRESET_SETTINGS } as const;
+const PROFILE = { baseUrl: "https://rpp.example.test/rpp", allowInsecureHttp: false, auth: { type: "none" }, preset: DEFAULT_PRESET_SETTINGS, updateMode: "partial" } as const;
 
 const SOURCE = {
   url: "https://rpp.example.test/.well-known/rpp",
@@ -236,6 +236,21 @@ describe("check and create", () => {
     expect(panel().getByText("Use two capital letters, like NL")).toBeInTheDocument();
     expect(panel().getByText("Enter an email address")).toBeInTheDocument();
     expect(calls).toHaveLength(0);
+  });
+
+  it("clones a contact to the Create tab with its details and no identifier", async () => {
+    renderPage(() => answer(CONTACT), discoveryWith(["contact"]), "none", "/contacts?tab=info&name=FO-1&run=1");
+    await panel().findByText("Found FO-1");
+    fireEvent.click(await waitFor(() => {
+      const button = panel().getByRole("button", { name: "Clone" });
+      expect(button).toBeEnabled();
+      return button;
+    }));
+    expect(screen.getByRole("tab", { name: "Create" })).toHaveAttribute("aria-selected", "true");
+    expect(await panel().findByText("Details copied from FO-1")).toBeInTheDocument();
+    expect(panel().getByLabelText("Contact identifier")).toHaveValue("");
+    expect(panel().getByLabelText("Name")).toHaveValue("John Doe");
+    expect(panel().getByLabelText("Email")).toHaveValue("jdoe@example.test");
   });
 
   it("shows the international and the localized address together on Create, each with its own country", async () => {
@@ -495,6 +510,8 @@ describe("change", () => {
     const summary = panel().getByRole("region", { name: "Changes to send" });
     expect(summary).toHaveTextContent("Change the email address to new@example.test");
     expect(summary).toHaveTextContent("Add status clientDeleteProhibited");
+    expect(summary).toHaveTextContent("Set on Connection: Partial update (PATCH)");
+    expect(panel().queryByRole("radio", { name: /Full update \(PUT\)/ })).not.toBeInTheDocument();
 
     fireEvent.click(save);
     await waitFor(() => expect(panel().getByText("Changed FO-1")).toBeInTheDocument());
@@ -529,11 +546,43 @@ describe("transfer and delete", () => {
     expect(panel().getByText("pending")).toBeInTheDocument();
   });
 
+  it("pushes the contact to a designated registrar, after asking, with no password", async () => {
+    const { calls } = renderPage(() => answer({ "@type": "transferProcess", trStatus: "pending", transferDir: "push", gainingClientId: "other-registrar", reqClientId: "ME", requestDate: "2026-01-01T00:00:00Z", actClientId: "other-registrar", actionDate: "2026-01-06T00:00:00Z" }));
+    openTab("Transfer");
+    typeId("FO-1");
+    fireEvent.click(panel().getByRole("radio", { name: /^Push the contact to another registrar/ }));
+    expect(panel().queryByLabelText("Transfer password")).not.toBeInTheDocument();
+    expect(panel().getByRole("button", { name: "Push the contact" })).toBeDisabled();
+
+    fill("Receiving registrar", " other-registrar ");
+    fireEvent.click(panel().getByRole("button", { name: "Push the contact" }));
+    expect(calls).toHaveLength(0);
+    const confirm = panel().getByRole("group", { name: "Push FO-1 to other-registrar?" });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Push FO-1" }));
+
+    await waitFor(() => expect(panel().getByText("The registry took the push transfer")).toBeInTheDocument());
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/contacts/FO-1/processes/transferProcesses", body: { "@type": "transferProcess", transferDir: "push", gainingClientId: "other-registrar" } });
+    expect(calls[0]?.headers.get("RPP-Authorization")).toBeNull();
+    expect(panel().getByRole("region", { name: "Transfer process (push)" })).toBeInTheDocument();
+  });
+
+  it("draws where an approved transfer ended", async () => {
+    renderPage(() => answer({ "@type": "transferProcess", trStatus: "clientApproved", transferDir: "pull", reqClientId: "ME", requestDate: "2026-01-01T00:00:00Z", actClientId: "THEM", actionDate: "2026-01-03T00:00:00Z" }));
+    openTab("Transfer");
+    typeId("FO-1");
+    fireEvent.click(panel().getByRole("radio", { name: /^Check the transfer status/ }));
+    fireEvent.click(panel().getByRole("button", { name: "Check the status" }));
+    const flow = await panel().findByRole("region", { name: "Transfer process (pull)" });
+    const current = within(flow).getAllByRole("listitem").find((item) => item.getAttribute("aria-current") === "step");
+    expect(current).toHaveTextContent("Transferred");
+    expect(current).toHaveTextContent("By registrar THEM");
+  });
+
   it("asks before it approves", async () => {
     const { calls } = renderPage(() => answer(undefined));
     openTab("Transfer");
     typeId("FO-1");
-    fireEvent.click(panel().getByRole("radio", { name: /Approve a transfer away from you/ }));
+    fireEvent.click(panel().getByRole("radio", { name: /^Approve a transfer/ }));
     fireEvent.click(panel().getByRole("button", { name: "Approve the transfer" }));
     expect(calls).toHaveLength(0);
     const confirm = panel().getByRole("group", { name: "Approve the transfer of FO-1?" });

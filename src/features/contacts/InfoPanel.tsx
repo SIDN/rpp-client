@@ -1,24 +1,33 @@
 import { useEffect, useRef } from "react";
 import { t } from "@/i18n";
-import { useForm } from "react-hook-form";
 import { Choice } from "@/components/ui/choice";
 import { OperationOutcome } from "../shared/OperationOutcome";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation } from "../shared/useOperation";
-import { useContactStore, useContactWorkflows } from "./contactHooks";
+import { useContactForm, useContactStore, useContactWorkflows, useLoadedContact } from "./contactHooks";
+import { useDraftForm } from "../shared/drafts";
+import { CloneAction } from "../shared/CloneAction";
+import { dataOf } from "@/application/contacts/contactCard";
+import type { Contact } from "@/rpp/core/types/objects";
+import { toValues, type ContactValues } from "./formValues";
 import { ContactDetails } from "./ContactDetails";
 import { IdField, type PanelProps } from "./parts";
 
 /** `startNow` asks for the info of the identifier as soon as the panel is shown, as when a link leads here. */
-export function InfoPanel({ id, onIdChange, startNow = false }: PanelProps & { startNow?: boolean }) {
+export function InfoPanel({ id, onIdChange, onClone, startNow = false }: PanelProps & { startNow?: boolean; onClone(contact: Contact, values: ContactValues): void }) {
+  const shape = useContactForm();
   const workflows = useContactWorkflows();
   const store = useContactStore();
-  const { register, handleSubmit } = useForm({ defaultValues: { authInfo: false } });
+  const { setLoaded } = useLoadedContact();
+  const { register, handleSubmit } = useDraftForm("contacts/info", { authInfo: false }).form;
   const info = useOperation(
     (variables: { id: string; authInfo: boolean }, signal) => workflows.info(variables.id, { authInfo: variables.authInfo, signal }),
     (result, variables) => {
-      if (result.data) store.remember(variables.id, result.data);
+      if (!result.data) return;
+      store.remember(variables.id, result.data);
+      setLoaded(variables.id);
     },
+    { keep: "contacts/info.info" },
   );
 
   const started = useRef(false);
@@ -44,7 +53,16 @@ export function InfoPanel({ id, onIdChange, startNow = false }: PanelProps & { s
         </div>
       </form>
       <OperationOutcome operation={info} success={t("contacts.info.success", { contact: info.variables?.id.trim() || "the contact" })}>
-        {(contact) => <ContactDetails contact={contact} />}
+        {(contact) => (
+          <div className="flex flex-col gap-6">
+            <CloneAction
+              disabled={shape.status !== "ready"}
+              onClone={() => shape.status === "ready" && onClone(contact, toValues(dataOf(contact, shape.mode)))}
+              hint={t("contacts.info.cloneHint")}
+            />
+            <ContactDetails contact={contact} />
+          </div>
+        )}
       </OperationOutcome>
     </div>
   );

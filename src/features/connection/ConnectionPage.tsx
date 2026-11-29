@@ -114,10 +114,12 @@ export function ConnectionPage() {
     setBookmarks(next);
   };
 
-  // A preset chosen on one server means nothing on another, but a bookmark of the server brings its own.
+  // A preset chosen on one server means nothing on another. On the server last used the latest choice stands, also over
+  // the bookmark's; a bookmark of another server brings its own.
   const presetFor = (address: string): PresetSettings => {
+    if (lastProfile?.baseUrl === address) return presetSettings;
     if (active?.profile.baseUrl === address) return active.profile.preset;
-    return lastProfile?.baseUrl === address ? presetSettings : { ...presetSettings, selection: "default" };
+    return { ...presetSettings, selection: "default" };
   };
 
   const load = (bookmark: Bookmark, edit: boolean) => {

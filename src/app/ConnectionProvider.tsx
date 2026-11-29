@@ -48,7 +48,11 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     }
   });
   const [session, setSession] = useState<Session | undefined>(startup?.session);
-  const [lastProfile, setLastProfile] = useState(() => startup?.profile ?? loadProfile());
+  // The preset last chosen for the server outranks the one in the bookmark that connected at startup.
+  const [lastProfile, setLastProfile] = useState(() => {
+    const stored = loadProfile();
+    return startup && stored?.baseUrl === startup.profile.baseUrl ? { ...startup.profile, preset: stored.preset } : (startup?.profile ?? stored);
+  });
   const [presetSettings, setPresetSettings] = useState<PresetSettings>(() => lastProfile?.preset ?? DEFAULT_PRESET_SETTINGS);
 
   // The key holds no address and no credential, only the number of the connection.

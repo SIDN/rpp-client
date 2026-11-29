@@ -244,6 +244,21 @@ describe("preset section", () => {
     });
   });
 
+  it("keeps the preset chosen last for the server when a bookmark of it holds the default", async () => {
+    const profile = { baseUrl: "https://rpp.example.test", allowInsecureHttp: false, auth: { type: "none" } };
+    const chosen = { signalling: "header", selection: { id: "org.example.rpp.preset.planets", version: "1.1" } };
+    localStorage.setItem("rpp-client.connection", JSON.stringify({ ...profile, preset: chosen }));
+    localStorage.setItem("rpp-client.bookmarks", JSON.stringify([{ id: "bm-1", name: "A", profile: { ...profile, preset: { signalling: "header", selection: "default" } } }]));
+    fetchMock.mockImplementation(async () => answer(twoPresets()));
+    renderConnection();
+    fireEvent.change(screen.getByRole("combobox", { name: "Bookmark" }), { target: { value: "bm-1" } });
+    fireEvent.click(within(screen.getByRole("toolbar", { name: "Bookmarks" })).getByRole("button", { name: "Use" }));
+    connect();
+    await screen.findByText("Capabilities read");
+    expect(screen.getByRole("combobox", { name: "Preset" })).toHaveValue("org.example.rpp.preset.planets@1.1");
+    expect(JSON.parse(localStorage.getItem("rpp-client.connection") ?? "{}").preset).toEqual(chosen);
+  });
+
   it("can stop sending a preset", async () => {
     await connected();
     fireEvent.click(screen.getByRole("radio", { name: /Do not send a preset/ }));

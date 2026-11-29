@@ -8,6 +8,8 @@ import { tryParseDomainName } from "@/application/domains/domainWorkflows";
 import { Field, Input, Select } from "@/components/ui/field";
 import { useDomainStore } from "./domainCache";
 import { DomainDetails } from "./DomainDetails";
+import { DnsRecordFields } from "./DnsRecordFields";
+import { DNS_RECORD_DEFAULTS, recordInputsOf, type DnsRecordValues } from "./dnsRecordValues";
 import { DnssecFields, DNSSEC_DEFAULTS, dnssecOf, type DnssecValues } from "./DnssecFields";
 import { domainDataOf, periodOf, type CloneSource } from "./formValues";
 import { Callout } from "@/components/ui/callout";
@@ -19,7 +21,7 @@ import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation } from "../shared/useOperation";
 import type { RegisterInput } from "@/application/domains/domainWorkflows";
 
-interface RegisterValues extends PeriodValues, DomainDataValues, DnssecValues {
+interface RegisterValues extends PeriodValues, DomainDataValues, DnssecValues, DnsRecordValues {
   authInfo: string;
   uName: string;
   lgr: string;
@@ -27,7 +29,7 @@ interface RegisterValues extends PeriodValues, DomainDataValues, DnssecValues {
 
 export type RegisterClone = CloneSource<Partial<RegisterValues>>;
 
-const DEFAULTS: RegisterValues = { periodValue: "", periodUnit: "y", registrant: "", contacts: [], nameservers: [], authInfo: "", uName: "", lgr: "", ...DNSSEC_DEFAULTS };
+const DEFAULTS: RegisterValues = { periodValue: "", periodUnit: "y", registrant: "", contacts: [], nameservers: [], authInfo: "", uName: "", lgr: "", ...DNSSEC_DEFAULTS, ...DNS_RECORD_DEFAULTS };
 
 export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clone?: RegisterClone }) {
   const workflows = useDomainWorkflows();
@@ -65,6 +67,7 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
       period: periodOf(values),
       authInfo: values.authInfo || undefined,
       dnssec: dnssecOf(values),
+      records: recordInputsOf(values.dnsRecords),
       ...domainDataOf(values),
     });
   });
@@ -104,6 +107,7 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
           </Field>
           <PeriodFields label={t("domains.register.period")} />
           <DomainDataFields />
+          <DnsRecordFields domain={tryParseDomainName(name)?.name ?? ""} />
           <DnssecFields domainName={tryParseDomainName(name)?.name ?? ""} />
           <Field label={t("domains.register.transferPassword")} hint={t("domains.register.transferPasswordHint")}>
             {(control) => <TransferCodeInput name="authInfo" control={control} />}

@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { ConnectionContext, type ConnectionApi } from "@/app/connection-context";
 import { createSession } from "@/application/connection/session";
 import { DEFAULT_PRESET_SETTINGS } from "@/config/connectionProfile";
-import { ExchangesPage } from "../exchanges/ExchangesPage";
 import { RawRequestPage } from "./RawRequestPage";
 
 const PROFILE = { baseUrl: "https://rpp.example.test/rpp", allowInsecureHttp: false, auth: { type: "basic", username: "u", organisation: "ORG-1" }, preset: DEFAULT_PRESET_SETTINGS, updateMode: "partial" } as const;
@@ -106,7 +105,7 @@ describe("raw request screen", () => {
   });
 
   describe("started from a recorded exchange", () => {
-    function renderFrom(initialPath: string, prepare: (session: ReturnType<typeof createSession>) => Promise<void>) {
+    function renderFrom(initialPath: string | ((session: ReturnType<typeof createSession>) => string), prepare: (session: ReturnType<typeof createSession>) => Promise<void>) {
       const calls: Request[] = [];
       const session = createSession(PROFILE, { password: "hunter2" }, { fetch: async (input, init) => {
         const request = new Request(input, init);
@@ -118,11 +117,11 @@ describe("raw request screen", () => {
         session,
         render: async () => {
           await prepare(session);
+          const path = typeof initialPath === "function" ? initialPath(session) : initialPath;
           render(
-            <MemoryRouter initialEntries={[initialPath]}>
+            <MemoryRouter initialEntries={[path]}>
               <ConnectionContext.Provider value={{ session } as ConnectionApi}>
                 <Routes>
-                  <Route path="/developer/exchanges" element={<ExchangesPage />} />
                   <Route path="/developer/requests" element={<RawRequestPage />} />
                 </Routes>
               </ConnectionContext.Provider>
@@ -132,8 +131,12 @@ describe("raw request screen", () => {
       };
     }
 
-    it("opens from the Exchanges screen with the same request data, redacted values included", async () => {
-      const page = renderFrom("/developer/exchanges", async (session) => {
+    it("prefills from a recorded exchange by id, with redacted values included", async () => {
+      const page = renderFrom((session) => {
+        const record = session.exchanges.entries()[0];
+        if (!record) throw new Error("expected a recorded exchange");
+        return `/developer/requests?exchange=${encodeURIComponent(record.id)}`;
+      }, async (session) => {
         await session.transport.send({
           method: "POST",
           target: "domainNames",
@@ -144,7 +147,6 @@ describe("raw request screen", () => {
         });
       });
       await page.render();
-      fireEvent.click(screen.getByRole("link", { name: "Open as raw request" }));
 
       expect(screen.getByText(/Filled in from exchange/)).toBeInTheDocument();
       expect(screen.getByText(/sent like that unless you replace them/)).toBeInTheDocument();

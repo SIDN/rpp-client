@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Choice } from "@/components/ui/choice";
 import { Field, Input, Select } from "@/components/ui/field";
-import { buildRawRequest, formFromExchange, RAW_METHODS, type RawRequestField, type RawRequestForm } from "@/application/developer/rawRequest";
+import { buildReplayRequest, formFromExchange, RAW_METHODS, type RawRequestField, type RawRequestForm } from "@/application/developer/rawRequest";
 import type { Session } from "@/application/connection/session";
 import { t } from "@/i18n";
 import type { ExchangeRecord } from "@/rpp/client/diagnostics";
@@ -40,7 +40,7 @@ export function ReplayDialog({ session, record, onClose, onSent }: { session: Se
 
   const send = async (event: FormEvent) => {
     event.preventDefault();
-    const built = buildRawRequest(form);
+    const built = buildReplayRequest(form);
     if (!built.ok) {
       setProblems(Object.fromEntries(built.problems.map(({ field, message }) => [field, message])));
       return;
@@ -92,8 +92,8 @@ export function ReplayDialog({ session, record, onClose, onSent }: { session: Se
           <Field label={t("developer.fields.query")} hint={t("developer.fields.queryHint")} error={problems.query}>
             {(control) => <textarea {...control} rows={2} value={form.query} className={TEXTAREA} spellCheck={false} onChange={(event) => set("query", event.target.value)} />}
           </Field>
-          <Field label={t("developer.fields.headers")} hint={t("developer.fields.headersHint")} error={problems.headers}>
-            {(control) => <textarea {...control} rows={3} value={form.headers} className={TEXTAREA} spellCheck={false} onChange={(event) => set("headers", event.target.value)} />}
+          <Field label={t("exchanges.replay.headers")} hint={t("exchanges.replay.headersHint")} error={problems.headers}>
+            {(control) => <textarea {...control} rows={6} value={form.headers} className={TEXTAREA} spellCheck={false} onChange={(event) => set("headers", event.target.value)} />}
           </Field>
           <Field label={t("developer.fields.body")} hint={t("developer.fields.bodyHint")} error={problems.body}>
             {(control) => <textarea {...control} rows={10} value={form.body} className={TEXTAREA} spellCheck={false} onChange={(event) => set("body", event.target.value)} />}

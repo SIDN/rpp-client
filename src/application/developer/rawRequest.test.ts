@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRawRequest, formFromExchange, formFromRequest, holdsRedactedValue, type RawRequestForm } from "./rawRequest";
+import { buildRawRequest, buildReplayRequest, formFromExchange, formFromRequest, holdsRedactedValue, type RawRequestForm } from "./rawRequest";
 
 const FORM: RawRequestForm = { method: "GET", target: "domainNames/example.test", query: "", headers: "", body: "", clientTransactionId: "", authenticate: true, setStandardHeaders: false, standardHeaders: "" };
 
@@ -135,7 +135,15 @@ describe("form from a recorded exchange", () => {
   const record = {
     method: "POST",
     url: "https://rpp.example.test/rpp/domainNames?flag=1&flag=2&token=%5BREDACTED%5D",
-    headers: { accept: "application/rpp+json", authorization: "[REDACTED]", "rpp-cltrid": "T-1", "content-type": "application/rpp+json", "x-trace": "abc" },
+    headers: {
+      accept: "application/rpp+json",
+      authorization: "[REDACTED]",
+      "proxy-authorization": "[REDACTED]",
+      cookie: "[REDACTED]",
+      "rpp-cltrid": "T-1",
+      "content-type": "application/rpp+json",
+      "x-trace": "abc",
+    },
     body: '{"name":"example.test","authInfo":"[REDACTED]"}',
   };
 
@@ -145,7 +153,7 @@ describe("form from a recorded exchange", () => {
       method: "POST",
       target: "domainNames",
       query: "flag=1\nflag=2\ntoken=[REDACTED]",
-      headers: "x-trace: abc",
+      headers: "accept: application/rpp+json\nauthorization: [REDACTED]\nproxy-authorization: [REDACTED]\ncookie: [REDACTED]\nrpp-cltrid: T-1\ncontent-type: application/rpp+json\nx-trace: abc",
       body: '{\n  "name": "example.test",\n  "authInfo": "[REDACTED]"\n}',
       clientTransactionId: "",
       authenticate: true,
@@ -153,7 +161,26 @@ describe("form from a recorded exchange", () => {
       standardHeaders: "",
     });
     expect(hasRedactions).toBe(true);
-    expect(buildRawRequest(form)).toMatchObject({ ok: true, request: { method: "POST", target: "domainNames", headers: { "x-trace": "abc" } } });
+    expect(buildReplayRequest(form)).toMatchObject({
+      ok: true,
+      request: {
+        method: "POST",
+        target: "domainNames",
+        headers: { "x-trace": "abc" },
+        headerOverrides: {
+          accept: "application/rpp+json",
+          "rpp-cltrid": "T-1",
+          "content-type": "application/rpp+json",
+        },
+      },
+    });
+    const unauthenticated = buildReplayRequest({ ...form, authenticate: false });
+    expect(unauthenticated).toMatchObject({ ok: true, request: { authenticate: false, headerOverrides: { "rpp-cltrid": "T-1" } } });
+    if (unauthenticated.ok) {
+      expect(unauthenticated.request.headerOverrides).not.toHaveProperty("authorization");
+      expect(unauthenticated.request.headerOverrides).not.toHaveProperty("proxy-authorization");
+      expect(unauthenticated.request.headerOverrides).not.toHaveProperty("cookie");
+    }
   });
 
   it("keeps an address on another origin absolute, and does not authenticate a request that had no credentials", () => {

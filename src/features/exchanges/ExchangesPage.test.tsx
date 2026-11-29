@@ -72,6 +72,7 @@ describe("exchanges screen", () => {
     expect(requestBody).toHaveTextContent('"authInfo": "[REDACTED]"');
     expect(screen.getByLabelText("Response body, formatted")).toHaveTextContent('"title": "Not found"');
     expect(screen.getAllByText("02303").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole("link", { name: "Open as raw request" })).not.toBeInTheDocument();
     expect(document.body.textContent).not.toContain("hunter2");
     expect(document.body.textContent).not.toContain("s3cret");
 
@@ -188,17 +189,25 @@ describe("exchanges screen", () => {
       const dialog = screen.getByRole("dialog", { name: "Replay request" });
       expect(within(dialog).getByText("Redacted values")).toBeInTheDocument();
       expect(within(dialog).getByLabelText("Path or address")).toHaveValue("domainNames");
-      expect(within(dialog).getByLabelText("Extra headers")).toHaveValue("x-trace: abc");
+      const headers = within(dialog).getByLabelText("Headers") as HTMLTextAreaElement;
+      expect(headers.value).toContain("accept:");
+      expect(headers.value).toContain("content-type:");
+      expect(headers.value).toContain("rpp-cltrid:");
+      expect(headers.value).toContain("authorization: [REDACTED]");
+      expect(headers.value).toContain("x-trace: abc");
       expect(within(dialog).getByLabelText(/^Send the credentials/)).toBeChecked();
 
       fireEvent.change(within(dialog).getByLabelText("Body"), { target: { value: '{"name":"other.test"}' } });
-      fireEvent.change(within(dialog).getByLabelText("Extra headers"), { target: { value: "X-Trace: changed" } });
+      fireEvent.change(headers, { target: { value: headers.value.replace("x-trace: abc", "X-Trace: changed") } });
       fireEvent.click(within(dialog).getByRole("button", { name: "Send" }));
 
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
       expect(seen).toHaveLength(2);
       expect(seen[1]?.body).toBe('{"name":"other.test"}');
       expect(seen[1]?.headers.get("x-trace")).toBe("changed");
+      expect(seen[1]?.headers.get("accept")).toBe("application/rpp+json");
+      expect(seen[1]?.headers.get("content-type")).toBe("application/rpp+json");
+      expect(seen[1]?.headers.get("rpp-cltrid")).toBe(seen[0]?.headers.get("rpp-cltrid"));
       expect(seen[1]?.headers.get("authorization")).toMatch(/^Basic /);
       expect(session.exchanges.entries()).toHaveLength(2);
       const rows = within(screen.getByRole("list", { name: "Exchanges" })).getAllByRole("button");

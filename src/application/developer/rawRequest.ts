@@ -115,6 +115,29 @@ export function buildRawRequest(form: RawRequestForm): RawRequestResult {
   };
 }
 
+/** Builds a replay while allowing the recorded request's client-owned headers to be edited and resent. */
+export function buildReplayRequest(form: RawRequestForm): RawRequestResult {
+  const extraHeaders: string[] = [];
+  const standardHeaders: string[] = [];
+  for (const line of lines(form.headers)) {
+    const split = line.indexOf(":");
+    const name = split < 0 ? "" : line.slice(0, split).trim().toLowerCase();
+    const value = split < 0 ? "" : line.slice(split + 1).trim();
+    if (OWNED_HEADERS.has(name)) {
+      if (CREDENTIAL_HEADERS.has(name) && value === REDACTED) continue;
+      standardHeaders.push(line);
+    } else {
+      extraHeaders.push(line);
+    }
+  }
+  return buildRawRequest({
+    ...form,
+    headers: extraHeaders.join("\n"),
+    setStandardHeaders: standardHeaders.length > 0,
+    standardHeaders: standardHeaders.join("\n"),
+  });
+}
+
 /** Search parameter of the raw request screen naming a recorded exchange whose request fills in the form. */
 export const FROM_EXCHANGE_PARAM = "exchange";
 
@@ -179,9 +202,8 @@ const AUTHORIZATION_HEADERS = new Set(["authorization", "proxy-authorization", "
 
 /**
  * The raw request form for sending a recorded request again. The record holds what was sent after redaction, so secrets
- * are gone: credentials are added again by the connection (`authenticate`), and any other value that was redacted is left
- * as `[REDACTED]` for the user to replace; `hasRedactions` says whether there is one. Headers the transport owns
- * (RPP-Cltrid, Accept, Content-Type, ...) are left out, so a replay gets a new transaction id.
+ * are gone; all recorded headers are shown for editing. A redacted credential header uses the connection's credentials
+ * when enabled rather than sending the placeholder. `hasRedactions` says whether any values were removed.
  */
 export function formFromExchange(request: RequestSnapshot, baseUrl: string): { form: RawRequestForm; hasRedactions: boolean } {
   let target = request.url;
@@ -196,7 +218,7 @@ export function formFromExchange(request: RequestSnapshot, baseUrl: string): { f
     // An address that does not parse is shown as recorded, for the user to fix.
   }
 
-  const headers = Object.entries(request.headers).filter(([name]) => !OWNED_HEADERS.has(name.toLowerCase()));
+  const headers = Object.entries(request.headers);
   const body = request.body === undefined ? "" : formatJson(request.body);
   const method = RAW_METHODS.find((known) => known === request.method.toUpperCase()) ?? "GET";
 

@@ -94,6 +94,7 @@ export function ExchangesPage() {
             {selected ? (
               <ExchangeDetail
                 record={selected}
+                showOpenRawRequest={false}
                 actions={
                   <Button variant="secondary" size="sm" onClick={() => setReplaying(selected)}>
                     <RotateCw aria-hidden />
@@ -147,7 +148,7 @@ function ExchangeRow({ record, current, onSelect }: { record: ExchangeRecord; cu
   );
 }
 
-export function ExchangeDetail({ record, actions }: { record: ExchangeRecord; actions?: ReactNode }) {
+export function ExchangeDetail({ record, actions, showOpenRawRequest = true }: { record: ExchangeRecord; actions?: ReactNode; showOpenRawRequest?: boolean }) {
   const summary = summarize(record);
   const { request, outcome } = record;
   const response = outcome.kind === "response" ? outcome : undefined;
@@ -185,7 +186,7 @@ export function ExchangeDetail({ record, actions }: { record: ExchangeRecord; ac
             <code>{record.id}</code>
           </Term>
         </dl>
-        <CopyActions key={record.id} record={record} />
+        <CopyActions key={record.id} record={record} showOpenRawRequest={showOpenRawRequest} />
       </div>
 
       <Section id="request" title={t("exchanges.detail.request")}>
@@ -220,9 +221,9 @@ type CopyState = { kind: "idle" } | { kind: "copied"; target: CopyTarget } | { k
 const COPIED_FOR_MS = 2000;
 
 /** Copies the recorded (already redacted) exchange as raw text; nothing is re-read from the live request. */
-function CopyActions({ record }: { record: ExchangeRecord }) {
+function CopyActions({ record, showOpenRawRequest }: { record: ExchangeRecord; showOpenRawRequest: boolean }) {
   const { session } = useConnection();
-  const canOpen = session !== undefined && formFromRequest(record.request, session.profile.baseUrl) !== undefined;
+  const canOpen = showOpenRawRequest && session !== undefined && formFromRequest(record.request, session.profile.baseUrl) !== undefined;
   const [state, setState] = useState<CopyState>({ kind: "idle" });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);

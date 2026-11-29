@@ -7,7 +7,7 @@ import { DEFAULT_PRESET_SETTINGS, type ConnectionProfile } from "@/config/connec
 import { AccountMenu } from "./AccountMenu";
 import { ConnectionContext, type ConnectionApi } from "./connection-context";
 
-const BASIC: ConnectionProfile = { baseUrl: "https://rpp.example.test", allowInsecureHttp: false, auth: { type: "basic", username: "jane", organisation: "ORG-1" }, preset: DEFAULT_PRESET_SETTINGS };
+const BASIC: ConnectionProfile = { baseUrl: "https://rpp.example.test", allowInsecureHttp: false, auth: { type: "basic", username: "jane", organisation: "ORG-1" }, preset: DEFAULT_PRESET_SETTINGS, updateMode: "partial" };
 
 function renderMenu(profile: ConnectionProfile | undefined) {
   const disconnect = vi.fn();

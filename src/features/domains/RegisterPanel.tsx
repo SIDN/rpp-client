@@ -22,8 +22,12 @@ import { useDomainWorkflows } from "./useDomainWorkflows";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation } from "../shared/useOperation";
 import type { RegisterInput } from "@/application/domains/domainWorkflows";
+import { rriDomainMembers } from "@/application/extensions/denicRri/rriDomain";
+import { RequestContactFields } from "../extensions/denicRri/RequestContactFields";
+import { REQUEST_CONTACT_DEFAULTS, type RequestContactValues } from "../extensions/denicRri/formValues";
+import { useDomainExtensions } from "./useDomainExtensions";
 
-interface RegisterValues extends PeriodValues, DomainDataValues, DnssecValues, DnsRecordValues {
+interface RegisterValues extends PeriodValues, DomainDataValues, DnssecValues, DnsRecordValues, RequestContactValues {
   authInfo: string;
   uName: string;
   lgr: string;
@@ -31,12 +35,13 @@ interface RegisterValues extends PeriodValues, DomainDataValues, DnssecValues, D
 
 export type RegisterClone = CloneSource<Partial<RegisterValues>>;
 
-const DEFAULTS: RegisterValues = { periodValue: "", periodUnit: "y", registrant: "", contacts: [], nameservers: [], authInfo: "", uName: "", lgr: "", ...DNSSEC_DEFAULTS, ...DNS_RECORD_DEFAULTS };
+const DEFAULTS: RegisterValues = { periodValue: "", periodUnit: "y", registrant: "", contacts: [], nameservers: [], authInfo: "", uName: "", lgr: "", ...DNSSEC_DEFAULTS, ...DNS_RECORD_DEFAULTS, ...REQUEST_CONTACT_DEFAULTS };
 
 export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clone?: RegisterClone }) {
   const workflows = useDomainWorkflows();
   const store = useDomainStore();
   const discovery = useDiscoveryState();
+  const extensions = useDomainExtensions();
   const idnOffered = idnLgrsFor(discovery).length > 0;
   const forTld = idnLgrsFor(discovery, tryParseDomainName(name)?.name ?? name);
   const lgrs = forTld.length > 0 ? forTld : idnLgrsFor(discovery);
@@ -83,6 +88,8 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
       dnssec: dnssecOf(values),
       records: recordInputsOf(values.dnsRecords),
       ...domainDataOf(values),
+      contactRoles: extensions.contactRoles,
+      ...(extensions.rri && { extensionMembers: rriDomainMembers(values) }),
     });
   });
 
@@ -123,6 +130,7 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
           <PeriodFields label={t("domains.register.period")} />
           <DomainDataFields />
           <DnsRecordFields domain={tryParseDomainName(name)?.name ?? ""} />
+          {extensions.rri && <RequestContactFields />}
           <DnssecFields domainName={tryParseDomainName(name)?.name ?? ""} />
           <Field label={t("domains.register.transferPassword")} hint={t("domains.register.transferPasswordHint")}>
             {(control) => <TransferCodeInput name="authInfo" control={control} />}

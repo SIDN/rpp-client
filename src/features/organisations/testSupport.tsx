@@ -13,7 +13,7 @@ import { DEFAULT_PRESET_SETTINGS, type ConnectionProfile } from "@/config/connec
 import type { DiscoveryState } from "@/rpp/discovery/capability-types";
 import { parseDiscoveryDocument } from "@/rpp/discovery/parseDiscoveryDocument";
 
-export const PROFILE = { baseUrl: "https://rpp.example.test/rpp", allowInsecureHttp: false, auth: { type: "none" }, preset: DEFAULT_PRESET_SETTINGS } as const;
+export const PROFILE = { baseUrl: "https://rpp.example.test/rpp", allowInsecureHttp: false, auth: { type: "none" }, preset: DEFAULT_PRESET_SETTINGS, updateMode: "partial" } as const;
 
 /** A logged-in user of ORG-1, the organisation the Users screen works in. */
 export const USER_PROFILE: ConnectionProfile = { ...PROFILE, auth: { type: "basic", username: "jane", organisation: "ORG-1" } };

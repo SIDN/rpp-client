@@ -14,7 +14,7 @@ import { parseDiscoveryDocument } from "@/rpp/discovery/parseDiscoveryDocument";
 import { en } from "@/i18n/locales/en";
 import { DashboardPage } from "./DashboardPage";
 
-const PROFILE = { baseUrl: "https://rpp.example.test/rpp", allowInsecureHttp: false, auth: { type: "none" }, preset: DEFAULT_PRESET_SETTINGS } as const;
+const PROFILE = { baseUrl: "https://rpp.example.test/rpp", allowInsecureHttp: false, auth: { type: "none" }, preset: DEFAULT_PRESET_SETTINGS, updateMode: "partial" } as const;
 
 const DISCOVERY: DiscoveryState = {
   status: "ready",

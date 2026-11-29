@@ -1,5 +1,5 @@
 import { t } from "@/i18n";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { objectSupport } from "@/application/capability";
 import { useConnection } from "@/app/connection-context";
@@ -12,7 +12,8 @@ import { ChangePanel } from "./ChangePanel";
 import { CheckPanel } from "./CheckPanel";
 import { DeletePanel } from "./DeletePanel";
 import { InfoPanel } from "./InfoPanel";
-import { RegisterPanel } from "./RegisterPanel";
+import { RegisterPanel, type RegisterClone } from "./RegisterPanel";
+import { cloneValuesOf } from "./formValues";
 import { RenewPanel } from "./RenewPanel";
 import { RestorePanel } from "./RestorePanel";
 import { TransferPanel } from "./TransferPanel";
@@ -31,6 +32,8 @@ export function DomainsPage() {
   // Kept for the connection, so that the screen is as it was left; a link that names a tab or a name wins.
   const [workflow, setWorkflow] = useDraftState<WorkflowId>("domains/workflow", "info", WORKFLOWS.find((id) => id === params.get("tab")));
   const [name, setName] = useDraftState("domains/name", "", params.get("name") ?? undefined);
+  const [clone, setClone] = useDraftState<RegisterClone | undefined>("domains/clone", undefined);
+  const [lookUpAtOnce] = useState(() => params.get("run") === "1");
 
   const labels: Record<WorkflowId, string> = {
     info: t("domains.page.info"), check: t("domains.page.check"), register: t("domains.page.register"), change: t("domains.page.change"),
@@ -73,9 +76,19 @@ export function DomainsPage() {
 
   const panelProps = { name, onNameChange: setName };
   const panels: Record<WorkflowId, ReactNode> = {
-    info: <InfoPanel {...panelProps} />,
+    info: (
+      <InfoPanel
+        {...panelProps}
+        startNow={lookUpAtOnce}
+        onClone={(domain) => {
+          setClone({ serial: (clone?.serial ?? 0) + 1, from: domain.name, values: cloneValuesOf(domain) });
+          setName("");
+          setWorkflow("register");
+        }}
+      />
+    ),
     check: <CheckPanel {...panelProps} onRegister={() => setWorkflow("register")} />,
-    register: <RegisterPanel {...panelProps} />,
+    register: <RegisterPanel {...panelProps} clone={clone} />,
     change: <ChangePanel {...panelProps} />,
     renew: <RenewPanel {...panelProps} />,
     restore: <RestorePanel {...panelProps} />,

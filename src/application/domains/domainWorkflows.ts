@@ -12,6 +12,7 @@ import type {
   TransferProcess,
 } from "@/rpp/core/types/objects";
 import type { PatchOperation } from "@/rpp/operations/patch";
+import { describeRecord, dnsRecordOf, isDelegationType, recordProblems, type DnsRecordInput } from "./dnsRecords";
 import { invalidRequest } from "@/rpp/operations/paths";
 import type { RppClient } from "@/rpp/operations/RppClient";
 import type { AvailabilityResult, OperationSuccess } from "@/rpp/operations/types";
@@ -64,12 +65,22 @@ export type DnssecInput = (
   maxSigLife?: number;
 };
 
-function dnsDataOf({ type, records, maxSigLife }: DnssecInput): DnsData | undefined {
-  if (records.length === 0) return undefined;
+function dnsDataOf(domain: string, dnssec: DnssecInput | undefined, records: readonly DnsRecordInput[]): DnsData | undefined {
+  for (const record of records) {
+    const problems = Object.values(recordProblems(record, domain));
+    if (problems.length > 0) throw invalidRequest(t("domains.errors.dnsRecordProblem", { record: describeRecord(record), problems: problems.join("; ") }));
+  }
+  const dnssecRecords = dnssec?.records ?? [];
+  const all = [
+    ...records.map(dnsRecordOf),
+    ...dnssecRecords.map((rdata) => ({ "@type": "dnsRecord" as const, name: "@", type: dnssec?.type ?? "", rdata: { ...rdata } })),
+  ];
+  if (all.length === 0) return undefined;
+  const maxSigLife = dnssec && dnssecRecords.length > 0 ? dnssec.maxSigLife : undefined;
   return {
     "@type": "dnsData",
-    records: records.map((rdata) => ({ "@type": "dnsRecord", name: "@", type, rdata: { ...rdata } })),
-    ...(maxSigLife !== undefined && { controls: { "@type": "dnsControls", maxSigLifetime: { [type]: maxSigLife } } }),
+    records: all,
+    ...(dnssec && maxSigLife !== undefined && { controls: { "@type": "dnsControls", maxSigLifetime: { [dnssec.type]: maxSigLife } } }),
   };
 }
 
@@ -77,6 +88,11 @@ export interface RegisterInput {
   name: string;
   /** DNSSEC data for the DNS Data element: DS records or DNSKEY records, whose values are sent as the strings given. */
   dnssec?: DnssecInput;
+  /**
+   * NS, A, AAAA and MX records for the DNS Data element. NS records with their A/AAAA glue delegate the domain without
+   * host objects (draft-ietf-rpp-data-objects §11.2), which is how registries without a host object model work.
+   */
+  records?: readonly DnsRecordInput[];
   /** The Unicode name, when given apart from `name`; it must be the Unicode form of `name`. */
   uName?: string;
   /** Names the Label Generation Ruleset of a Unicode name; the draft requires it with `uName`. */
@@ -136,7 +152,17 @@ export function registerBody(input: RegisterInput): DomainNameCreate {
     if (!(CONTACT_ROLES as readonly string[]).includes(label)) throw invalidRequest(t("domains.errors.invalidContactRole", { label }));
   }
   const nameservers = present(input.nameservers);
-  const dns = input.dnssec && dnsDataOf(input.dnssec);
+  const records = input.records ?? [];
+  // The draft: DNS Data "MUST not be used when 1 or more nameservers are specified" (§11.2). DNSSEC records have been
+  // sent next to name servers by this client before, so only the delegation and mail records are refused here.
+  if (nameservers && records.length > 0) {
+    throw invalidRequest(
+      records.some((record) => isDelegationType(record.type))
+        ? t("domains.errors.hostsOrNsRecords")
+        : t("domains.errors.recordsWithHosts"),
+    );
+  }
+  const dns = dnsDataOf(ref.name, input.dnssec, records);
   return {
     "@type": "domainName",
     name: ref.name,
@@ -171,9 +197,10 @@ export function createDomainWorkflows(client: RppClient) {
     },
 
     /** The domain with everything the server shows. `authInfo` is only sent on request, and only to the sponsoring client. */
-    async info(input: string, options: Signal & { authInfo?: boolean; hostsFilter?: HostsFilter } = {}): Promise<OperationSuccess<DomainName>> {
+    async info(input: string, options: Signal & { authInfo?: boolean; hostsFilter?: HostsFilter; clientTransactionId?: string } = {}): Promise<OperationSuccess<DomainName>> {
       return domains.read(parseDomainName(input).name, {
         signal: options.signal,
+        clientTransactionId: options.clientTransactionId,
         includeElements: options.authInfo ? ["authInfo"] : undefined,
         parameters: options.hostsFilter ? { hostsFilter: options.hostsFilter } : undefined,
       });
@@ -217,10 +244,23 @@ export function createDomainWorkflows(client: RppClient) {
     transfer: {
       /** Asks for the domain to be transferred to this client; the password goes in `RPP-Authorization`, never the body. */
       async request(input: string, transfer: { authInfo: string; period?: PeriodInput }, options: Signal = {}): Promise<OperationSuccess<TransferProcess>> {
-        const body = { "@type": "domainTransferProcess", ...(transfer.period && { transferPeriod: periodOf(transfer.period) }) };
+        const body = { "@type": "domainTransferProcess", transferDir: "pull", ...(transfer.period && { transferPeriod: periodOf(transfer.period) }) };
         return typed(
           processOf("transfer").create(parseDomainName(input).name, body, { ...options, authorization: { value: transfer.authInfo } }),
         );
+      },
+      /**
+       * Push transfer (data objects §2.7.7, §10.1.1.1): the sponsoring client designates the gaining client. No password goes
+       * with it, because only the sponsoring client may start one; the gaining client then approves or rejects it.
+       */
+      async push(input: string, transfer: { gainingClientId: string; period?: PeriodInput }, options: Signal = {}): Promise<OperationSuccess<TransferProcess>> {
+        const body = {
+          "@type": "domainTransferProcess",
+          transferDir: "push",
+          gainingClientId: transfer.gainingClientId,
+          ...(transfer.period && { transferPeriod: periodOf(transfer.period) }),
+        };
+        return typed(processOf("transfer").create(parseDomainName(input).name, body, options));
       },
       async status(input: string, options: Signal = {}): Promise<OperationSuccess<TransferProcess>> {
         return typed(processOf("transfer").read(parseDomainName(input).name, "latest", options));
@@ -229,11 +269,11 @@ export function createDomainWorkflows(client: RppClient) {
       async cancel(input: string, options: Signal = {}): Promise<OperationSuccess<unknown>> {
         return processOf("transfer").delete(parseDomainName(input).name, "latest", options);
       },
-      /** The sponsoring client lets the transfer go ahead. */
+      /** The client that has to decide (the sponsoring client of a pull, the gaining client of a push) lets the transfer go ahead. */
       async approve(input: string, options: Signal = {}): Promise<OperationSuccess<unknown>> {
         return processOf("transfer").approve(parseDomainName(input).name, "latest", options);
       },
-      /** The sponsoring client refuses it. */
+      /** The same client refuses it. */
       async reject(input: string, options: Signal = {}): Promise<OperationSuccess<unknown>> {
         return processOf("transfer").reject(parseDomainName(input).name, "latest", undefined, options);
       },

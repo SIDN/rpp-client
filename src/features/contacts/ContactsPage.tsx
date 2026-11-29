@@ -11,7 +11,7 @@ import { Callout } from "@/components/ui/callout";
 import { t } from "@/i18n";
 import { ChangePanel } from "./ChangePanel";
 import { CheckPanel } from "./CheckPanel";
-import { CreatePanel } from "./CreatePanel";
+import { CreatePanel, type CreateClone } from "./CreatePanel";
 import { DeletePanel } from "./DeletePanel";
 import { InfoPanel } from "./InfoPanel";
 import { TransferPanel } from "./TransferPanel";
@@ -27,6 +27,7 @@ export function ContactsPage() {
   // Kept for the connection, so that the screen is as it was left; a link that names a tab or an identifier wins.
   const [workflow, setWorkflow] = useDraftState<WorkflowId>("contacts/workflow", "info", WORKFLOW_IDS.find((id) => id === params.get("tab")));
   const [id, setId] = useDraftState("contacts/id", "", params.get("name") ?? undefined);
+  const [clone, setClone] = useDraftState<CreateClone | undefined>("contacts/clone", undefined);
   const [lookUpAtOnce] = useState(() => params.get("run") === "1");
 
   const workflows = [
@@ -80,9 +81,19 @@ export function ContactsPage() {
 
   const panelProps = { id, onIdChange: setId };
   const panels: Record<WorkflowId, ReactNode> = {
-    info: <InfoPanel {...panelProps} startNow={lookUpAtOnce} />,
+    info: (
+      <InfoPanel
+        {...panelProps}
+        startNow={lookUpAtOnce}
+        onClone={(contact, values) => {
+          setClone({ serial: (clone?.serial ?? 0) + 1, from: contact.id, values });
+          setId("");
+          setWorkflow("create");
+        }}
+      />
+    ),
     check: <CheckPanel {...panelProps} onCreate={() => setWorkflow("create")} />,
-    create: <CreatePanel {...panelProps} />,
+    create: <CreatePanel {...panelProps} clone={clone} />,
     change: <ChangePanel {...panelProps} />,
     transfer: <TransferPanel {...panelProps} />,
     delete: <DeletePanel {...panelProps} />,

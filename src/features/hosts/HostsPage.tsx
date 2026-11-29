@@ -11,7 +11,7 @@ import { Callout } from "@/components/ui/callout";
 import { t } from "@/i18n";
 import { ChangePanel } from "./ChangePanel";
 import { CheckPanel } from "./CheckPanel";
-import { CreatePanel } from "./CreatePanel";
+import { CreatePanel, type CreateClone } from "./CreatePanel";
 import { DeletePanel } from "./DeletePanel";
 import { InfoPanel } from "./InfoPanel";
 
@@ -26,6 +26,7 @@ export function HostsPage() {
   // Kept for the connection, so that the screen is as it was left; a link that names a tab or a name wins.
   const [workflow, setWorkflow] = useDraftState<WorkflowId>("hosts/workflow", "info", WORKFLOW_IDS.find((id) => id === params.get("tab")));
   const [name, setName] = useDraftState("hosts/name", "", params.get("name") ?? undefined);
+  const [clone, setClone] = useDraftState<CreateClone | undefined>("hosts/clone", undefined);
   const [lookUpAtOnce] = useState(() => params.get("run") === "1");
 
   const workflows = [
@@ -77,9 +78,19 @@ export function HostsPage() {
 
   const panelProps = { name, onNameChange: setName };
   const panels: Record<WorkflowId, ReactNode> = {
-    info: <InfoPanel {...panelProps} startNow={lookUpAtOnce} />,
+    info: (
+      <InfoPanel
+        {...panelProps}
+        startNow={lookUpAtOnce}
+        onClone={(host, values) => {
+          setClone({ serial: (clone?.serial ?? 0) + 1, from: host.hostName, values });
+          setName("");
+          setWorkflow("create");
+        }}
+      />
+    ),
     check: <CheckPanel {...panelProps} onCreate={() => setWorkflow("create")} />,
-    create: <CreatePanel {...panelProps} />,
+    create: <CreatePanel {...panelProps} clone={clone} />,
     change: <ChangePanel {...panelProps} />,
     delete: <DeletePanel {...panelProps} />,
   };

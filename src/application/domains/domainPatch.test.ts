@@ -138,4 +138,11 @@ describe("domain patch", () => {
       expect(buildDomainPatch(withDs, edit)).toEqual([{ op: "remove", path: "/dns/controls" }]);
     });
   });
+
+  it("describes DNSSEC records by field name instead of as JSON", () => {
+    const ds = { type: "ds", rdata: { keyTag: "11261", algorithm: "13", digestType: "2", digest: "CC79" } };
+    expect(describePatchOperation({ op: "remove", path: "/dns/records", match: ds } as never)).toBe("Remove DNSSEC record DS (key tag 11261, algorithm 13, digest type 2, digest CC79)");
+    const key = { type: "dnskey", rdata: { flags: "257", protocol: "3", algorithm: "13", publicKey: "Pv+x==", extra: "1" } };
+    expect(describePatchOperation({ op: "add", path: "/dns/records", value: key } as never)).toBe("Add DNSSEC record DNSKEY (flags 257, protocol 3, algorithm 13, public key Pv+x==, extra 1)");
+  });
 });

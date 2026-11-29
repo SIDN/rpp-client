@@ -3,9 +3,12 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { ConnectionContext, type ConnectionApi } from "@/app/connection-context";
+import { SettingsContext } from "@/app/settings-context";
+import { DEFAULT_SETTINGS, type AppSettings } from "@/config/appSettings";
 import { DiscoveryContext } from "@/app/discovery-context";
 import { Providers } from "@/app/providers";
 import { createSession } from "@/application/connection/session";
+import { debugLog } from "@/lib/debugLog";
 import { DEFAULT_PRESET_SETTINGS } from "@/config/connectionProfile";
 import type { DiscoveryState } from "@/rpp/discovery/capability-types";
 import { parseDiscoveryDocument } from "@/rpp/discovery/parseDiscoveryDocument";
@@ -60,7 +63,7 @@ const answer = (body: unknown, init: { status?: number; code?: string; type?: st
     headers: { ...(body === undefined ? {} : { "Content-Type": init.type ?? "application/rpp+json" }), "RPP-Code": init.code ?? "01000", "RPP-Svtrid": "S-7" },
   });
 
-function renderPage(responder: Responder, discovery: DiscoveryState = discoveryWith(["domainName"]), entry = "/") {
+function renderPage(responder: Responder, discovery: DiscoveryState = discoveryWith(["domainName"]), entry = "/", settings: AppSettings = DEFAULT_SETTINGS) {
   const calls: { method: string; path: string; headers: Headers; body: unknown }[] = [];
   const session = createSession(PROFILE, undefined, {
     fetch: async (input, init) => {
@@ -82,13 +85,15 @@ function renderPage(responder: Responder, discovery: DiscoveryState = discoveryW
   });
   render(
     <Providers>
-      <MemoryRouter initialEntries={[entry]}>
-        <ConnectionContext.Provider value={{ session } as ConnectionApi}>
-          <DiscoveryContext.Provider value={discovery}>
-            <DomainsPage />
-          </DiscoveryContext.Provider>
-        </ConnectionContext.Provider>
-      </MemoryRouter>
+      <SettingsContext.Provider value={{ settings, update: () => {} }}>
+        <MemoryRouter initialEntries={[entry]}>
+          <ConnectionContext.Provider value={{ session } as ConnectionApi}>
+            <DiscoveryContext.Provider value={discovery}>
+              <DomainsPage />
+            </DiscoveryContext.Provider>
+          </ConnectionContext.Provider>
+        </MemoryRouter>
+      </SettingsContext.Provider>
     </Providers>,
   );
   return { session, calls };
@@ -334,8 +339,25 @@ describe("check and register", () => {
       await waitFor(() => expect(panel().getByLabelText("Public key")).toHaveValue("AAAABBBB"));
       expect(String(doh.mock.calls[0]?.[0])).toContain("name=example.test");
       expect(panel().getByLabelText("Flags")).toHaveValue("257");
+      expect(debugLog.entries()).toEqual([]);
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it("adds a debug entry for the DNSKEY lookup when debug mode is on", async () => {
+    debugLog.clear();
+    renderPage(() => answer(DOMAIN, { status: 201 }), discoveryWith(["domainName"]), "/", { ...DEFAULT_SETTINGS, debugMode: true });
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ Status: 0, AD: true, Answer: [{ type: 48, data: "257 3 13 AAAA" }] })));
+    try {
+      openTab("Register");
+      typeName("example.test");
+      fireEvent.click(panel().getByRole("button", { name: "Import DNSKEY from DNS" }));
+      await waitFor(() => expect(debugLog.entries()).toHaveLength(1));
+      expect(debugLog.entries()[0]).toMatchObject({ source: "dns", summary: "DNSKEY lookup for example.test: 1 keys" });
+    } finally {
+      vi.unstubAllGlobals();
+      debugLog.clear();
     }
   });
 

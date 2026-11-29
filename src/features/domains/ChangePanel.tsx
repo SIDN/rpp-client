@@ -102,7 +102,7 @@ function ChangeForm({ domain, change }: { domain: DomainName; change: Operation<
           ) : (
             <ul className="list-disc pl-5">
               {operations.map((operation, index) => (
-                <li key={index}>{describePatchOperation(operation)}</li>
+                <li key={index} className="break-words">{describePatchOperation(operation)}</li>
               ))}
             </ul>
           )}

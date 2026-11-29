@@ -40,4 +40,12 @@ describe("lookupDnskeys", () => {
     await expect(lookupDnskeys("a.test", { fetch: doh({ Status: 2 }) })).rejects.toThrow("response code 2");
     await expect(lookupDnskeys("a.test", { fetch: doh({}, 500) })).rejects.toThrow("HTTP status 500");
   });
+
+  it("reports a trace of the lookup, also when it fails", async () => {
+    const trace = vi.fn();
+    await lookupDnskeys("example.test", { fetch: doh({ Status: 0, AD: true, Answer: [{ type: 48, data: "257 3 13 AAAA" }] }), trace });
+    expect(trace).toHaveBeenLastCalledWith(expect.objectContaining({ httpStatus: 200, rcode: 0, authenticated: true, keys: 1, error: undefined }));
+    await expect(lookupDnskeys("example.test", { fetch: doh({ Status: 2 }), trace })).rejects.toThrow();
+    expect(trace).toHaveBeenLastCalledWith(expect.objectContaining({ rcode: 2, keys: 0, error: expect.stringContaining("response code 2") }));
+  });
 });

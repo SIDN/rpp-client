@@ -5,7 +5,8 @@ import { useFieldArray, useFormContext } from "react-hook-form";
 import type { DnskeyRdata, DnssecInput, DsRdata } from "@/application/domains/domainWorkflows";
 import { useSettings } from "@/app/settings-context";
 import { Callout } from "@/components/ui/callout";
-import { lookupDnskeys } from "@/rpp/discovery/lookupDnskey";
+import { debugLog } from "@/lib/debugLog";
+import { lookupDnskeys, type DnskeyTrace } from "@/rpp/discovery/lookupDnskey";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 
@@ -32,6 +33,15 @@ export function dnssecOf(values: DnssecValues): DnssecInput | undefined {
   const maxSigLife = seconds === "" ? {} : { maxSigLife: Number(seconds) };
   if (ds.length > 0) return { type: "ds", records: ds, ...maxSigLife };
   return keys.length > 0 ? { type: "dnskey", records: keys, ...maxSigLife } : undefined;
+}
+
+function logLookup(domain: string, trace: DnskeyTrace) {
+  const outcome = trace.error ?? t("domains.dnssec.import.debugKeys", { count: trace.keys });
+  debugLog.add({
+    source: "dns",
+    summary: t("domains.dnssec.import.debugSummary", { domain, outcome }),
+    details: JSON.stringify({ query: trace.url, httpStatus: trace.httpStatus, rcode: trace.rcode, authenticated: trace.authenticated, durationMs: trace.durationMs, answers: trace.answers, error: trace.error }, null, 2),
+  });
 }
 
 const integer = (labelKey: string) => (value: string) => (/^\d{1,5}$/.test(value.trim()) ? true : t("domains.dnssec.integerError", { label: t(labelKey) }));
@@ -107,7 +117,7 @@ export function DnssecFields({ domainName }: { domainName?: string }) {
     if (!domainName) return;
     setLookup({ status: "busy" });
     try {
-      const result = await lookupDnskeys(domainName, { endpoint: settings.dohEndpoint });
+      const result = await lookupDnskeys(domainName, { endpoint: settings.dohEndpoint, trace: settings.debugMode ? (trace) => logLookup(domainName, trace) : undefined });
       keys.replace(result.keys);
       setLookup({ status: "done", count: result.keys.length, authenticated: result.authenticated, allKeys: result.allKeys });
     } catch (error) {

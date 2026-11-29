@@ -37,6 +37,23 @@ function parseData(data: string): DnskeyRecord | undefined {
   return match ? { flags: match[1] ?? "", protocol: match[2] ?? "", algorithm: match[3] ?? "", publicKey: (match[4] ?? "").replace(/\s+/g, "") } : undefined;
 }
 
+/** What a lookup did, for a debug log. The query goes to a public resolver, so nothing in it is secret. */
+export interface DnskeyTrace {
+  url: string;
+  /** Absent when no answer came. */
+  httpStatus: number | undefined;
+  /** The DNS response code of the JSON answer. */
+  rcode: unknown;
+  authenticated: boolean | undefined;
+  /** The Answer section as the resolver returned it. */
+  answers: unknown;
+  durationMs: number;
+  /** Absent when the lookup went well. */
+  error: string | undefined;
+  /** How many keys were kept. */
+  keys: number;
+}
+
 /**
  * Looks up the DNSKEY records at the apex of a zone through DNS-over-HTTPS (JSON API). The resolver gets them from the
  * zone's authoritative servers; a browser cannot ask those directly. Keys with the secure entry point flag are returned,
@@ -44,18 +61,43 @@ function parseData(data: string): DnskeyRecord | undefined {
  */
 export async function lookupDnskeys(
   domain: string,
-  options: { fetch?: typeof fetch; endpoint?: string; signal?: AbortSignal } = {},
+  options: { fetch?: typeof fetch; endpoint?: string; signal?: AbortSignal; trace?: (trace: DnskeyTrace) => void } = {},
+): Promise<DnskeyLookupResult> {
+  const started = performance.now();
+  const trace: DnskeyTrace = { url: "", httpStatus: undefined, rcode: undefined, authenticated: undefined, answers: undefined, durationMs: 0, error: undefined, keys: 0 };
+  try {
+    const result = await query(domain, options, trace);
+    trace.keys = result.keys.length;
+    return result;
+  } catch (error) {
+    trace.error = error instanceof Error ? error.message : String(error);
+    throw error;
+  } finally {
+    trace.durationMs = Math.round(performance.now() - started);
+    options.trace?.(trace);
+  }
+}
+
+async function query(
+  domain: string,
+  options: { fetch?: typeof fetch; endpoint?: string; signal?: AbortSignal },
+  trace: DnskeyTrace,
 ): Promise<DnskeyLookupResult> {
   const doFetch = options.fetch ?? fetch;
   const url = new URL(options.endpoint ?? DEFAULT_DOH_ENDPOINT);
   url.searchParams.set("name", domain.replace(/\.$/, ""));
   url.searchParams.set("type", "DNSKEY");
 
+  trace.url = url.toString();
   const response = await doFetch(url, { headers: { Accept: "application/dns-json" }, credentials: "omit", signal: options.signal });
+  trace.httpStatus = response.status;
   if (!response.ok) throw new Error(`The DNS lookup answered with HTTP status ${response.status}`);
   const body: unknown = await response.json();
   if (typeof body !== "object" || body === null) throw new Error("The DNS lookup did not return a usable answer");
   const { Status: status, Answer: answers, AD: ad } = body as { Status?: unknown; Answer?: unknown; AD?: unknown };
+  trace.rcode = status;
+  trace.authenticated = ad === true;
+  trace.answers = answers;
   if (status !== 0 && status !== 3) throw new Error(`The DNS lookup failed with response code ${String(status)}`);
 
   const all = (Array.isArray(answers) ? (answers as { type?: unknown; data?: unknown }[]) : [])

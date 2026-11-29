@@ -11,7 +11,7 @@ import type { Host } from "@/rpp/core/types/objects";
 import { OperationOutcome } from "../shared/OperationOutcome";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation, type Operation } from "../shared/useOperation";
-import { UpdateModeSection } from "../shared/UpdateModeSection";
+import { UpdatePreview } from "../shared/UpdatePreview";
 import { useObjectUpdate } from "../shared/useObjectUpdate";
 import type { ObjectUpdate } from "@/application/updates/objectUpdate";
 import { useCachedHost, useHostStore, useHostWorkflows, useLoadedHost } from "./hostHooks";
@@ -98,7 +98,7 @@ function ChangeForm({ host, version, change }: { host: Host; version: string; ch
           <p className="text-sm text-muted-foreground">
             {t("hosts.change.changesDescription")}
           </p>
-          <UpdateModeSection plan={plan} />
+          <UpdatePreview plan={plan} />
         </section>
 
         <div className="flex flex-wrap gap-2">

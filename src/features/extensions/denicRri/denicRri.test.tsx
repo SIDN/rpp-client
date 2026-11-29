@@ -176,10 +176,8 @@ describe("request contacts screen", () => {
     });
   });
 
-  it("loads a request contact and changes its template with a partial update by default, or a full one", async () => {
-    const { calls } = renderPage(<RequestContactsPage />, (call) =>
-      call.path.endsWith("/schema") ? answer(presetSchema, { type: "application/schema+json" }) : answer(STORED),
-    );
+  it("loads a request contact and uses the configured partial update", async () => {
+    const { calls } = renderPage(<RequestContactsPage />, () => answer(STORED));
     openTab("Change");
     fireEvent.change(panel().getByLabelText("Handle"), { target: { value: "DENIC-1000022-GR" } });
     fireEvent.click(panel().getByRole("button", { name: "Load request contact" }));
@@ -187,6 +185,7 @@ describe("request contacts screen", () => {
     expect(field).toHaveValue(TEMPLATE);
     expect(panel().getByRole("button", { name: "Save template" })).toBeDisabled();
     fireEvent.change(field, { target: { value: "mailto:abuse@example.com" } });
+    expect(panel().queryByRole("radio", { name: /Full update \(PUT\)/ })).not.toBeInTheDocument();
     fireEvent.click(panel().getByRole("button", { name: "Save template" }));
     await waitFor(() => expect(panel().getByText("Request contact DENIC-1000022-GR changed")).toBeInTheDocument());
     expect(calls[1]).toMatchObject({
@@ -194,9 +193,25 @@ describe("request contacts screen", () => {
       path: "/requestContacts/DENIC-1000022-GR",
       body: [{ op: "replace", path: "/uriTemplate", value: "mailto:abuse@example.com" }],
     });
+  });
 
+  it("uses the configured full update for request contacts without offering a per-screen choice", async () => {
+    const { calls } = renderPage(
+      <RequestContactsPage />,
+      (call) => call.path.endsWith("/schema") ? answer(presetSchema, { type: "application/schema+json" }) : answer(STORED),
+      discoveryWith(),
+      "/",
+      DEFAULT_PRESET_SETTINGS,
+      "full",
+    );
+    openTab("Change");
+    fireEvent.change(panel().getByLabelText("Handle"), { target: { value: "DENIC-1000022-GR" } });
+    fireEvent.click(panel().getByRole("button", { name: "Load request contact" }));
+    const field = await panel().findByLabelText("URI Template");
+    expect(field).toHaveValue(TEMPLATE);
     fireEvent.change(panel().getByLabelText("URI Template"), { target: { value: "https://www.example.com/abuse/{Ulabel}" } });
-    fireEvent.click(panel().getByRole("radio", { name: /Full update \(PUT\)/ }));
+    expect(panel().queryByRole("radio", { name: /Full update \(PUT\)|Partial update \(PATCH\)/ })).not.toBeInTheDocument();
+    expect(panel().getByText(/Set on Connection: Full update \(PUT\)/)).toBeInTheDocument();
     expect(await panel().findByText(/Not sent, as an update does not hold them/)).toHaveTextContent("/id, /provMetadata");
     expect(calls.some((call) => call.path === "/presets/de.denic.rpp.preset.rri/schema")).toBe(true);
     fireEvent.click(panel().getByRole("button", { name: "Save template" }));
@@ -311,7 +326,8 @@ describe("domain names under DENIC RRI", () => {
     typeName("foo.de");
     fireEvent.click(panel().getByRole("button", { name: "Load the domain" }));
     fireEvent.change(await panel().findByLabelText("Abuse contact"), { target: { value: "DENIC-1000022-AB2" } });
-    expect(panel().getByRole("radio", { name: /Full update \(PUT\)/ })).toBeChecked();
+    expect(panel().queryByRole("radio", { name: /Full update \(PUT\)|Partial update \(PATCH\)/ })).not.toBeInTheDocument();
+    expect(panel().getByRole("region", { name: "Changes to send" })).toHaveTextContent("Set on Connection: Full update (PUT)");
     // The password is left alone: it is not in the body, and the PUT does not name it, so the server keeps it.
     expect(await panel().findByLabelText("Body of the full update")).not.toHaveTextContent("authInfo");
     expect(panel().queryByText(/includeElements/)).not.toBeInTheDocument();

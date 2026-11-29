@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import type { ObjectUpdate } from "@/application/updates/objectUpdate";
 import type { PatchOperation } from "@/rpp/operations/patch";
-import { UpdateModeSection } from "@/features/shared/UpdateModeSection";
+import { UpdatePreview } from "@/features/shared/UpdatePreview";
 import { useObjectUpdate } from "@/features/shared/useObjectUpdate";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -187,7 +187,7 @@ function ChangeForm({ contact, change }: { contact: RequestContact; change: Oper
           ) : (
             <p>{t("requestContacts.change.replaceTemplate")}</p>
           )}
-          <UpdateModeSection plan={plan} />
+          <UpdatePreview plan={plan} />
         </section>
         <div>
           <SubmitButton pending={change.pending} disabled={!plan.update}>{t("requestContacts.change.save")}</SubmitButton>

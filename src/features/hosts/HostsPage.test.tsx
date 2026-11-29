@@ -285,6 +285,8 @@ describe("change", () => {
     expect(summary).toHaveTextContent("Add the address 192.0.2.7");
     expect(summary).toHaveTextContent("Add the address 2001:db8::7");
     expect(summary).toHaveTextContent("Add status clientUpdateProhibited");
+    expect(summary).toHaveTextContent("Set on Connection: Partial update (PATCH)");
+    expect(panel().queryByRole("radio", { name: /Full update \(PUT\)/ })).not.toBeInTheDocument();
 
     fireEvent.click(save);
     await waitFor(() => expect(panel().getByText("Changed ns1.example.test")).toBeInTheDocument());

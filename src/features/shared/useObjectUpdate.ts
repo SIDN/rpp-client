@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useConnection } from "@/app/connection-context";
 import { fullUpdateOf, type FullUpdate, type ObjectUpdate } from "@/application/updates/objectUpdate";
 import { DEFAULT_UPDATE_MODE, type UpdateMode } from "@/config/connectionProfile";
@@ -10,7 +10,6 @@ export type FullUpdateState = FullUpdate | { status: "loading" };
 
 export interface UpdatePlan {
   mode: UpdateMode;
-  setMode(mode: UpdateMode): void;
   operations: readonly PatchOperation[];
   /** Only worked out while the mode is full. */
   full: FullUpdateState | undefined;
@@ -20,12 +19,12 @@ export interface UpdatePlan {
 
 /**
  * How a Change screen sends its edits: the operations as a partial update, or the full update worked out from them
- * with the update definition (`definition`, such as `domainName.update`) of the Preset Schema. The mode starts as the
- * connection says and can be switched per screen. Nothing is sent when nothing changed, in either mode.
+ * with the update definition (`definition`, such as `domainName.update`) of the Preset Schema. The connection profile
+ * selects the mode for every Change screen. Nothing is sent when nothing changed, in either mode.
  */
 export function useObjectUpdate(definition: string, current: object, operations: readonly PatchOperation[]): UpdatePlan {
   const { session } = useConnection();
-  const [mode, setMode] = useState<UpdateMode>(session?.profile.updateMode ?? DEFAULT_UPDATE_MODE);
+  const mode = session?.profile.updateMode ?? DEFAULT_UPDATE_MODE;
   const { query } = usePresetSchema(mode === "full");
   const document = query.data?.document;
   const failed = query.isError ? query.error : undefined;
@@ -44,6 +43,6 @@ export function useObjectUpdate(definition: string, current: object, operations:
         : full?.status === "ready"
           ? { mode: "full", body: full.body, includeElements: full.includeElements }
           : undefined;
-  return { mode, setMode, operations, full, update };
+  return { mode, operations, full, update };
 }
 

@@ -18,8 +18,8 @@ export interface PresetSettings {
 export const DEFAULT_PRESET_SETTINGS: PresetSettings = { signalling: "header", selection: "default" };
 
 /**
- * How a Change screen sends its edits by default: a partial update (PATCH with the operations that differ, json §5.2)
- * or a full update (PUT with the whole update view of the object, json §5.1). Each Change screen can still switch.
+ * How the domain, contact, host and request-contact Change screens send edits: a partial update (PATCH with the
+ * operations that differ, json §5.2) or a full update (PUT with the whole update view of the object, json §5.1).
  */
 export type UpdateMode = "partial" | "full";
 

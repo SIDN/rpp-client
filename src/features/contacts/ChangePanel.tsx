@@ -11,7 +11,7 @@ import type { Contact } from "@/rpp/core/types/objects";
 import { OperationOutcome } from "../shared/OperationOutcome";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation, type Operation } from "../shared/useOperation";
-import { UpdateModeSection } from "../shared/UpdateModeSection";
+import { UpdatePreview } from "../shared/UpdatePreview";
 import { useObjectUpdate } from "../shared/useObjectUpdate";
 import type { ObjectUpdate } from "@/application/updates/objectUpdate";
 import { useCachedContact, useContactForm, useContactStore, useContactWorkflows, useLoadedContact } from "./contactHooks";
@@ -111,7 +111,7 @@ function ChangeForm({ contact, version, change, mode, authInfo, note }: { contac
           <p className="text-sm text-muted-foreground">
             {t("contacts.change.changesDescription")}
           </p>
-          <UpdateModeSection plan={plan} />
+          <UpdatePreview plan={plan} />
         </section>
 
         <div className="flex flex-wrap gap-2">

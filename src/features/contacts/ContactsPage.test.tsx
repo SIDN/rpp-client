@@ -510,6 +510,8 @@ describe("change", () => {
     const summary = panel().getByRole("region", { name: "Changes to send" });
     expect(summary).toHaveTextContent("Change the email address to new@example.test");
     expect(summary).toHaveTextContent("Add status clientDeleteProhibited");
+    expect(summary).toHaveTextContent("Set on Connection: Partial update (PATCH)");
+    expect(panel().queryByRole("radio", { name: /Full update \(PUT\)/ })).not.toBeInTheDocument();
 
     fireEvent.click(save);
     await waitFor(() => expect(panel().getByText("Changed FO-1")).toBeInTheDocument());

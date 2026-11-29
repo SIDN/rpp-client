@@ -1,23 +1,18 @@
-import { useId } from "react";
 import { Callout } from "@/components/ui/callout";
-import { Choice } from "@/components/ui/choice";
 import { t } from "@/i18n";
 import type { UpdatePlan } from "./useObjectUpdate";
 
 /**
- * The choice between a partial and a full update, and what a full update would send: the body, what the read showed
- * that is not part of the update view, and the members it leaves without a value. Goes inside the summary of a form.
+ * The configured update method and what it sends: the body, what the read showed that is not part of the update view,
+ * and the members it leaves without a value. Goes inside the summary of a form.
  */
-export function UpdateModeSection({ plan }: { plan: UpdatePlan }) {
+export function UpdatePreview({ plan }: { plan: UpdatePlan }) {
   const { full } = plan;
-  const name = useId();
   return (
     <div className="flex flex-col gap-3">
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">{t("updates.mode.legend")}</legend>
-        <Choice type="radio" name={name} value="partial" checked={plan.mode === "partial"} onChange={() => plan.setMode("partial")} label={t("updates.mode.partial")} />
-        <Choice type="radio" name={name} value="full" checked={plan.mode === "full"} onChange={() => plan.setMode("full")} label={t("updates.mode.full")} />
-      </fieldset>
+      <p className="text-sm text-muted-foreground">
+        {t("updates.mode.connectionSetting", { mode: t(plan.mode === "partial" ? "updates.mode.partial" : "updates.mode.full") })}
+      </p>
       {plan.mode === "partial" && plan.operations.length > 0 && (
         <BodyDetails summary={t("updates.partial.showBody")} label={t("updates.partial.bodyLabel")} body={plan.operations} />
       )}

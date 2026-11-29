@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   BookOpen,
   Braces,
+  Briefcase,
   Building2,
   Cable,
   Globe,
@@ -55,7 +56,14 @@ export const NAVIGATION: readonly NavGroup[] = [
     labelKey: "nav.group.registry",
     items: [
       { to: "/overview", labelKey: "nav.overview.label", icon: LayoutDashboard, purposeKey: "nav.overview.purpose" },
-      { to: "/domains", labelKey: "nav.domainNames.label", icon: Globe, requires: "domainName", purposeKey: "nav.domainNames.purpose" },
+      {
+        to: "/domains",
+        labelKey: "nav.domainNames.label",
+        icon: Globe,
+        requires: "domainName",
+        purposeKey: "nav.domainNames.purpose",
+        children: [{ to: "/domains/portfolio", labelKey: "nav.portfolio.label", icon: Briefcase, requires: "domainName", purposeKey: "nav.portfolio.purpose" }],
+      },
       { to: "/contacts", labelKey: "nav.contacts.label", icon: UserRound, requires: "contact", purposeKey: "nav.contacts.purpose" },
       { to: "/hosts", labelKey: "nav.hosts.label", icon: Server, requires: "host", purposeKey: "nav.hosts.purpose" },
       {

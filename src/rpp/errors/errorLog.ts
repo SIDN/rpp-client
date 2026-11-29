@@ -40,6 +40,17 @@ function parseJson(text: string | undefined): unknown {
   }
 }
 
+/**
+ * RPP-Cltrid prefix of a request that asks whether a domain name exists. For those a 404 on the domain name is the
+ * answer "no", not an error, as the portfolio check reads it.
+ */
+export const EXISTENCE_CHECK_PREFIX = "rpp-check-";
+
+function isExistenceAnswer(record: ExchangeRecord): boolean {
+  if (record.outcome.kind !== "response" || record.outcome.status !== 404) return false;
+  return record.request.method === "GET" && (record.request.headers["rpp-cltrid"] ?? "").startsWith(EXISTENCE_CHECK_PREFIX);
+}
+
 /** Core §16.4: for an availability request a 404 is the answer "no", not an error. */
 function isAvailabilityAnswer(record: ExchangeRecord, body: unknown): boolean {
   if (record.outcome.kind !== "response" || record.outcome.status !== 404) return false;
@@ -82,7 +93,7 @@ export function errorOf(record: ExchangeRecord): Omit<ErrorEntry, "seq"> | undef
 
   if (outcome.status < 400) return undefined;
   const body = parseJson(outcome.body);
-  if (isAvailabilityAnswer(record, body)) return undefined;
+  if (isAvailabilityAnswer(record, body) || isExistenceAnswer(record)) return undefined;
 
   const problem = parseRppProblem(body);
   const header = outcome.headers["rpp-code"];

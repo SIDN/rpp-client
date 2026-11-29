@@ -8,6 +8,7 @@ import { DomainsPage } from "@/features/domains/DomainsPage";
 import { ContactsPage } from "@/features/contacts/ContactsPage";
 import { HostsPage } from "@/features/hosts/HostsPage";
 import { OrganisationsPage } from "@/features/organisations/OrganisationsPage";
+import { PortfolioPage } from "@/features/portfolio/PortfolioPage";
 import { UsersPage } from "@/features/organisations/UsersPage";
 import { ProcessesPage } from "@/features/processes/ProcessesPage";
 import { SearchPage } from "@/features/search/SearchPage";
@@ -33,6 +34,7 @@ const screens: Record<string, ReactElement> = {
   "/contacts": <ContactsPage />,
   "/hosts": <HostsPage />,
   "/organisations": <OrganisationsPage />,
+  "/domains/portfolio": <PortfolioPage />,
   "/organisations/users": <UsersPage />,
   "/messages": <MessagesPage />,
   "/processes": <ProcessesPage />,

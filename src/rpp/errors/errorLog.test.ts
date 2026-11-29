@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ExchangeRecord } from "../client/diagnostics";
 import { createFetchTransport } from "../client/FetchTransport";
-import { createErrorLog, errorOf } from "./errorLog";
+import { createErrorLog, errorOf, EXISTENCE_CHECK_PREFIX } from "./errorLog";
 
 const BASE = "https://rpp.example.test/rpp";
 
@@ -59,6 +59,15 @@ describe("errorOf", () => {
   it("keeps an error whose body is not a Problem Detail", () => {
     const error = errorOf(record(response(502, "<h1>Bad gateway</h1>")));
     expect(error).toMatchObject({ kind: "response", status: 502, summary: "HTTP 502", problem: undefined, responseBody: "<h1>Bad gateway</h1>" });
+  });
+
+  it("does not count a 404 on an existence check as an error, but other failures are", () => {
+    const check = (outcome: ExchangeRecord["outcome"]) => {
+      const base = record(outcome);
+      return { ...base, request: { ...base.request, headers: { "rpp-cltrid": `${EXISTENCE_CHECK_PREFIX}1` } } };
+    };
+    expect(errorOf(check(response(404, problem)))).toBeUndefined();
+    expect(errorOf(check(response(500, problem)))).toBeDefined();
   });
 
   it("keeps a request that got no answer", () => {

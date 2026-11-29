@@ -171,9 +171,10 @@ export function createDomainWorkflows(client: RppClient) {
     },
 
     /** The domain with everything the server shows. `authInfo` is only sent on request, and only to the sponsoring client. */
-    async info(input: string, options: Signal & { authInfo?: boolean; hostsFilter?: HostsFilter } = {}): Promise<OperationSuccess<DomainName>> {
+    async info(input: string, options: Signal & { authInfo?: boolean; hostsFilter?: HostsFilter; clientTransactionId?: string } = {}): Promise<OperationSuccess<DomainName>> {
       return domains.read(parseDomainName(input).name, {
         signal: options.signal,
+        clientTransactionId: options.clientTransactionId,
         includeElements: options.authInfo ? ["authInfo"] : undefined,
         parameters: options.hostsFilter ? { hostsFilter: options.hostsFilter } : undefined,
       });

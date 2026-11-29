@@ -323,6 +323,22 @@ describe("check and register", () => {
     expect(JSON.parse(localStorage.getItem("rpp-client.registration-profiles") ?? "[]")).toEqual([]);
   });
 
+  it("imports the DNSKEY of the domain from DNS into the DNSSEC fields", async () => {
+    renderPage(() => answer(DOMAIN, { status: 201 }));
+    const doh = vi.fn(async (_url: unknown) => new Response(JSON.stringify({ Status: 0, AD: true, Answer: [{ type: 48, data: "257 3 13 AAAA BBBB" }] })));
+    vi.stubGlobal("fetch", doh);
+    try {
+      openTab("Register");
+      typeName("example.test");
+      fireEvent.click(panel().getByRole("button", { name: "Import DNSKEY from DNS" }));
+      await waitFor(() => expect(panel().getByLabelText("Public key")).toHaveValue("AAAABBBB"));
+      expect(String(doh.mock.calls[0]?.[0])).toContain("name=example.test");
+      expect(panel().getByLabelText("Flags")).toHaveValue("257");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("fills in a generated transfer code of 20 characters when registering", async () => {
     const { calls } = renderPage(() => answer(DOMAIN, { status: 201 }));
     openTab("Register");

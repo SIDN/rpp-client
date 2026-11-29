@@ -104,7 +104,7 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
           </Field>
           <PeriodFields label={t("domains.register.period")} />
           <DomainDataFields />
-          <DnssecFields />
+          <DnssecFields domainName={tryParseDomainName(name)?.name ?? ""} />
           <Field label={t("domains.register.transferPassword")} hint={t("domains.register.transferPasswordHint")}>
             {(control) => <TransferCodeInput name="authInfo" control={control} />}
           </Field>

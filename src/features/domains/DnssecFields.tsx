@@ -1,7 +1,11 @@
+import { useState } from "react";
 import { t } from "@/i18n";
-import { Plus, X } from "lucide-react";
+import { Download, Plus, X } from "lucide-react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import type { DnskeyRdata, DnssecInput, DsRdata } from "@/application/domains/domainWorkflows";
+import { useSettings } from "@/app/settings-context";
+import { Callout } from "@/components/ui/callout";
+import { lookupDnskeys } from "@/rpp/discovery/lookupDnskey";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 
@@ -95,8 +99,22 @@ function Records({ kind, fields, onRemove }: { kind: "ds" | "dnskey"; fields: { 
 }
 
 /** The DNS Data of a registration, holding either DS records or DNSKEY records, never both. */
-export function DnssecFields() {
+export function DnssecFields({ domainName }: { domainName?: string }) {
   const { control, register } = useFormContext<DnssecValues>();
+  const { settings } = useSettings();
+  const [lookup, setLookup] = useState<{ status: "idle" | "busy" } | { status: "done"; count: number; authenticated: boolean; allKeys: boolean } | { status: "failed"; message: string }>({ status: "idle" });
+  const importKeys = async () => {
+    if (!domainName) return;
+    setLookup({ status: "busy" });
+    try {
+      const result = await lookupDnskeys(domainName, { endpoint: settings.dohEndpoint });
+      keys.replace(result.keys);
+      setLookup({ status: "done", count: result.keys.length, authenticated: result.authenticated, allKeys: result.allKeys });
+    } catch (error) {
+      const message = error instanceof Error && error.message === "NO_DNSKEY" ? t("domains.dnssec.import.none", { name: domainName }) : error instanceof Error ? error.message : t("domains.dnssec.import.failed");
+      setLookup({ status: "failed", message });
+    }
+  };
   const ds = useFieldArray({ control, name: "dsRecords" });
   const keys = useFieldArray({ control, name: "keyRecords" });
   const hasDs = ds.fields.length > 0;
@@ -116,6 +134,28 @@ export function DnssecFields() {
           <Plus aria-hidden />
           {t("domains.dnssec.addDnskey")}
         </Button>
+        {domainName !== undefined && (
+          <Button variant="secondary" size="sm" disabled={hasDs || domainName === "" || lookup.status === "busy"} onClick={() => void importKeys()}>
+            <Download aria-hidden />
+            {lookup.status === "busy" ? t("domains.dnssec.import.busy") : t("domains.dnssec.import.button")}
+          </Button>
+        )}
+      </div>
+      {domainName !== undefined && (
+        <p className="text-sm text-muted-foreground">{t("domains.dnssec.import.hint")}</p>
+      )}
+      <div role="status">
+        {lookup.status === "done" && (
+          <Callout tone={lookup.authenticated ? "success" : "warning"} title={t("domains.dnssec.import.done", { count: lookup.count })}>
+            {lookup.authenticated ? t("domains.dnssec.import.validated") : t("domains.dnssec.import.notValidated")}
+            {lookup.allKeys && ` ${t("domains.dnssec.import.allKeys")}`}
+          </Callout>
+        )}
+        {lookup.status === "failed" && (
+          <Callout tone="danger" title={t("domains.dnssec.import.failed")}>
+            {lookup.message}
+          </Callout>
+        )}
       </div>
       {(hasDs || hasKeys) && (
         <Field label={t("domains.dnssec.maxSigLife")} hint={t("domains.dnssec.maxSigLifeHint")} className="max-w-64">

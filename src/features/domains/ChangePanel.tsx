@@ -81,7 +81,7 @@ function ChangeForm({ domain, change }: { domain: DomainName; change: Operation<
           <p className="text-sm text-muted-foreground">{t("domains.change.statusHint")}</p>
         </fieldset>
 
-        <DnssecFields />
+        <DnssecFields domainName={domain.name} />
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 text-sm font-medium">{t("domains.change.transferPasswordLegend")}</legend>

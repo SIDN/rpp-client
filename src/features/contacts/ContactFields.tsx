@@ -99,15 +99,13 @@ export function ContactFields({ withKind = false, addresses = "choose" }: { with
     formState: { errors },
   } = useFormContext<ContactValues>();
   const addressType = useWatch({ control, name: "addressType" });
+  const kind = useWatch({ control, name: "kind" });
 
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-5">
         <Field label={t("contacts.form.name")} error={errors.name?.message}>
           {(field) => <Input {...field} autoComplete="off" {...register("name")} />}
-        </Field>
-        <Field label={t("contacts.form.organisation")} error={errors.organisation?.message}>
-          {(field) => <Input {...field} autoComplete="off" className="max-w-96" {...register("organisation")} />}
         </Field>
         {withKind && (
           <Field label={t("contacts.form.kind")} hint={t("contacts.form.kindHint")}>
@@ -118,6 +116,11 @@ export function ContactFields({ withKind = false, addresses = "choose" }: { with
                 <option value="org">{t("contacts.form.kindOrganisation")}</option>
               </Select>
             )}
+          </Field>
+        )}
+        {(!withKind || kind === "org") && (
+          <Field label={t("contacts.form.organisation")} error={errors.organisation?.message}>
+            {(field) => <Input {...field} autoComplete="off" {...register("organisation")} />}
           </Field>
         )}
       </div>

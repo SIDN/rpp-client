@@ -62,9 +62,6 @@ export function CreatePanel({ name, onNameChange, clone }: PanelProps & { clone?
           <NameField name={name} onNameChange={onNameChange} />
           <PrefillNote draft={draft} source={source} />
           <AddressFields hint={t("hosts.create.addressesHint")} />
-          <Callout tone="info" title={t("hosts.create.requirementsVary")}>
-            {t("hosts.create.requirementsDescription")}
-          </Callout>
           <div className="flex flex-wrap gap-2">
             <SubmitButton pending={create.pending}>{t("hosts.create.submit")}</SubmitButton>
             <ResetButton draft={draft} to={EMPTY}>

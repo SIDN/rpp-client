@@ -293,9 +293,6 @@ export function OrganisationCreateForm({ parentId, existing, pending, onCreate, 
         <Callout tone="info" title={t("organisations.create.usersAfterwardTitle")}>
           {t("organisations.create.usersAfterwardDescription")}
         </Callout>
-        <Callout tone="info" title={t("organisations.create.requirementsTitle")}>
-          {t("organisations.create.requirementsDescription")}
-        </Callout>
         <div className="flex flex-wrap gap-2">
           <SubmitButton pending={pending}>{t("organisations.action.createOrganisation")}</SubmitButton>
           <Button variant="secondary" onClick={onCancel}>

@@ -84,9 +84,6 @@ export function CreatePanel({ id, onIdChange, clone }: PanelProps & { clone?: Cr
                   {(control) => <TransferCodeInput name="authInfo" control={control} />}
                 </Field>
               )}
-              <Callout tone="info" title={t("contacts.create.requirementsVary")}>
-                {t("contacts.create.requirementsDescription")}
-              </Callout>
               <div className="flex flex-wrap gap-2">
                 <SubmitButton pending={create.pending}>{t("contacts.create.submit")}</SubmitButton>
                 <ResetButton draft={draft} to={EMPTY}>

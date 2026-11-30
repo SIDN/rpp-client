@@ -205,9 +205,6 @@ export function UserCreateForm({ pending, onCreate, onCancel, existing }: { pend
           )}
         </Field>
         <UserFields statusHint={t("organisations.userCreate.statusHint")} />
-        <Callout tone="info" title={t("organisations.create.requirementsTitle")}>
-          {t("organisations.userCreate.requirementsDescription")}
-        </Callout>
         <div className="flex flex-wrap gap-2">
           <SubmitButton pending={pending}>{t("organisations.action.createUser")}</SubmitButton>
           <Button variant="secondary" onClick={onCancel}>

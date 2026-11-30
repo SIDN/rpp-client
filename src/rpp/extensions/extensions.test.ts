@@ -17,7 +17,7 @@ const SOURCE = {
   correlation: { clientTransactionId: null, serverTransactionId: null, resultCode: null },
 };
 
-const RRI = { "@type": "extension", id: "de.denic.rpp.rri", name: "DENIC RRI", version: "0.2.0", url: DENIC_RRI.schemaId };
+const RRI = { "@type": "extension", id: "de.denic.rpp.rri", name: "DENIC RRI", version: "0.4.0", url: DENIC_RRI.schemaId };
 const BASE_PRESET = { "@type": "preset", id: "urn:ietf:params:rpp:preset:base", version: "1.0", defaultPreset: true, extensions: [] };
 const RRI_PRESET = { "@type": "preset", id: "de.denic.rpp.preset.rri", version: "1.0", defaultPreset: false, extensions: [RRI] };
 
@@ -47,7 +47,7 @@ describe("extension activation", () => {
     const snapshot = snapshotOf();
     expect(activationOf(DENIC_RRI, snapshot, { id: "de.denic.rpp.preset.rri", version: "1.0" })).toMatchObject({
       status: "active",
-      advertised: { id: "de.denic.rpp.rri", version: "0.2.0" },
+      advertised: { id: "de.denic.rpp.rri", version: "0.4.0" },
     });
   });
 
@@ -71,7 +71,7 @@ describe("extension activation", () => {
   it("matches the version exactly", () => {
     const other = { ...RRI, version: "0.1.0" };
     const snapshot = snapshotOf({ extensions: [other], presets: [{ ...RRI_PRESET, extensions: [other], defaultPreset: true }] });
-    expect(activationOf(DENIC_RRI, snapshot)).toMatchObject({ status: "version-mismatch", supportedVersions: ["0.2.0"] });
+    expect(activationOf(DENIC_RRI, snapshot)).toMatchObject({ status: "version-mismatch", supportedVersions: ["0.4.0"] });
     expect(detectExtensions(advertisedExtensions(snapshot), BUNDLED_EXTENSIONS).advertised[0]?.status).toBe("version-mismatch");
   });
 

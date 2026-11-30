@@ -5,13 +5,13 @@ export const RRI_DOMAIN_MEMBERS = ["generalRequest", "abuse"] as const;
 export type RriDomainMember = (typeof RRI_DOMAIN_MEMBERS)[number];
 
 /**
- * DENIC RRI, version 0.2.0 (draft-kowalik-rpp-denic-rri-00): the Request Contact Data Object, the General Request and
+ * DENIC RRI, version 0.4.0 (draft-kowalik-rpp-denic-rri-00): the Request Contact Data Object, the General Request and
  * Abuse contacts of a domain name, and the data of the domain in a transfer request.
  */
 export const DENIC_RRI: RppExtensionModule = {
   id: "de.denic.rpp.rri",
   displayName: "DENIC RRI",
-  supportedVersions: ["0.2.0"],
+  supportedVersions: ["0.4.0"],
   objects: ["requestContact"],
   addedMembers: { domainName: RRI_DOMAIN_MEMBERS },
   specification: "https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/docs/rri/rri-extension.md",

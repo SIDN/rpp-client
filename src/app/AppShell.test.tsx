@@ -108,7 +108,7 @@ describe("application shell", () => {
     expect(screen.queryByRole("link", { name: /Request contacts/ })).toBeNull();
     before.unmount();
 
-    const rri = { id: "de.denic.rpp.rri", version: "0.2.0" };
+    const rri = { id: "de.denic.rpp.rri", version: "0.4.0" };
     const withRri = (defaultPreset: boolean) =>
       parseDiscoveryDocument(
         {

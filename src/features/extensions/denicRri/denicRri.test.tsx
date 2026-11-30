@@ -23,7 +23,7 @@ const SOURCE = {
   correlation: { clientTransactionId: null, serverTransactionId: null, resultCode: null },
 };
 
-const RRI = { "@type": "extension", id: "de.denic.rpp.rri", name: "DENIC RRI", version: "0.2.0" };
+const RRI = { "@type": "extension", id: "de.denic.rpp.rri", name: "DENIC RRI", version: "0.4.0" };
 const RRI_PRESET = { id: "de.denic.rpp.preset.rri", version: "1.0" };
 
 function discoveryWith(options: { rriDefault?: boolean; extensionVersion?: string; objects?: string[]; advertised?: boolean } = {}): DiscoveryState {
@@ -121,7 +121,7 @@ describe("request contacts screen", () => {
 
   it("names a version it does not implement", () => {
     renderPage(<RequestContactsPage />, () => answer({}), discoveryWith({ extensionVersion: "0.1.0" }));
-    expect(screen.getByRole("status")).toHaveTextContent("version 0.1.0; this client implements version 0.2.0");
+    expect(screen.getByRole("status")).toHaveTextContent("version 0.1.0; this client implements version 0.4.0");
   });
 
   it("needs requestContact among the objects of the server", () => {

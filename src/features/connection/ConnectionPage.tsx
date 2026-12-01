@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useForm, useWatch, type FieldErrors, type Resolver } from "react-hook-form";
 import { useDiscoveryState } from "@/app/discovery-context";
 import { useConnection } from "@/app/connection-context";
@@ -17,7 +17,15 @@ import {
   storeBookmark,
   type Bookmark,
 } from "@/config/bookmarks";
-import { connectionFormSchema, toConnection, toFormValues, type ConnectionFormValues, type ConnectionProfile, type PresetSettings } from "@/config/connectionProfile";
+import {
+  connectionFormSchema,
+  toConnection,
+  toFormValues,
+  type ConnectionFormValues,
+  type ConnectionProfile,
+  type PresetSelection,
+  type PresetSignallingChoice,
+} from "@/config/connectionProfile";
 import { env } from "@/config/env";
 import { lookupRppPort } from "@/rpp/discovery/lookupPort";
 import { defaultBookmark } from "@/config/defaultConnection";
@@ -51,8 +59,14 @@ function failureHint(error: DiscoveryError): string {
   }
 }
 
+const SIGNALLING: { value: PresetSignallingChoice; label: () => string; hint: () => string }[] = [
+  { value: "header", label: () => t("connection.preset.header"), hint: () => t("connection.preset.headerHint") },
+  { value: "media-type", label: () => t("connection.preset.mediaType"), hint: () => t("connection.preset.mediaTypeHint") },
+  { value: "none", label: () => t("connection.preset.none"), hint: () => t("connection.preset.noneHint") },
+];
+
 export function ConnectionPage() {
-  const { session, lastProfile, presetSettings, connect, disconnect } = useConnection();
+  const { session, lastProfile, presetSettings, connect, disconnect, updatePresetSettings } = useConnection();
   const { settings } = useSettings();
   const discovery = useDiscoveryState();
   const [bookmarks, setBookmarks] = useState(() => loadBookmarks());
@@ -101,12 +115,10 @@ export function ConnectionPage() {
 
   const [activeId, setActiveId] = useState<string | undefined>(initial?.id);
   const [pickedId, setPickedId] = useState<string | undefined>(initial?.id);
-  const [editing, setEditing] = useState(false);
   const [bookmarkName, setBookmarkName] = useState(initial?.name ?? "");
   const [nameError, setNameError] = useState<string>();
   // A save that would replace another bookmark waits here for an answer; it holds the form as it was when asked.
   const [overwrite, setOverwrite] = useState<{ existing: string; entry: { name: string; profile: ConnectionProfile }; editingId: string | undefined }>();
-  const nameInput = useRef<HTMLInputElement>(null);
   const active = bookmarks.find((bookmark) => bookmark.id === activeId);
 
   const commit = (next: Bookmark[]) => {
@@ -115,25 +127,23 @@ export function ConnectionPage() {
   };
 
   // A preset chosen on one server means nothing on another. On the server last used the latest choice stands, also over
-  // the bookmark's; a bookmark of another server brings its own.
-  const presetFor = (address: string): PresetSettings => {
-    if (lastProfile?.baseUrl === address) return presetSettings;
-    if (active?.profile.baseUrl === address) return active.profile.preset;
-    return { ...presetSettings, selection: "default" };
+  // the bookmark's; a bookmark of another server brings its own. How it is signalled is a field of the form.
+  const selectionFor = (address: string): PresetSelection => {
+    if (lastProfile?.baseUrl === address) return presetSettings.selection;
+    if (active?.profile.baseUrl === address) return active.profile.preset.selection;
+    return "default";
   };
 
-  const load = (bookmark: Bookmark, edit: boolean) => {
+  const load = (bookmark: Bookmark) => {
     reset({ ...toFormValues(bookmark.profile), password: "" });
     setActiveId(bookmark.id);
     setPickedId(bookmark.id);
-    setEditing(edit);
     setBookmarkName(bookmark.name);
     setNameError(undefined);
     setOverwrite(undefined);
     // The fields have to be on screen before one can take the focus.
     setTimeout(() => {
-      if (edit) nameInput.current?.focus();
-      else if (bookmark.profile.auth.type === "basic") setFocus("password");
+      if (bookmark.profile.auth.type === "basic") setFocus("password");
     });
   };
 
@@ -149,7 +159,7 @@ export function ConnectionPage() {
       return undefined;
     }
     const first = toConnection(result.data).profile;
-    return { ...first, preset: presetFor(first.baseUrl) };
+    return toConnection(result.data, selectionFor(first.baseUrl)).profile;
   };
 
   const persist = (entry: { name: string; profile: ConnectionProfile }, editingId: string | undefined) => {
@@ -157,17 +167,17 @@ export function ConnectionPage() {
     commit(stored.bookmarks);
     setActiveId(stored.saved.id);
     setPickedId(stored.saved.id);
-    setEditing(false);
     setBookmarkName(stored.saved.name);
     setOverwrite(undefined);
   };
 
-  const saveBookmark = () => {
+  /** Saves the form under the bookmark in it, or as a new bookmark when there is none or `asNew` asks for one. */
+  const saveBookmark = (asNew: boolean) => {
     const problem = bookmarkNameProblem(bookmarkName);
     setNameError(problem);
     const profile = profileOfForm();
     if (problem || !profile) return;
-    const editingId = editing ? active?.id : undefined;
+    const editingId = asNew ? undefined : active?.id;
     const entry = { name: bookmarkName, profile };
     const existing = findByName(bookmarks, bookmarkName, editingId);
     if (existing) setOverwrite({ existing: existing.name, entry, editingId });
@@ -179,15 +189,14 @@ export function ConnectionPage() {
     if (bookmark.id === pickedId) setPickedId(undefined);
     if (bookmark.id !== activeId) return;
     setActiveId(undefined);
-    setEditing(false);
     setBookmarkName("");
     setOverwrite(undefined);
   };
 
   const submit = handleSubmit((values) => {
-    const { profile, credentials } = toConnection(values);
+    const { profile, credentials } = toConnection(values, selectionFor(toConnection(values).profile.baseUrl));
     try {
-      connect({ ...profile, preset: presetFor(profile.baseUrl) }, credentials);
+      connect(profile, credentials);
       setValue("password", "");
     } catch (error) {
       setError("root", { message: error instanceof Error ? error.message : t("connection.server.setupFailed") });
@@ -207,13 +216,12 @@ export function ConnectionPage() {
         bookmarks={bookmarks}
         pickedId={pickedId}
         onPick={setPickedId}
-        onUse={(bookmark) => load(bookmark, false)}
-        onEdit={(bookmark) => load(bookmark, true)}
+        onUse={load}
         onDelete={deleteBookmark}
       />
 
       <section id="server" aria-label={t("connection.server.title")} className="flex flex-col gap-4">
-        {active && !editing && (
+        {active && (
           <Callout title={t("connection.bookmark.inForm", { name: active.name })} className="max-w-xl">
             {active.profile.auth.type === "basic" ? t("connection.bookmark.passwordNeeded") : t("connection.bookmark.ready")}
           </Callout>
@@ -227,7 +235,6 @@ export function ConnectionPage() {
             {(control) => (
               <Input
                 {...control}
-                ref={nameInput}
                 value={bookmarkName}
                 onChange={(event) => setBookmarkName(event.target.value)}
                 autoComplete="off"
@@ -316,6 +323,26 @@ export function ConnectionPage() {
           )}
 
           <fieldset className="flex flex-col gap-3">
+            <legend className="mb-1 font-medium">{t("connection.preset.signallingLabel")}</legend>
+            {SIGNALLING.map((option) => (
+              <Choice
+                key={option.value}
+                type="radio"
+                value={option.value}
+                label={option.label()}
+                hint={option.hint()}
+                {...register("presetSignalling", {
+                  // While connected the choice applies from the next request, as the preset itself does.
+                  onChange: (event: { target: { value: PresetSignallingChoice } }) => {
+                    if (session) updatePresetSettings({ ...presetSettings, signalling: event.target.value });
+                  },
+                })}
+              />
+            ))}
+            <p className="text-sm text-muted-foreground">{t("connection.preset.discoveryHint")}</p>
+          </fieldset>
+
+          <fieldset className="flex flex-col gap-3">
             <legend className="mb-1 font-medium">{t("connection.updateMode.legend")}</legend>
             <Choice type="radio" value="partial" label={t("connection.updateMode.partial")} hint={t("connection.updateMode.partialHint")} {...register("updateMode")} />
             <Choice type="radio" value="full" label={t("connection.updateMode.full")} hint={t("connection.updateMode.fullHint")} {...register("updateMode")} />
@@ -328,30 +355,22 @@ export function ConnectionPage() {
           )}
 
           <fieldset className="flex flex-col gap-3 rounded-md border border-border p-4">
-            <legend className="px-1 font-medium">{editing && active ? t("connection.bookmark.editingName", { name: active.name }) : t("connection.bookmark.title")}</legend>
+            <legend className="px-1 font-medium">{t("connection.bookmark.title")}</legend>
             <p className="text-sm text-muted-foreground">
               {t("connection.bookmark.saveExplanation")}
             </p>
             <div className="flex flex-wrap gap-2">
-              {editing && active ? (
+              {active ? (
                 <>
-                  <Button variant="secondary" onClick={saveBookmark}>
+                  <Button variant="secondary" onClick={() => saveBookmark(false)}>
                     {t("connection.bookmark.saveChanges")}
                   </Button>
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setEditing(false);
-                      setBookmarkName(active.name);
-                      setNameError(undefined);
-                      setOverwrite(undefined);
-                    }}
-                  >
-                    {t("connection.bookmark.stopEditing")}
+                  <Button variant="ghost" onClick={() => saveBookmark(true)}>
+                    {t("connection.bookmark.saveAsNew")}
                   </Button>
                 </>
               ) : (
-                <Button variant="secondary" onClick={saveBookmark}>
+                <Button variant="secondary" onClick={() => saveBookmark(false)}>
                   {t("connection.bookmark.save")}
                 </Button>
               )}

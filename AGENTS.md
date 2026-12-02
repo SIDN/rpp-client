@@ -145,6 +145,15 @@ For every protocol feature, add tests for:
 
 Use mocked `fetch` or a transport test double for deterministic unit tests. Never require a live registry for ordinary CI tests. Keep a separately configured integration-test suite for a controlled test server.
 
+## Working agreement
+
+- **Never assume — ask when in doubt.** If a requirement, expected behaviour, or
+  the intent behind a change is ambiguous, stop and ask the user rather than
+  guessing. A wrong assumption is expensive to unwind.
+- **Present the solution for acceptance before implementing.** For any
+  non-trivial change, describe the approach and wait for the user's go-ahead
+  before editing code.
+
 ## Working conventions
 
 - Before implementing protocol behavior, identify the normative specification or project reference that defines it.

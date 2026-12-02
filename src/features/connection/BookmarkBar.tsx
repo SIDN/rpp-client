@@ -6,21 +6,19 @@ import { t } from "@/i18n";
 
 /**
  * The bar at the top of the connection screen: pick a saved server in the list, then use it (fill the form, so that only
- * the password is left to enter), edit it, or delete it after confirming.
+ * the password is left to enter; changes to it are saved from the form), or delete it after confirming.
  */
 export function BookmarkBar({
   bookmarks,
   pickedId,
   onPick,
   onUse,
-  onEdit,
   onDelete,
 }: {
   bookmarks: readonly Bookmark[];
   pickedId: string | undefined;
   onPick(id: string | undefined): void;
   onUse(bookmark: Bookmark): void;
-  onEdit(bookmark: Bookmark): void;
   onDelete(bookmark: Bookmark): void;
 }) {
   const id = useId();
@@ -54,9 +52,6 @@ export function BookmarkBar({
         <div className="flex flex-wrap gap-2">
           <Button disabled={!picked} onClick={() => picked && onUse(picked)}>
             {t("connection.bookmarks.use")}
-          </Button>
-          <Button variant="secondary" disabled={!picked} onClick={() => picked && onEdit(picked)}>
-            {t("connection.bookmarks.edit")}
           </Button>
           <Button variant="secondary" disabled={!picked} onClick={() => picked && setConfirming(picked.id)}>
             {t("connection.bookmarks.delete")}

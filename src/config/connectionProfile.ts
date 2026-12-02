@@ -93,6 +93,7 @@ export const connectionFormSchema = z
     username: z.string(),
     organisation: z.string(),
     password: z.string(),
+    presetSignalling: z.enum(["header", "media-type", "none"]),
     updateMode: z.enum(["partial", "full"]),
   })
   .superRefine((form, ctx) => {
@@ -111,11 +112,15 @@ export const connectionFormSchema = z
 
 export type ConnectionFormValues = z.infer<typeof connectionFormSchema>;
 
-/** Splits validated form values into what may be stored and what may not. */
+/**
+ * Splits validated form values into what may be stored and what may not. The form holds how the preset is signalled;
+ * which preset is chosen only after discovery, so it comes from `selection`.
+ */
 export function toConnection(
   form: ConnectionFormValues,
-  preset: PresetSettings = DEFAULT_PRESET_SETTINGS,
+  selection: PresetSelection = DEFAULT_PRESET_SETTINGS.selection,
 ): { profile: ConnectionProfile; credentials: Credentials | undefined } {
+  const preset: PresetSettings = { signalling: form.presetSignalling, selection };
   const baseUrl = new URL(buildBaseUrl(form.host, form.port, form.allowInsecureHttp)).origin;
   if (form.authType === "basic") {
     return {
@@ -147,6 +152,7 @@ export function toFormValues(profile: ConnectionProfile | undefined, defaultBase
     username: profile?.auth.type === "basic" ? profile.auth.username : "",
     organisation: profile?.auth.type === "basic" ? profile.auth.organisation : "",
     password: "",
+    presetSignalling: profile?.preset.signalling ?? DEFAULT_PRESET_SETTINGS.signalling,
     updateMode: profile?.updateMode ?? DEFAULT_UPDATE_MODE,
   };
 }

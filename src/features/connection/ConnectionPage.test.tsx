@@ -214,6 +214,26 @@ describe("preset section", () => {
     expect(await screen.findByRole("heading", { name: "Preset" })).toBeInTheDocument();
   });
 
+  it("lets the signalling be chosen in the form before connecting, ahead of the update method", async () => {
+    fetchMock.mockImplementation(async () => answer(twoPresets()));
+    renderConnection();
+    const signalling = screen.getByRole("group", { name: "Signal the preset with" });
+    const updateMode = screen.getByRole("group", { name: "Changes are sent as" });
+    expect(signalling.compareDocumentPosition(updateMode) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Preset" })).not.toBeInTheDocument();
+
+    fireEvent.click(within(signalling).getByRole("radio", { name: /Media type parameters/ }));
+    type("Server hostname or TLD", "rpp.example.test");
+    connect();
+    await screen.findByText("Capabilities read");
+    expect(screen.getByRole("combobox", { name: "Preset" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Send test request" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(lastRequestHeaders().headers.has("RPP-Preset")).toBe(false);
+    expect(lastRequestHeaders().headers.get("Accept")).toContain('preset="urn:ietf:params:rpp:preset:epp-compatible"');
+  });
+
   it("sends the default preset in the header by default, but not with discovery", async () => {
     await connected();
     expect(screen.getByRole("heading", { name: "Preset" })).toBeInTheDocument();
@@ -242,6 +262,44 @@ describe("preset section", () => {
       signalling: "media-type",
       selection: { id: "org.example.rpp.preset.planets", version: "1.1" },
     });
+  });
+
+  it("stores the preset with a bookmark only when the bookmark is saved", async () => {
+    const profile = {
+      baseUrl: "https://rpp.example.test",
+      allowInsecureHttp: false,
+      auth: { type: "none" },
+      preset: { signalling: "header", selection: "default" },
+      updateMode: "partial",
+    };
+    localStorage.setItem("rpp-client.bookmarks", JSON.stringify([{ id: "bm-1", name: "A", profile }]));
+    fetchMock.mockImplementation(async () => answer(twoPresets()));
+    const storedSignalling = () => JSON.parse(localStorage.getItem("rpp-client.bookmarks") ?? "[]")[0]?.profile.preset.signalling;
+    const bookmarkButton = (name: string) => within(screen.getByRole("toolbar", { name: "Bookmarks" })).getByRole("button", { name });
+
+    const first = renderConnection();
+    fireEvent.change(screen.getByRole("combobox", { name: "Bookmark" }), { target: { value: "bm-1" } });
+    fireEvent.click(bookmarkButton("Use"));
+    connect();
+    await screen.findByText("Capabilities read");
+    fireEvent.click(screen.getByRole("radio", { name: /Media type parameters/ }));
+    expect(storedSignalling()).toBe("header");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save changes to the bookmark" }));
+    await waitFor(() => expect(storedSignalling()).toBe("media-type"));
+    first.unmount();
+
+    localStorage.removeItem("rpp-client.connection");
+    renderConnection();
+    fireEvent.change(screen.getByRole("combobox", { name: "Bookmark" }), { target: { value: "bm-1" } });
+    fireEvent.click(bookmarkButton("Use"));
+    connect();
+    await screen.findByText("Capabilities read");
+
+    expect(screen.getByRole("radio", { name: /Media type parameters/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Send test request" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    expect(lastRequestHeaders().headers.get("Accept")).toContain('preset="urn:ietf:params:rpp:preset:epp-compatible"');
   });
 
   it("keeps the preset chosen last for the server when a bookmark of it holds the default", async () => {
@@ -397,28 +455,40 @@ describe("bookmarks", () => {
     expect(JSON.stringify(Object.entries(localStorage))).not.toContain("hunter2");
   });
 
-  it("edits a bookmark in place, also under another name", async () => {
+  it("saves changes to the bookmark in use in place, also under another name, without an Edit step", async () => {
     seed(BOOKMARK);
     renderConnection();
     pick("Registry A");
-    press("Edit");
+    expect(bar().queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save changes to the bookmark" })).not.toBeInTheDocument();
+    press("Use");
 
-    await waitFor(() => expect(screen.getByLabelText("Connection name")).toHaveFocus());
-    expect(screen.getByLabelText("Connection name")).toHaveValue("Registry A");
-    expect(screen.getByText("Editing bookmark Registry A")).toBeInTheDocument();
-
+    await waitFor(() => expect(screen.getByLabelText("Connection name")).toHaveValue("Registry A"));
     type("Server hostname or TLD", "other.example.test");
     save("Save changes to the bookmark");
     await waitFor(() => expect(stored()[0]?.profile.baseUrl).toBe("https://other.example.test"));
     expect(screen.queryByRole("group", { name: /already exists/ })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Editing bookmark/)).not.toBeInTheDocument();
 
-    press("Edit");
-    await waitFor(() => expect(screen.getByLabelText("Connection name")).toHaveValue("Registry A"));
     type("Connection name", "Registry B");
     save("Save changes to the bookmark");
     await waitFor(() => expect(names()).toEqual(["Registry B"]));
     expect(stored()).toEqual([expect.objectContaining({ id: "bm-1", name: "Registry B" })]);
+  });
+
+  it("saves the bookmark in use as a new bookmark under another name", async () => {
+    seed(BOOKMARK);
+    renderConnection();
+    pick("Registry A");
+    press("Use");
+    await waitFor(() => expect(screen.getByLabelText("Connection name")).toHaveValue("Registry A"));
+    type("Connection name", "Registry B");
+    type("Server hostname or TLD", "b.example.test");
+    save("Save as a new bookmark");
+
+    await waitFor(() => expect(names()).toEqual(["Registry A", "Registry B"]));
+    expect(stored()[0]).toMatchObject({ id: "bm-1", name: "Registry A", profile: { baseUrl: BOOKMARK.profile.baseUrl } });
+    expect(stored()[1]).toMatchObject({ name: "Registry B", profile: { baseUrl: "https://b.example.test" } });
+    expect(select()).toHaveValue(stored()[1]?.id);
   });
 
   it("asks before it overwrites a bookmark of the same name, whatever the capitals", async () => {
@@ -441,11 +511,11 @@ describe("bookmarks", () => {
     expect(names()).toEqual(["registry a"]);
   });
 
-  it("asks before an edit renames a bookmark onto another, which it then replaces", async () => {
+  it("asks before a save renames a bookmark onto another, which it then replaces", async () => {
     seed(BOOKMARK, { ...BOOKMARK, id: "bm-2", name: "Registry B", profile: { ...BOOKMARK.profile, baseUrl: "https://b.example.test" } });
     renderConnection();
     pick("Registry A");
-    press("Edit");
+    press("Use");
     await waitFor(() => expect(screen.getByLabelText("Connection name")).toHaveValue("Registry A"));
     type("Connection name", "Registry B");
     save("Save changes to the bookmark");

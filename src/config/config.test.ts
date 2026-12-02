@@ -20,6 +20,7 @@ const form = (overrides: Partial<ConnectionFormValues> = {}): ConnectionFormValu
   username: "",
   organisation: "",
   password: "",
+  presetSignalling: "header",
   updateMode: "partial",
   ...overrides,
 });

@@ -1,8 +1,6 @@
 import { useConnection } from "@/app/connection-context";
 import { Callout } from "@/components/ui/callout";
-import { Choice } from "@/components/ui/choice";
 import { Field, Select } from "@/components/ui/field";
-import type { PresetSignallingChoice } from "@/config/connectionProfile";
 import type { CapabilitySnapshot } from "@/rpp/discovery/capability-types";
 import { defaultPreset } from "@/rpp/discovery/capabilities";
 import { t } from "@/i18n";
@@ -10,28 +8,13 @@ import { t } from "@/i18n";
 const DEFAULT = "default";
 const MISSING = "missing";
 
-const SIGNALLING: PresetSignallingChoice[] = ["header", "media-type", "none"];
-
-function signallingLabel(value: PresetSignallingChoice): string {
-  switch (value) {
-    case "header": return t("connection.preset.header");
-    case "media-type": return t("connection.preset.mediaType");
-    case "none": return t("connection.preset.none");
-  }
-}
-
-function signallingHint(value: PresetSignallingChoice): string {
-  switch (value) {
-    case "header": return t("connection.preset.headerHint");
-    case "media-type": return t("connection.preset.mediaTypeHint");
-    case "none": return t("connection.preset.noneHint");
-  }
-}
-
-/** Which preset the requests name, and how. It applies from the next request on. */
+/**
+ * Which preset the requests name, chosen from what the server offers. It applies from the next request on; how it is
+ * named (signalling) is chosen in the connection form.
+ */
 export function PresetPanel({ snapshot }: { snapshot: CapabilitySnapshot }) {
   const { presetSettings, resolvedPreset, updatePresetSettings } = useConnection();
-  const { selection, signalling } = presetSettings;
+  const { selection } = presetSettings;
   const serverDefault = defaultPreset(snapshot);
 
   const offered = selection === DEFAULT ? true : snapshot.presets.some((preset) => preset.id === selection.id && preset.version === selection.version);
@@ -66,25 +49,6 @@ export function PresetPanel({ snapshot }: { snapshot: CapabilitySnapshot }) {
           </Select>
         )}
       </Field>
-
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 font-medium">{t("connection.preset.signallingLabel")}</legend>
-        {SIGNALLING.map((option) => (
-          <Choice
-            key={option}
-            type="radio"
-            name="preset-signalling"
-            value={option}
-            label={signallingLabel(option)}
-            hint={signallingHint(option)}
-            checked={signalling === option}
-            onChange={() => updatePresetSettings({ ...presetSettings, signalling: option })}
-          />
-        ))}
-        <p className="text-sm text-muted-foreground">
-          {t("connection.preset.discoveryHint")}
-        </p>
-      </fieldset>
 
       {resolvedPreset.problem && (
         <Callout tone="warning" title={t("connection.preset.notSent")}>

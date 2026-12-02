@@ -16,7 +16,7 @@ import { useDomainWorkflows } from "./useDomainWorkflows";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation } from "../shared/useOperation";
 import { Callout } from "@/components/ui/callout";
-import type { ExtensionMembers } from "@/application/domains/domainWorkflows";
+import type { ExtensionMembers } from "@/application/extensions/extensionMembers";
 import { rriTransferMembers } from "@/application/extensions/denicRri/rriDomain";
 import { RriTransferFields } from "../extensions/denicRri/RriTransferFields";
 import { RRI_TRANSFER_DEFAULTS, rriTransferInputOf, type RriTransferValues } from "../extensions/denicRri/formValues";

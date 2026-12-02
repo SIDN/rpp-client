@@ -440,8 +440,14 @@ describe("under a preset that keeps the postal info in the card only", () => {
     await openForm("Create");
     const field = panel().getByLabelText("Authorisation Information");
     expect(field).toHaveAttribute("type", "password");
+    fireEvent.click(panel().getByRole("button", { name: "Generate code" }));
+    const code = (field as HTMLInputElement).value;
+    expect(code).toHaveLength(20);
+    expect(field).toHaveAttribute("type", "password");
+    expect(document.body.textContent).not.toContain(code);
     fireEvent.click(panel().getByRole("button", { name: "Show" }));
     expect(field).toHaveAttribute("type", "text");
+    expect(field).toHaveValue(code);
     fireEvent.click(panel().getByRole("button", { name: "Hide" }));
     expect(field).toHaveAttribute("type", "password");
   });
@@ -483,6 +489,52 @@ describe("when the Preset Schema cannot be read", () => {
 });
 
 describe("change", () => {
+  it("loads the localized name and shows a populated localized address by default", async () => {
+    const contactInfo: Record<string, unknown> = structuredClone(CONTACT.contactInfo);
+    delete contactInfo.name;
+    contactInfo.localizations = {
+      und: {
+        name: { full: "Jan Jansen" },
+        addresses: {
+          addr: {
+            components: [{ kind: "name", value: "Dorpsstraat 1" }, { kind: "locality", value: "Arnhem" }],
+            countryCode: "NL",
+          },
+        },
+      },
+    };
+    const contact = { ...CONTACT, contactInfo };
+    const { calls } = renderPage(() => answer(contact));
+    openTab("Change");
+    typeId("FO-1");
+    fireEvent.click(panel().getByRole("button", { name: "Load the contact" }));
+    await waitFor(() => expect(panel().getByLabelText("Name")).toHaveValue("Jan Jansen"));
+
+    expect(panel().getByRole("combobox", { name: /Address type/ })).toHaveValue("loc");
+    expect(panel().getByLabelText("Localized city")).toHaveValue("Arnhem");
+    expect(panel().getByLabelText("Localized city")).toBeVisible();
+    expect(panel().getByLabelText("City")).not.toBeVisible();
+
+    fill("Name", "Jan de Vries");
+    fireEvent.click(panel().getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(calls.at(-1)?.method).toBe("PATCH"));
+    expect(JSON.stringify(calls.at(-1)?.body)).toContain("/contactInfo/localizations/und/name/full");
+  });
+
+  it("repopulates fields from the registry when the same contact is loaded again", async () => {
+    const { calls } = renderPage(() => answer(CONTACT));
+    openTab("Change");
+    typeId("FO-1");
+    fireEvent.click(panel().getByRole("button", { name: "Load the contact" }));
+    await waitFor(() => expect(panel().getByLabelText("Name")).toHaveValue("John Doe"));
+
+    fill("Name", "");
+    fireEvent.click(panel().getByRole("button", { name: "Load again" }));
+    await waitFor(() => expect(calls.filter(({ method }) => method === "GET")).toHaveLength(2));
+    expect(panel().getByLabelText("Name")).toHaveValue("John Doe");
+    expect(panel().getByLabelText("Email")).toHaveValue("jdoe@example.test");
+  });
+
   it("loads the contact, shows what will be sent and sends only that", async () => {
     const changed = { ...CONTACT, contactInfo: { ...CONTACT.contactInfo, emails: { email: { address: "new@example.test" } } } };
     const { calls } = renderPage((request) => (request.method === "PATCH" ? answer(changed) : answer(CONTACT)));

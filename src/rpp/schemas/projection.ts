@@ -154,3 +154,9 @@ export function definitionMembers(document: unknown, definition: string): string
   if (!hasDefinition(document, definition)) return [];
   return [...collected(document as Schema, [definitionRef(definition)]).properties.keys()];
 }
+
+/** The schemas that declare each top-level member of a definition, including its `allOf` branches. */
+export function definitionPropertySchemas(document: unknown, definition: string): ReadonlyMap<string, readonly Schema[]> {
+  if (!hasDefinition(document, definition)) return new Map();
+  return collected(document as Schema, [definitionRef(definition)]).properties;
+}

@@ -1,4 +1,5 @@
 import { type ObjectUpdate, fullUpdateOptions } from "@/application/updates/objectUpdate";
+import { withExtensionMembers, type ExtensionMembers } from "@/application/extensions/extensionMembers";
 import { t } from "@/i18n";
 import { toALabel, isAscii } from "@/rpp/core/idn";
 import type {
@@ -108,19 +109,8 @@ export interface RegisterInput {
   authInfo?: string;
   /** The labels `contacts` may have; default `CONTACT_ROLES`. An active extension can define others. */
   contactRoles?: readonly string[];
-  /** Members an active extension adds to the domain (json §7), such as the request contacts of DENIC RRI. */
+  /** Members active extensions add to the domain (json §7), such as SIDN properties or DENIC RRI request contacts. */
   extensionMembers?: ExtensionMembers;
-}
-
-/** Members an extension adds to a base object. They never replace a member of the base object. */
-export type ExtensionMembers = Readonly<Record<string, unknown>>;
-
-/** Adds the members of an extension to a body; a member the body already has is refused, not overwritten. */
-export function withExtensionMembers<T extends object>(body: T, members: ExtensionMembers | undefined): T {
-  if (!members) return body;
-  const clash = Object.keys(members).find((key) => Object.hasOwn(body, key));
-  if (clash !== undefined) throw invalidRequest(t("domains.errors.extensionMemberClash", { member: clash }));
-  return { ...body, ...members };
 }
 
 /** Which host information a domain name read returns (data objects, Domain Name Read): all, delegated, subordinate or none. */

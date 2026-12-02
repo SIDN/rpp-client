@@ -1,9 +1,9 @@
 import { FormProvider, useWatch } from "react-hook-form";
-import { useDraftForm } from "../shared/drafts";
+import { useDraftForm, useDraftState } from "../shared/drafts";
 import { ResetButton } from "../shared/DraftActions";
 import { TransferCodeInput } from "../shared/TransferCodeInput";
 import { t } from "@/i18n";
-import { buildContactPatch, CONTACT_CLIENT_STATUSES, dataOf, describeContactOperation, editOf, type ContactEdit, type PostalMode } from "@/application/contacts/contactCard";
+import { buildContactPatch, CONTACT_CLIENT_STATUSES, dataOf, describeContactOperation, editOf, hasAddress, type AddressType, type ContactData, type ContactEdit, type PostalMode } from "@/application/contacts/contactCard";
 import { Callout } from "@/components/ui/callout";
 import { Choice } from "@/components/ui/choice";
 import { Field } from "@/components/ui/field";
@@ -19,10 +19,18 @@ import { ContactDetails } from "./ContactDetails";
 import { ContactFields } from "./ContactFields";
 import { addressTypeOfErrors, toData, toValues, type ContactValues } from "./formValues";
 import { IdField, SchemaLoading, SchemaNote, type PanelProps } from "./parts";
+import {
+  buildExtensionFieldPatch,
+  extensionFormValuesOf,
+  type ExtensionFormValues,
+  type ExtensionObjectFieldGroup,
+} from "@/rpp/extensions/extensionObjectFields";
+import { ExtensionFields, ExtensionFieldsStatus } from "../shared/ExtensionFields";
+import { usePresetObjectExtensionFields } from "../shared/usePresetObjectExtensionFields";
 
 const ADDRESSES = { both: "choose", "card-only": "international", "localized-only": "localized" } as const;
 
-type ChangeValues = ContactValues & {
+type ChangeValues = ContactValues & ExtensionFormValues & {
   clientStatuses: string[];
   authAction: "keep" | "set";
   authValue: string;
@@ -33,13 +41,21 @@ interface Change {
   update: ObjectUpdate;
 }
 
-const toChangeValues = (contact: Contact, mode: PostalMode): ChangeValues => ({
-  ...toValues(dataOf(contact, mode)),
-  clientStatuses: editOf(contact, mode).clientStatuses,
-  authAction: "keep",
-  authValue: "",
-});
+function defaultAddressType(data: ContactData, mode: PostalMode): AddressType {
+  if (mode === "localized-only" || (mode === "both" && hasAddress(data.localAddress))) return "loc";
+  return "int";
+}
 
+const toChangeValues = (contact: Contact, mode: PostalMode, extensionGroups: readonly ExtensionObjectFieldGroup[]): ChangeValues => {
+  const data = dataOf(contact, mode);
+  return {
+    ...toValues(data, defaultAddressType(data, mode)),
+    clientStatuses: editOf(contact, mode).clientStatuses,
+    authAction: "keep",
+    authValue: "",
+    ...extensionFormValuesOf(contact, extensionGroups),
+  };
+};
 function editOfValues(values: Partial<ChangeValues>): ContactEdit {
   return {
     ...toData(values),
@@ -49,12 +65,35 @@ function editOfValues(values: Partial<ChangeValues>): ContactEdit {
 }
 
 /** `version` names the contact as loaded and the form's shape: what was typed for anything else is not given back. */
-function ChangeForm({ contact, version, change, mode, authInfo, note }: { contact: Contact; version: string; change: Operation<Change, Contact>; mode: PostalMode; authInfo: boolean; note: string | undefined }) {
-  const loaded = toChangeValues(contact, mode);
+function ChangeForm({
+  contact,
+  version,
+  change,
+  mode,
+  authInfo,
+  note,
+  extensionGroups,
+  extensionStatus,
+  extensionNote,
+}: {
+  contact: Contact;
+  version: string;
+  change: Operation<Change, Contact>;
+  mode: PostalMode;
+  authInfo: boolean;
+  note: string | undefined;
+  extensionGroups: readonly ExtensionObjectFieldGroup[];
+  extensionStatus: "ready" | "failed";
+  extensionNote: string | undefined;
+}) {
+  const loaded = toChangeValues(contact, mode, extensionGroups);
   const draft = useDraftForm<ChangeValues>("contacts/change", loaded, version);
   const { form } = draft;
   const values = useWatch({ control: form.control });
-  const operations = buildContactPatch(contact, editOfValues(values as Partial<ChangeValues>), mode);
+  const operations = [
+    ...buildContactPatch(contact, editOfValues(values as Partial<ChangeValues>), mode),
+    ...buildExtensionFieldPatch(contact, extensionGroups, values),
+  ];
   const plan = useObjectUpdate("contact.update", contact, operations);
 
   return (
@@ -97,6 +136,9 @@ function ChangeForm({ contact, version, change, mode, authInfo, note }: { contac
           </fieldset>
         )}
 
+        <ExtensionFieldsStatus status={extensionStatus} note={extensionNote} />
+        <ExtensionFields groups={extensionGroups} disabled={values.extensionDisabled ?? []} current={contact} />
+
         <section aria-label={t("contacts.change.changesLabel")} className="flex flex-col gap-2 rounded-md border border-border p-4">
           <h4 className="font-semibold">{t("contacts.change.changesTitle")}</h4>
           {operations.length === 0 ? (
@@ -131,9 +173,11 @@ export function ChangePanel({ id, onIdChange }: PanelProps) {
   const workflows = useContactWorkflows();
   const store = useContactStore();
   const contact = useCachedContact(id);
+  const extensionFields = usePresetObjectExtensionFields("contact", "update");
   const shape = useContactForm();
   const mode = shape.status === "ready" ? shape.mode : "both";
   const { setLoaded } = useLoadedContact();
+  const [loadGeneration, setLoadGeneration] = useDraftState("contacts/change.loadGeneration", 0);
 
   const load = useOperation(
     (variables: string, signal) => workflows.info(variables, { signal }),
@@ -141,6 +185,7 @@ export function ChangePanel({ id, onIdChange }: PanelProps) {
       if (!result.data) return;
       store.remember(variables, result.data);
       setLoaded(variables);
+      setLoadGeneration(loadGeneration + 1);
     },
     { keep: "contacts/change.load" },
   );
@@ -153,6 +198,8 @@ export function ChangePanel({ id, onIdChange }: PanelProps) {
     },
     { keep: "contacts/change.change" },
   );
+  const defaultAddress = contact ? defaultAddressType(dataOf(contact, mode), mode) : undefined;
+  const formVersion = JSON.stringify([contact?.id, mode, shape.status === "ready" ? shape.authInfo : false, contact && editOf(contact, mode), extensionFields.signature, loadGeneration, defaultAddress]);
 
   return (
     <div className="flex flex-col gap-8">
@@ -177,15 +224,19 @@ export function ChangePanel({ id, onIdChange }: PanelProps) {
         </Callout>
       )}
       {contact && shape.status === "loading" && <SchemaLoading />}
-      {contact && shape.status === "ready" && (
+      {contact && extensionFields.status === "loading" && <ExtensionFieldsStatus status="loading" note={undefined} />}
+      {contact && shape.status === "ready" && extensionFields.status !== "loading" && (
         <ChangeForm
-          key={JSON.stringify([contact.id, mode, shape.authInfo, editOf(contact, mode)])}
-          version={JSON.stringify([contact.id, mode, shape.authInfo, editOf(contact, mode)])}
+          key={formVersion}
+          version={formVersion}
           contact={contact}
           change={change}
           mode={mode}
           authInfo={shape.authInfo}
           note={shape.note}
+          extensionGroups={extensionFields.groups}
+          extensionStatus={extensionFields.status}
+          extensionNote={extensionFields.note}
         />
       )}
       <OperationOutcome operation={change} success={t("contacts.change.success", { contact: change.variables?.id ?? "the contact" })}>

@@ -135,9 +135,10 @@ export function dataOf(contact: Contact, mode: PostalMode = "both"): ContactData
   const localization = record(localizations[localizationKeyOf(contact)]);
   const phones = record(card.phones);
   const source = mode === "localized-only" ? localization : card;
+  const name = mode === "both" && card.name === undefined ? localization.name : source.name;
   return {
     kind: card.kind === "individual" || card.kind === "org" ? card.kind : "",
-    name: text(record(source.name).full),
+    name: text(record(name).full),
     organisation: text(record(record(source.organizations).org).name),
     address: mode === "localized-only" ? EMPTY_ADDRESS : addressOf(card.addresses),
     localAddress: mode === "card-only" ? EMPTY_ADDRESS : addressOf(localization.addresses),
@@ -275,14 +276,17 @@ export function buildContactPatch(current: Contact, edit: ContactEdit, mode: Pos
   const operations: PatchOperation[] = [];
   const key = localizationKeyOf(current);
   const localization = `${CARD}/localizations/${key}`;
-  const hasLocalization = key in record(record(current.contactInfo).localizations);
-  // Where the name and the organisation are: in the Card, or in its localization when that alone holds them.
+  const currentCard = record(current.contactInfo);
+  const currentLocalization = record(record(currentCard.localizations)[key]);
+  const hasLocalization = key in record(currentCard.localizations);
+  // Where the name is: in the Card, or in its localization when the Card has no name.
+  const namePostal = mode === "localized-only" || (mode === "both" && currentCard.name === undefined && currentLocalization.name !== undefined) ? localization : CARD;
   const postal = mode === "localized-only" ? localization : CARD;
 
   if (wanted.name !== before.name) {
-    if (wanted.name === "") operations.push({ op: "remove", path: `${postal}/name` });
-    else if (before.name === "") operations.push({ op: "add", path: `${postal}/name`, value: { full: wanted.name } });
-    else operations.push({ op: "replace", path: `${postal}/name/full`, value: wanted.name });
+    if (wanted.name === "") operations.push({ op: "remove", path: `${namePostal}/name` });
+    else if (before.name === "") operations.push({ op: "add", path: `${namePostal}/name`, value: { full: wanted.name } });
+    else operations.push({ op: "replace", path: `${namePostal}/name/full`, value: wanted.name });
   }
 
   if (wanted.organisation !== before.organisation) {
@@ -410,6 +414,7 @@ export function describeContactOperation(operation: PatchOperation): string {
     const label = operation.op === "remove" ? valueOf(operation.match) : valueOf(operation.value);
     return operation.op === "remove" ? t("contacts.change.removeStatus", { label }) : t("contacts.change.addStatus", { label });
   }
+  if (!operation.path.startsWith(`${CARD}/`)) return `${operation.op} ${operation.path}`;
   let member = operation.path.slice(CARD.length + 1);
   const localized = /^localizations(?:\/[^/]+)?(?:\/(.*))?$/.exec(member);
   if (localized) member = localized[1] ?? "addresses";

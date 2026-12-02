@@ -56,13 +56,18 @@ describe("check, lookup and create", () => {
 
   it("creates with POST: the ns record of the host, and a record for each address", async () => {
     const { workflows, last } = setup(HOST, 201);
-    await workflows.create({ name: "ns1.example.test", addresses: ["192.0.2.1", " 2001:db8::1 ", "192.0.2.1", ""] });
+    await workflows.create({
+      name: "ns1.example.test",
+      addresses: ["192.0.2.1", " 2001:db8::1 ", "192.0.2.1", ""],
+      extensionMembers: { properties: { category: "premium" } },
+    });
     expect(last()).toMatchObject({
       method: "POST",
       path: "/rpp/hosts",
       body: {
         "@type": "host",
         hostName: "ns1.example.test",
+        properties: { category: "premium" },
         dns: {
           "@type": "dnsData",
           records: [

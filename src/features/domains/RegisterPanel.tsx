@@ -22,12 +22,21 @@ import { useDomainWorkflows } from "./useDomainWorkflows";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation } from "../shared/useOperation";
 import type { RegisterInput } from "@/application/domains/domainWorkflows";
+import { withExtensionMembers } from "@/application/extensions/extensionMembers";
+import {
+  extensionCreateMembers,
+  extensionFormValuesOf,
+  type ExtensionFormValues,
+  type ExtensionObjectFieldGroup,
+} from "@/rpp/extensions/extensionObjectFields";
+import { ExtensionFields, ExtensionFieldsStatus } from "../shared/ExtensionFields";
+import { usePresetObjectExtensionFields } from "../shared/usePresetObjectExtensionFields";
 import { rriDomainMembers } from "@/application/extensions/denicRri/rriDomain";
 import { RequestContactFields } from "../extensions/denicRri/RequestContactFields";
 import { REQUEST_CONTACT_DEFAULTS, type RequestContactValues } from "../extensions/denicRri/formValues";
 import { useDomainExtensions } from "./useDomainExtensions";
 
-interface RegisterValues extends PeriodValues, DomainDataValues, DnssecValues, DnsRecordValues, RequestContactValues {
+interface RegisterValues extends PeriodValues, DomainDataValues, DnssecValues, DnsRecordValues, RequestContactValues, ExtensionFormValues {
   authInfo: string;
   uName: string;
   lgr: string;
@@ -35,9 +44,52 @@ interface RegisterValues extends PeriodValues, DomainDataValues, DnssecValues, D
 
 export type RegisterClone = CloneSource<Partial<RegisterValues>>;
 
-const DEFAULTS: RegisterValues = { periodValue: "", periodUnit: "y", registrant: "", contacts: [], nameservers: [], authInfo: "", uName: "", lgr: "", ...DNSSEC_DEFAULTS, ...DNS_RECORD_DEFAULTS, ...REQUEST_CONTACT_DEFAULTS };
+const DEFAULTS: RegisterValues = {
+  periodValue: "",
+  periodUnit: "y",
+  registrant: "",
+  contacts: [],
+  nameservers: [],
+  authInfo: "",
+  uName: "",
+  lgr: "",
+  ...DNSSEC_DEFAULTS,
+  ...DNS_RECORD_DEFAULTS,
+  ...REQUEST_CONTACT_DEFAULTS,
+  ...extensionFormValuesOf({}, []),
+};
 
-export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clone?: RegisterClone }) {
+export function RegisterPanel(props: PanelProps & { clone?: RegisterClone }) {
+  const extensionFields = usePresetObjectExtensionFields("domainName", "create");
+  if (extensionFields.status === "loading") {
+    return <ExtensionFieldsStatus status="loading" note={undefined} />;
+  }
+  return (
+    <RegisterForm
+      {...props}
+      extensionGroups={extensionFields.groups}
+      extensionStatus={extensionFields.status}
+      extensionNote={extensionFields.note}
+      extensionSignature={extensionFields.signature}
+    />
+  );
+}
+
+function RegisterForm({
+  name,
+  onNameChange,
+  clone,
+  extensionGroups,
+  extensionStatus,
+  extensionNote,
+  extensionSignature,
+}: PanelProps & {
+  clone?: RegisterClone;
+  extensionGroups: readonly ExtensionObjectFieldGroup[];
+  extensionStatus: "ready" | "failed";
+  extensionNote: string | undefined;
+  extensionSignature: string;
+}) {
   const workflows = useDomainWorkflows();
   const store = useDomainStore();
   const discovery = useDiscoveryState();
@@ -46,13 +98,20 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
   const forTld = idnLgrsFor(discovery, tryParseDomainName(name)?.name ?? name);
   const lgrs = forTld.length > 0 ? forTld : idnLgrsFor(discovery);
   const defaultLgr = lgrs.find((lgr) => lgr.isDefault)?.name ?? (lgrs.length === 1 ? lgrs[0]?.name : undefined);
-  const empty: RegisterValues = { ...DEFAULTS, lgr: defaultLgr ?? "" };
-  const draft = useDraftForm<RegisterValues>("domains/register", empty);
+  const empty: RegisterValues = {
+    ...DEFAULTS,
+    lgr: defaultLgr ?? "",
+    ...extensionFormValuesOf({}, extensionGroups),
+  };
+  const draft = useDraftForm<RegisterValues>("domains/register", empty, extensionSignature);
   const { form } = draft;
 
   // A domain loaded in Info or Change fills the form in, contacts, name servers and DNSSEC data; never its password.
   const loaded = useLoadedDomain().domain;
-  const source = loaded && { id: loaded.name, values: { ...empty, ...cloneValuesOf(loaded) } };
+  const source = loaded && {
+    id: loaded.name,
+    values: { ...empty, ...cloneValuesOf(loaded), ...extensionFormValuesOf(loaded, extensionGroups) },
+  };
   usePrefill(draft, source);
 
   useEffect(() => {
@@ -66,7 +125,7 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
   useEffect(() => {
     if (!clone || clone.serial === applied) return;
     setApplied(clone.serial);
-    resetTo({ ...DEFAULTS, lgr: form.getValues("lgr"), ...clone.values });
+    resetTo({ ...empty, lgr: form.getValues("lgr"), ...clone.values });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serial]);
 
@@ -79,6 +138,10 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
   );
 
   const submit = form.handleSubmit((values) => {
+    const extensionMembers = withExtensionMembers(
+      extensions.rri ? rriDomainMembers(values) : {},
+      extensionCreateMembers(extensionGroups, values),
+    );
     register.start({
       name,
       uName: values.uName.trim() || undefined,
@@ -89,7 +152,7 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
       records: recordInputsOf(values.dnsRecords),
       ...domainDataOf(values),
       contactRoles: extensions.contactRoles,
-      ...(extensions.rri && { extensionMembers: rriDomainMembers(values) }),
+      ...(Object.keys(extensionMembers).length > 0 && { extensionMembers }),
     });
   });
 
@@ -135,6 +198,8 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
           <Field label={t("domains.register.transferPassword")} hint={t("domains.register.transferPasswordHint")}>
             {(control) => <TransferCodeInput name="authInfo" control={control} />}
           </Field>
+          <ExtensionFieldsStatus status={extensionStatus} note={extensionNote} />
+          <ExtensionFields groups={extensionGroups} disabled={form.getValues("extensionDisabled")} current={{}} />
           <div className="flex flex-wrap gap-2">
             <SubmitButton pending={register.pending}>{t("domains.register.submit")}</SubmitButton>
             <ResetButton draft={draft} to={empty}>

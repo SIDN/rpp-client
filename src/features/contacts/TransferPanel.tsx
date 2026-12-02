@@ -1,5 +1,6 @@
 import { FormProvider, useWatch } from "react-hook-form";
 import { useDraftForm } from "../shared/drafts";
+import { ResetButton } from "../shared/DraftActions";
 import { t } from "@/i18n";
 import { Choice } from "@/components/ui/choice";
 import { Field, Input } from "@/components/ui/field";
@@ -36,10 +37,13 @@ function transferSuccess(action: TransferAction): string {
   }
 }
 
+const TRANSFER_DEFAULTS: TransferValues = { action: "request", authInfo: "", gainingClientId: "" };
+
 export function TransferPanel({ id, onIdChange }: PanelProps) {
   const workflows = useContactWorkflows();
   const store = useContactStore();
-  const { form } = useDraftForm<TransferValues>("contacts/transfer", { action: "request", authInfo: "", gainingClientId: "" });
+  const draft = useDraftForm<TransferValues>("contacts/transfer", TRANSFER_DEFAULTS);
+  const { form } = draft;
   const action = useWatch({ control: form.control, name: "action" });
   const gainingClientId = useWatch({ control: form.control, name: "gainingClientId" }).trim();
   const target = id.trim();
@@ -106,11 +110,14 @@ export function TransferPanel({ id, onIdChange }: PanelProps) {
             </div>
           )}
 
-          {(action === "request" || action === "status") && (
-            <div>
+          <div className="flex flex-wrap gap-2">
+            {(action === "request" || action === "status") && (
               <SubmitButton pending={transfer.pending}>{action === "request" ? t("contacts.transfer.requestSubmit") : t("contacts.transfer.statusSubmit")}</SubmitButton>
-            </div>
-          )}
+            )}
+            <ResetButton draft={draft} to={TRANSFER_DEFAULTS} dirty={id !== ""} onReset={() => { onIdChange(""); transfer.reset(); }}>
+              {t("shared.form.clear")}
+            </ResetButton>
+          </div>
         </form>
       </FormProvider>
 

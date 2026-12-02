@@ -49,8 +49,6 @@ interface FormDraft<T> {
   validFor: string | undefined;
   /** The object the form was filled in from, if it was. */
   source: string | undefined;
-  /** The last object offered to fill the form in from, so that coming back does not offer it again. */
-  offered: string | undefined;
 }
 
 export interface DraftForm<T extends FieldValues> {
@@ -61,8 +59,6 @@ export interface DraftForm<T extends FieldValues> {
   isEdited(): boolean;
   /** Replaces every value, and remembers where they came from. */
   resetTo(values: T, source?: string): void;
-  /** Records that the form was offered this filling in; false when it was offered before. */
-  offer(offer: string): boolean;
 }
 
 /**
@@ -74,7 +70,7 @@ export function useDraftForm<T extends FieldValues>(key: string, defaults: T, va
   const full = useKey(key);
   const [initial] = useState<FormDraft<T>>(() => {
     const kept = store.get(full) as FormDraft<T> | undefined;
-    return kept && kept.validFor === validFor ? kept : { base: defaults, values: defaults, validFor, source: undefined, offered: undefined };
+    return kept && kept.validFor === validFor ? kept : { base: defaults, values: defaults, validFor, source: undefined };
   });
   const form = useForm<T>({ defaultValues: initial.values as DefaultValues<T> });
   const draft = useRef(initial);
@@ -104,35 +100,6 @@ export function useDraftForm<T extends FieldValues>(key: string, defaults: T, va
     [form, save],
   );
 
-  const offer = useCallback((next: string) => {
-    if (draft.current.offered === next) return false;
-    draft.current = { ...draft.current, offered: next };
-    return true;
-  }, []);
 
-  return { form, source, isEdited, resetTo, offer };
-}
-
-/** A filled-in form for an object loaded elsewhere: its identifier, and the values it comes to. */
-export interface PrefillSource<T> {
-  id: string;
-  values: T;
-}
-
-/**
- * Fills the form in from the object last loaded, when one is loaded that was not offered before, unless something has
- * been typed into the form since it was last reset.
- */
-export function usePrefill<T extends FieldValues>(draftForm: DraftForm<T>, source: PrefillSource<T> | undefined): void {
-  const fingerprint = source && JSON.stringify([source.id, source.values]);
-  const latest = useRef(source);
-  useEffect(() => {
-    latest.current = source;
-  });
-  const { isEdited, resetTo, offer } = draftForm;
-  useEffect(() => {
-    const current = latest.current;
-    if (!current || fingerprint === undefined || !offer(fingerprint) || isEdited()) return;
-    resetTo(current.values, current.id);
-  }, [fingerprint, offer, isEdited, resetTo]);
+  return { form, source, isEdited, resetTo };
 }

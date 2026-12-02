@@ -6,6 +6,7 @@ import { isAbort, toFailure, type RppFailure } from "@/rpp/errors/RppError";
 import type { OperationSuccess } from "@/rpp/operations/types";
 
 const NONE: readonly RequestActivity[] = [];
+const NO_IDS: readonly string[] = [];
 const noSubscription = () => () => {};
 
 export interface Operation<Variables, Data> {
@@ -23,6 +24,8 @@ export interface Operation<Variables, Data> {
   cancelled: boolean;
   /** The latest request this operation has made since it was started, from its first stage to the answer; earlier ones are not kept. */
   activity: RequestActivity | undefined;
+  /** The exchanges recorded for the requests of the last run, in order, once it has settled (also on failure or cancel). */
+  exchangeIds: readonly string[];
 }
 
 /** One start of an operation, from the request to its outcome. */
@@ -31,7 +34,11 @@ type Run<Variables, Data> = {
   mark: number;
   variables: Variables;
   controller: AbortController;
-} & ({ status: "pending" } | { status: "success"; result: OperationSuccess<Data> } | { status: "error"; error: unknown });
+} & (
+  | { status: "pending" }
+  | { status: "success"; result: OperationSuccess<Data>; exchangeIds: readonly string[] }
+  | { status: "error"; error: unknown; exchangeIds: readonly string[] }
+);
 
 export interface OperationOptions {
   /**
@@ -82,6 +89,11 @@ export function useOperation<Variables, Data>(
       const settle = (outcome: Run<Variables, Data>) => {
         if (store.get(key) === started) store.set(key, outcome);
       };
+      // The requests started between the start and the end of this run; every one ends in an exchange record.
+      const exchangeIds = () => {
+        const end = log.sequence();
+        return log.entries().filter((entry) => entry.seq > started.mark && entry.seq <= end).map((entry) => entry.id);
+      };
       Promise.resolve()
         .then(() => latest.current.action(variables, started.controller.signal))
         .then((result) => {
@@ -89,8 +101,8 @@ export function useOperation<Variables, Data>(
           return result;
         })
         .then(
-          (result) => settle({ ...started, status: "success", result }),
-          (error: unknown) => settle({ ...started, status: "error", error }),
+          (result) => settle({ ...started, status: "success", result, exchangeIds: exchangeIds() }),
+          (error: unknown) => settle({ ...started, status: "error", error, exchangeIds: exchangeIds() }),
         );
     },
     cancel: () => run?.controller.abort(),
@@ -103,5 +115,6 @@ export function useOperation<Variables, Data>(
     failure: cancelled ? undefined : failure,
     cancelled,
     activity: run === undefined ? undefined : entries.findLast((entry) => entry.seq > run.mark),
+    exchangeIds: run === undefined || run.status === "pending" ? NO_IDS : run.exchangeIds,
   };
 }

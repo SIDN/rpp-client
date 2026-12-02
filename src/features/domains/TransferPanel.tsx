@@ -151,7 +151,7 @@ export function TransferPanel({ name, onNameChange }: PanelProps) {
             {(action === "request" || action === "status") && (
               <SubmitButton pending={transfer.pending}>{action === "request" ? t("domains.transfer.submitRequest") : t("domains.transfer.submitStatus")}</SubmitButton>
             )}
-            <ResetButton draft={draft} to={TRANSFER_DEFAULTS}>
+            <ResetButton draft={draft} to={TRANSFER_DEFAULTS} dirty={name !== ""} onReset={() => { onNameChange(""); transfer.reset(); }}>
               {t("shared.form.clear")}
             </ResetButton>
           </div>

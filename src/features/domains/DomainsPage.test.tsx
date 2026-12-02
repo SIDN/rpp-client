@@ -259,7 +259,7 @@ describe("domain names screen", () => {
 });
 
 describe("check and register", () => {
-  it("checks availability and moves on to registering", async () => {
+  it("checks availability and moves on to a prefilled Register form", async () => {
     const { calls } = renderPage(() => answer({ "@type": "domainNameAvailability", available: true }));
     openTab("Check");
     typeName("new.test");
@@ -630,47 +630,19 @@ describe("work in progress", () => {
     await waitFor(() => expect(clear).toBeDisabled());
   });
 
-  it("fills a new registration in from the domain looked up in Info, but not its password", async () => {
-    const { calls, leaveAndComeBack } = renderPage(() => answer(DOMAIN));
+  it("leaves a new registration empty after a domain was looked up in Info, and keeps what is typed", async () => {
+    const { leaveAndComeBack } = renderPage(() => answer(DOMAIN));
     typeName("example.test");
     fireEvent.click(panel().getByRole("button", { name: "Get info" }));
     await waitFor(() => expect(panel().getByText("Found example.test")).toBeInTheDocument());
 
     openTab("Register");
-    expect(panel().getByText("Filled in from example.test")).toBeInTheDocument();
-    expect(panel().getByLabelText("Registrant")).toHaveValue("C-1");
-    expect(panel().getByLabelText("Identifier of contact 1")).toHaveValue("C-2");
-    expect(panel().getByLabelText("Name server 1")).toHaveValue("ns1.example.test");
-    expect(panel().getByLabelText("Transfer password")).toHaveValue("");
+    expect(panel().getByLabelText("Registrant")).toHaveValue("");
+    expect(panel().queryByText(/Filled in from|was loaded in Info/)).toBeNull();
 
-    // What is filled in is kept, and is not filled in again over the person's own changes.
     fireEvent.change(panel().getByLabelText("Registrant"), { target: { value: "C-8" } });
     leaveAndComeBack();
     expect(panel().getByLabelText("Registrant")).toHaveValue("C-8");
-
-    // Cleared, it offers the domain again instead of filling it in by itself.
-    fireEvent.click(panel().getByRole("button", { name: "Clear form" }));
-    expect(panel().getByLabelText("Registrant")).toHaveValue("");
-    expect(panel().getByText("example.test was loaded in Info or Change")).toBeInTheDocument();
-    leaveAndComeBack();
-    expect(panel().getByLabelText("Registrant")).toHaveValue("");
-    fireEvent.click(panel().getByRole("button", { name: "Fill in from example.test" }));
-    expect(panel().getByLabelText("Registrant")).toHaveValue("C-1");
-    expect(calls).toHaveLength(1);
-  });
-
-  it("does not fill in over what was typed into the registration form", async () => {
-    renderPage(() => answer(DOMAIN));
-    openTab("Register");
-    fireEvent.change(panel().getByLabelText("Registrant"), { target: { value: "C-5" } });
-    openTab("Info");
-    typeName("example.test");
-    fireEvent.click(panel().getByRole("button", { name: "Get info" }));
-    await waitFor(() => expect(panel().getByText("Found example.test")).toBeInTheDocument());
-
-    openTab("Register");
-    expect(panel().getByLabelText("Registrant")).toHaveValue("C-5");
-    expect(panel().getByRole("button", { name: "Fill in from example.test" })).toBeInTheDocument();
   });
 
   it("keeps the changes being made to a loaded domain, and discards them on request", async () => {
@@ -749,7 +721,7 @@ describe("work in progress", () => {
 
     await waitFor(() => expect(panel().getByText("Found example.test")).toBeInTheDocument());
     openTab("Register");
-    expect(panel().getByText("Filled in from example.test")).toBeInTheDocument();
+    expect(panel().getByLabelText("Registrant")).toHaveValue("");
   });
 
   it("lets a link name the tab and the domain over what was kept", () => {

@@ -40,7 +40,7 @@ let sequence = 0;
 export function createSession(
   profile: ConnectionProfile,
   credentials: Credentials | undefined,
-  options: { fetch?: typeof fetch; /** Milliseconds to wait for any request; asked for each one. */ timeoutMs?: () => number } = {},
+  options: { fetch?: typeof fetch; /** Milliseconds to wait for any request; asked for each one. */ timeoutMs?: () => number; /** Called after every request, to know the connection is in use. */ onUsed?: () => void } = {},
 ): Session {
   let authentication: AuthenticationProvider;
   if (profile.auth.type === "basic") {
@@ -63,6 +63,7 @@ export function createSession(
       exchanges.record(record);
       errors.record(record);
       queue.record(record);
+      options.onUsed?.();
     },
     onProgress: activity.record,
     preset: () => preset,

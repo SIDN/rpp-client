@@ -66,7 +66,7 @@ export function RenewPanel({ name, onNameChange }: PanelProps) {
           )}
           <div className="flex flex-wrap gap-2">
             <SubmitButton pending={renew.pending}>{t("domains.renew.submit")}</SubmitButton>
-            <ResetButton draft={draft} to={RENEW_DEFAULTS}>
+            <ResetButton draft={draft} to={RENEW_DEFAULTS} dirty={name !== ""} onReset={() => { onNameChange(""); renew.reset(); }}>
               {t("shared.form.clear")}
             </ResetButton>
           </div>

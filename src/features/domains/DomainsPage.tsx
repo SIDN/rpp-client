@@ -32,6 +32,8 @@ export function DomainsPage() {
   // Kept for the connection, so that the screen is as it was left; a link that names a tab or a name wins.
   const [workflow, setWorkflow] = useDraftState<WorkflowId>("domains/workflow", "info", WORKFLOWS.find((id) => id === params.get("tab")));
   const [name, setName] = useDraftState("domains/name", "", params.get("name") ?? undefined);
+  // The name to register is its own: it is never taken from what the other screens work on.
+  const [registerName, setRegisterName] = useDraftState("domains/register.name", "");
   const [clone, setClone] = useDraftState<RegisterClone | undefined>("domains/clone", undefined);
   const [lookUpAtOnce] = useState(() => params.get("run") === "1");
 
@@ -82,13 +84,16 @@ export function DomainsPage() {
         startNow={lookUpAtOnce}
         onClone={(domain) => {
           setClone({ serial: (clone?.serial ?? 0) + 1, from: domain.name, values: cloneValuesOf(domain) });
-          setName("");
+          setRegisterName("");
           setWorkflow("register");
         }}
       />
     ),
-    check: <CheckPanel {...panelProps} onRegister={() => setWorkflow("register")} />,
-    register: <RegisterPanel {...panelProps} clone={clone} />,
+    check: <CheckPanel {...panelProps} onRegister={() => {
+      setRegisterName(name);
+      setWorkflow("register");
+    }} />,
+    register: <RegisterPanel name={registerName} onNameChange={setRegisterName} clone={clone} onClearClone={() => setClone(undefined)} />,
     change: <ChangePanel {...panelProps} />,
     renew: <RenewPanel {...panelProps} />,
     restore: <RestorePanel {...panelProps} />,

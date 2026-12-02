@@ -2,10 +2,9 @@ import { useEffect } from "react";
 import { TransferCodeInput } from "../shared/TransferCodeInput";
 import { t } from "@/i18n";
 import { FormProvider } from "react-hook-form";
-import { dataOf } from "@/application/contacts/contactCard";
-import { useDraftForm, useDraftState, usePrefill } from "../shared/drafts";
-import { PrefillNote, ResetButton } from "../shared/DraftActions";
-import { toData, toValues, EMPTY_VALUES, type ContactValues } from "./formValues";
+import { useDraftForm, useDraftState } from "../shared/drafts";
+import { AnotherButton, ResetButton } from "../shared/DraftActions";
+import { toData, EMPTY_VALUES, type ContactValues } from "./formValues";
 import type { CloneSource } from "../domains/formValues";
 import { Callout } from "@/components/ui/callout";
 import { Field } from "@/components/ui/field";
@@ -13,7 +12,7 @@ import { OperationOutcome } from "../shared/OperationOutcome";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation } from "../shared/useOperation";
 import type { CreateContactInput } from "@/application/contacts/contactWorkflows";
-import { useContactForm, useContactStore, useContactWorkflows, useLoadedContact, type ContactForm } from "./contactHooks";
+import { useContactForm, useContactStore, useContactWorkflows, type ContactForm } from "./contactHooks";
 import { ContactDetails } from "./ContactDetails";
 import { ContactFields } from "./ContactFields";
 import { IdField, SchemaLoading, SchemaNote, type PanelProps } from "./parts";
@@ -36,7 +35,7 @@ const ADDRESSES = { both: "both", "card-only": "international", "localized-only"
 
 type ReadyContactForm = Extract<ContactForm, { status: "ready" }>;
 
-export function CreatePanel(props: PanelProps & { clone?: CreateClone }) {
+export function CreatePanel(props: PanelProps & { onClearClone?: () => void; clone?: CreateClone }) {
   const shape = useContactForm();
   const extensionFields = usePresetObjectExtensionFields("contact", "create");
   if (shape.status === "loading") return <SchemaLoading />;
@@ -56,6 +55,7 @@ export function CreatePanel(props: PanelProps & { clone?: CreateClone }) {
 function CreateForm({
   id,
   onIdChange,
+  onClearClone,
   clone,
   shape,
   extensionGroups,
@@ -63,6 +63,7 @@ function CreateForm({
   extensionNote,
   extensionSignature,
 }: PanelProps & {
+  onClearClone?: () => void;
   clone?: CreateClone;
   shape: ReadyContactForm;
   extensionGroups: readonly ExtensionObjectFieldGroup[];
@@ -75,18 +76,6 @@ function CreateForm({
   const empty: CreateValues = { ...EMPTY, ...extensionFormValuesOf({}, extensionGroups) };
   const draft = useDraftForm<CreateValues>("contacts/create", empty, extensionSignature);
   const { form } = draft;
-
-  // A contact loaded in Info or Change fills the form in, as far as the schema shapes it; never its password.
-  const loaded = useLoadedContact().contact;
-  const source = loaded && {
-    id: loaded.id,
-    values: {
-      ...toValues(dataOf(loaded, shape.mode)),
-      authInfo: "",
-      ...extensionFormValuesOf(loaded, extensionGroups),
-    },
-  };
-  usePrefill(draft, source);
 
   // A clone is taken in once; coming back to the screen must not undo what was typed since.
   const [applied, setApplied] = useDraftState("contacts/clone.applied", 0);
@@ -107,6 +96,14 @@ function CreateForm({
     { keep: "contacts/create.create" },
   );
 
+  // Once the object exists the form is shown as it was sent, until the person starts another.
+  const done = create.result !== undefined;
+  const startOver = () => {
+    create.reset();
+    onIdChange("");
+    onClearClone?.();
+  };
+
   const submit = form.handleSubmit((values) => {
     const extensionMembers = extensionCreateMembers(extensionGroups, values);
     create.start({
@@ -122,33 +119,37 @@ function CreateForm({
     <div className="flex flex-col gap-6">
       <FormProvider {...form}>
         <form onSubmit={submit} noValidate className="flex max-w-xl flex-col gap-8">
-          {clone && (
-            <Callout tone="info" title={t("contacts.create.cloned", { id: clone.from })}>
-              {t("contacts.create.clonedDetail")}
-            </Callout>
-          )}
-          <IdField id={id} onIdChange={onIdChange} />
-          <SchemaNote note={shape.note} />
-          <PrefillNote draft={draft} source={source} />
-          <ContactFields withKind addresses={ADDRESSES[shape.mode]} />
-          {shape.authInfo && (
-            <Field label={t("contacts.create.authInfo")} hint={t("contacts.create.authInfoHint")}>
-              {(control) => <TransferCodeInput name="authInfo" control={control} />}
-            </Field>
-          )}
-          <ExtensionFieldsStatus status={extensionStatus} note={extensionNote} />
-          <ExtensionFields groups={extensionGroups} disabled={form.getValues("extensionDisabled")} current={{}} />
-          <div className="flex flex-wrap gap-2">
-            <SubmitButton pending={create.pending}>{t("contacts.create.submit")}</SubmitButton>
-            <ResetButton draft={draft} to={empty}>
-              {t("shared.form.clear")}
-            </ResetButton>
-          </div>
+          <fieldset disabled={done} className="m-0 flex min-w-0 flex-col gap-8 border-0 p-0">
+            {clone && (
+              <Callout tone="info" title={t("contacts.create.cloned", { id: clone.from })}>
+                {t("contacts.create.clonedDetail")}
+              </Callout>
+            )}
+            <IdField id={id} onIdChange={onIdChange} />
+            <SchemaNote note={shape.note} />
+            <ContactFields withKind addresses={ADDRESSES[shape.mode]} />
+            {shape.authInfo && (
+              <Field label={t("contacts.create.authInfo")} hint={t("contacts.create.authInfoHint")}>
+                {(control) => <TransferCodeInput name="authInfo" control={control} />}
+              </Field>
+            )}
+            <ExtensionFieldsStatus status={extensionStatus} note={extensionNote} />
+            <ExtensionFields groups={extensionGroups} disabled={form.getValues("extensionDisabled")} current={{}} />
+            {!done && (
+            <div className="flex flex-wrap gap-2">
+              <SubmitButton pending={create.pending}>{t("contacts.create.submit")}</SubmitButton>
+              <ResetButton draft={draft} to={empty} dirty={id !== ""} onReset={startOver}>
+                {t("shared.form.clear")}
+              </ResetButton>
+            </div>
+            )}
+          </fieldset>
         </form>
       </FormProvider>
       <OperationOutcome operation={create} success={t("contacts.create.success", { contact: create.variables?.id.trim() || "the contact" })}>
         {(contact) => <ContactDetails contact={contact} />}
       </OperationOutcome>
+      {done && <AnotherButton onClick={() => { draft.resetTo(empty); startOver(); }}>{t("contacts.create.another")}</AnotherButton>}
     </div>
   );
 }

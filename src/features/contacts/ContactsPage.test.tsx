@@ -148,7 +148,7 @@ describe("contacts screen", () => {
   });
 
   it("looks a contact up and shows all of it", async () => {
-    const { calls } = renderPage(() => answer(CONTACT));
+    const { calls, session } = renderPage(() => answer(CONTACT));
     typeId(" FO-1 ");
     fireEvent.click(panel().getByRole("button", { name: "Get info" }));
     await waitFor(() => expect(panel().getByText("Found FO-1")).toBeInTheDocument());
@@ -163,6 +163,11 @@ describe("contacts screen", () => {
     expect(view.getByText("jdoe@example.test")).toBeInTheDocument();
     expect(view.getByText("REG-1")).toBeInTheDocument();
     expect(view.getByText("weird")).toBeInTheDocument();
+    const exchange = session.exchanges.entries().find((record) => record.request.url.endsWith("/contacts/FO-1"));
+    expect(view.getByRole("link", { name: `Show exchange ${exchange?.id} on the Exchanges screen` })).toHaveAttribute(
+      "href",
+      `/developer/exchanges?exchange=${exchange?.id}`,
+    );
   });
 
   it("explains a refusal with the registry's own reason", async () => {
@@ -174,12 +179,17 @@ describe("contacts screen", () => {
     );
     typeId("nope");
     fireEvent.click(panel().getByRole("button", { name: "Get info" }));
-    expect(await panel().findByRole("alert")).toHaveTextContent("No such contact");
+    const alert = await panel().findByRole("alert");
+    expect(alert).toHaveTextContent("No such contact");
+    expect(within(alert).getByRole("link", { name: /^Show exchange .+ on the Exchanges screen$/ })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/^\/developer\/exchanges\?exchange=/),
+    );
   });
 });
 
 describe("check and create", () => {
-  it("checks the identifier and moves on to creating", async () => {
+  it("checks the identifier and moves on to a prefilled Create form", async () => {
     const { calls } = renderPage(() => answer({ "@type": "contactAvailability", available: true }));
     openTab("Check");
     typeId("NEW-1");

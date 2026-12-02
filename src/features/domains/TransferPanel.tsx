@@ -92,7 +92,7 @@ export function TransferPanel({ name, onNameChange }: PanelProps) {
   const submit = form.handleSubmit((values) => {
     if (rri || values.action === "request") {
       if (values.authInfo === "") return form.setError("authInfo", { message: t("domains.validation.transferPassword") });
-      if (rri && values.rriRegistrant.trim() === "") return form.setError("rriRegistrant", { message: t("rri.transfer.registrantRequired") });
+      if (rri && values.rriRegistrant.trim() === "") return form.setError("rriRegistrant", { message: t("extensions.denicRri.transfer.registrantRequired") });
       return transfer.start({
         kind: "request",
         name,
@@ -110,9 +110,9 @@ export function TransferPanel({ name, onNameChange }: PanelProps) {
         <form onSubmit={submit} noValidate className="flex max-w-xl flex-col gap-6">
           <NameField name={name} onNameChange={onNameChange} />
           {rri ? (
-            <Callout tone="info" title={t("rri.transfer.immediateTitle")}>
+            <Callout tone="info" title={t("extensions.denicRri.transfer.immediateTitle")}>
               <span className="flex flex-col items-start gap-2">
-                <span>{t("rri.transfer.immediate")}</span>
+                <span>{t("extensions.denicRri.transfer.immediate")}</span>
                 <ExtensionBadge module={DENIC_RRI} />
               </span>
             </Callout>

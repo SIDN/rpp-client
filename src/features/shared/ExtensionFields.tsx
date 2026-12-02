@@ -37,7 +37,7 @@ function StringMapField({
         const keyError = errors.extensionMaps?.[groupIndex]?.[fieldIndex]?.[rowIndex]?.key?.message;
         return (
           <div key={row.id} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-            <Field label={t("shared.extensionFields.propertyName")} error={keyError}>
+            <Field label={t("extensions.fields.propertyName")} error={keyError}>
               {(props) => (
                 <Input
                   {...props}
@@ -45,12 +45,12 @@ function StringMapField({
                   {...register(keyName, {
                     validate: (key) =>
                       getValues(name).filter((entry) => entry.key === key).length <= 1 ||
-                      t("shared.extensionFields.duplicateProperty"),
+                      t("extensions.fields.duplicateProperty"),
                   })}
                 />
               )}
             </Field>
-            <Field label={t("shared.extensionFields.propertyValue")}>
+            <Field label={t("extensions.fields.propertyValue")}>
               {(props) => <Input {...props} {...register(valueName)} />}
             </Field>
             <Button
@@ -58,7 +58,7 @@ function StringMapField({
               variant="ghost"
               size="icon"
               className="self-end"
-              aria-label={t("shared.extensionFields.removeProperty", { name: row.key || String(rowIndex + 1) })}
+              aria-label={t("extensions.fields.removeProperty", { name: row.key || String(rowIndex + 1) })}
               onClick={() => remove(rowIndex)}
             >
               <span aria-hidden>×</span>
@@ -68,7 +68,7 @@ function StringMapField({
       })}
       <div>
         <Button type="button" variant="secondary" size="sm" onClick={() => append({ key: "", value: "" })}>
-          {t("shared.extensionFields.addProperty")}
+          {t("extensions.fields.addProperty")}
         </Button>
       </div>
     </fieldset>
@@ -98,7 +98,7 @@ export function ExtensionFields({
             if (isDisabled) {
               return (
                 <Callout key={field.name} tone="info" title={field.name}>
-                  <span>{t(field.kind === "unsupported" ? "shared.extensionFields.unsupported" : "shared.extensionFields.uneditable")}</span>
+                  <span>{t(field.kind === "unsupported" ? "extensions.fields.unsupported" : "extensions.fields.uneditable")}</span>
                   <code className="mt-1 block break-all text-xs">{JSON.stringify(current[field.name])}</code>
                 </Callout>
               );
@@ -189,15 +189,15 @@ export function ExtensionDetailRows({
 export function ExtensionFieldsStatus({ status, note }: { status: "ready" | "loading" | "failed"; note: string | undefined }) {
   if (status === "loading") {
     return (
-      <Callout tone="info" title={t("shared.extensionFields.readingTitle")}>
-        {t("shared.extensionFields.readingDescription")}
+      <Callout tone="info" title={t("extensions.fields.readingTitle")}>
+        {t("extensions.fields.readingDescription")}
       </Callout>
     );
   }
   if (status === "failed") {
     return (
-      <Callout tone="warning" title={t("shared.extensionFields.unavailableTitle")}>
-        {t("shared.extensionFields.unavailableDescription", { reason: note ?? t("common.notGiven") })}
+      <Callout tone="warning" title={t("extensions.fields.unavailableTitle")}>
+        {t("extensions.fields.unavailableDescription", { reason: note ?? t("common.notGiven") })}
       </Callout>
     );
   }

@@ -21,18 +21,18 @@ type WorkflowId = (typeof WORKFLOW_IDS)[number];
 function unavailableReason(activation: ExtensionActivation): string {
   switch (activation.status) {
     case "not-advertised":
-      return t("requestContacts.page.notAdvertised");
+      return t("extensions.denicRri.requestContacts.page.notAdvertised");
     case "version-mismatch":
-      return t("requestContacts.page.versionMismatch", {
+      return t("extensions.denicRri.requestContacts.page.versionMismatch", {
         advertised: activation.advertised.map((extension) => extension.version).join(", "),
         supported: activation.supportedVersions.join(", "),
       });
     case "not-in-preset":
       return activation.preset
-        ? t("requestContacts.page.notInPreset", { preset: `${activation.preset.id} ${activation.preset.version}` })
-        : t("requestContacts.page.noPreset");
+        ? t("extensions.denicRri.requestContacts.page.notInPreset", { preset: `${activation.preset.id} ${activation.preset.version}` })
+        : t("extensions.denicRri.requestContacts.page.noPreset");
     case "active":
-      return t("requestContacts.page.objectNotListed");
+      return t("extensions.denicRri.requestContacts.page.objectNotListed");
   }
 }
 
@@ -48,8 +48,8 @@ export function RequestContactsPage() {
 
   const header = (
     <PageHeader
-      title={t("requestContacts.page.title")}
-      description={t("requestContacts.page.description")}
+      title={t("extensions.denicRri.requestContacts.page.title")}
+      description={t("extensions.denicRri.requestContacts.page.description")}
       actions={<ExtensionBadge module={DENIC_RRI} />}
     />
   );
@@ -66,7 +66,7 @@ export function RequestContactsPage() {
     return (
       <>
         {header}
-        <Callout tone="info" title={t("requestContacts.page.readingCapabilities")} />
+        <Callout tone="info" title={t("extensions.denicRri.requestContacts.page.readingCapabilities")} />
       </>
     );
   }
@@ -74,7 +74,7 @@ export function RequestContactsPage() {
     return (
       <>
         {header}
-        <Callout tone="warning" title={t("requestContacts.page.capabilitiesFailed")}>
+        <Callout tone="warning" title={t("extensions.denicRri.requestContacts.page.capabilitiesFailed")}>
           {discovery.error.message}
         </Callout>
       </>
@@ -85,24 +85,24 @@ export function RequestContactsPage() {
     return (
       <>
         {header}
-        <Callout tone="warning" title={!session ? t("requestContacts.page.noConnection") : t("requestContacts.page.notOffered")}>
-          {!session ? t("requestContacts.errors.connectionRequired") : activation && unavailableReason(activation)}
+        <Callout tone="warning" title={!session ? t("extensions.denicRri.requestContacts.page.noConnection") : t("extensions.denicRri.requestContacts.page.notOffered")}>
+          {!session ? t("extensions.denicRri.requestContacts.errors.connectionRequired") : activation && unavailableReason(activation)}
         </Callout>
       </>
     );
   }
 
   const workflows = [
-    { id: "info", label: t("requestContacts.tabs.info") },
-    { id: "check", label: t("requestContacts.tabs.check") },
-    { id: "create", label: t("requestContacts.tabs.create") },
-    { id: "change", label: t("requestContacts.tabs.change") },
+    { id: "info", label: t("extensions.denicRri.requestContacts.tabs.info") },
+    { id: "check", label: t("extensions.denicRri.requestContacts.tabs.check") },
+    { id: "create", label: t("extensions.denicRri.requestContacts.tabs.create") },
+    { id: "change", label: t("extensions.denicRri.requestContacts.tabs.change") },
   ] as const;
   const descriptions: Record<WorkflowId, string> = {
-    info: t("requestContacts.tabs.infoDescription"),
-    check: t("requestContacts.tabs.checkDescription"),
-    create: t("requestContacts.tabs.createDescription"),
-    change: t("requestContacts.tabs.changeDescription"),
+    info: t("extensions.denicRri.requestContacts.tabs.infoDescription"),
+    check: t("extensions.denicRri.requestContacts.tabs.checkDescription"),
+    create: t("extensions.denicRri.requestContacts.tabs.createDescription"),
+    change: t("extensions.denicRri.requestContacts.tabs.changeDescription"),
   };
   const panelProps = { id, onIdChange: setId };
   const panels: Record<WorkflowId, ReactNode> = {
@@ -115,8 +115,8 @@ export function RequestContactsPage() {
   return (
     <>
       {header}
-      <WorkflowTabs label={t("requestContacts.tabs.label")} workflows={workflows} descriptions={descriptions} panels={panels} selected={workflow} onSelect={setWorkflow} />
-      <p className="mt-6 max-w-[70ch] text-sm text-muted-foreground">{t("requestContacts.page.noDelete")}</p>
+      <WorkflowTabs label={t("extensions.denicRri.requestContacts.tabs.label")} workflows={workflows} descriptions={descriptions} panels={panels} selected={workflow} onSelect={setWorkflow} />
+      <p className="mt-6 max-w-[70ch] text-sm text-muted-foreground">{t("extensions.denicRri.requestContacts.page.noDelete")}</p>
     </>
   );
 }

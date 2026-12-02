@@ -10,8 +10,8 @@ export function RriDomainRows({ domain }: { domain: DomainName }) {
   const abuse = requestContactOf(domain, "abuse");
   return (
     <>
-      <DefinitionRow term={t("rri.domain.generalRequest")}>{generalRequest ? <RequestContactLink id={generalRequest} /> : <Nothing />}</DefinitionRow>
-      <DefinitionRow term={t("rri.domain.abuse")}>{abuse ? <RequestContactLink id={abuse} /> : <Nothing />}</DefinitionRow>
+      <DefinitionRow term={t("extensions.denicRri.domain.generalRequest")}>{generalRequest ? <RequestContactLink id={generalRequest} /> : <Nothing />}</DefinitionRow>
+      <DefinitionRow term={t("extensions.denicRri.domain.abuse")}>{abuse ? <RequestContactLink id={abuse} /> : <Nothing />}</DefinitionRow>
     </>
   );
 }

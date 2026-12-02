@@ -1,9 +1,7 @@
+import { isJsonObject as isObject } from "../core/types/json";
 import type { VersionedReference } from "./capability-types";
 
 export type EntryKind = "profile" | "preset" | "extension";
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const matches = (entry: unknown, reference: VersionedReference): boolean =>
   isObject(entry) && entry.id === reference.id && entry.version === reference.version;

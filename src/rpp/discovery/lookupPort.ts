@@ -1,6 +1,4 @@
-/** DNS-over-HTTPS endpoint with a JSON API; browsers cannot query DNS directly. */
-export const DEFAULT_DOH_ENDPOINT = "https://cloudflare-dns.com/dns-query";
-
+import { queryDoh, type DohOptions } from "./doh";
 export const DEFAULT_RPP_PORT = 443;
 
 const HTTPS_RR_TYPE = 65;
@@ -85,23 +83,9 @@ function parseRecord(data: string): ServiceRecord | undefined {
  */
 export async function lookupRppPort(
   host: string,
-  options: { fetch?: typeof fetch; endpoint?: string; signal?: AbortSignal } = {},
+  options: DohOptions = {},
 ): Promise<PortLookupResult> {
-  const doFetch = options.fetch ?? fetch;
-  const url = new URL(options.endpoint ?? DEFAULT_DOH_ENDPOINT);
-  url.searchParams.set("name", `_rpp.${host.replace(/\.$/, "")}`);
-  url.searchParams.set("type", "HTTPS");
-
-  const response = await doFetch(url, {
-    headers: { Accept: "application/dns-json" },
-    credentials: "omit",
-    signal: options.signal,
-  });
-  if (!response.ok) throw new Error(`The DNS lookup answered with HTTP status ${response.status}`);
-
-  const body: unknown = await response.json();
-  if (typeof body !== "object" || body === null) throw new Error("The DNS lookup did not return a usable answer");
-  const { Status: status, Answer: answers } = body as { Status?: unknown; Answer?: unknown };
+  const { status, answers } = await queryDoh(`_rpp.${host}`, "HTTPS", options);
   if (status === 3) return { port: DEFAULT_RPP_PORT, portFound: false, source: "default" };
   if (status !== 0) throw new Error(`The DNS lookup failed with response code ${String(status)}`);
 

@@ -15,7 +15,8 @@ import { advertisedExtensions } from "@/rpp/discovery/capabilities";
 import { detectExtensions, type ExtensionAvailability } from "@/rpp/discovery/extensionDetection";
 import { activationOf, BUNDLED_EXTENSIONS, findExtensionModule } from "@/rpp/extensions/ExtensionRegistry";
 import { EntryJson } from "./EntryJson";
-import { originOf, referenceLabel, unmodelledMembers } from "./capabilityView";
+import { originOf } from "@/lib/origin";
+import { referenceLabel, unmodelledMembers } from "./capabilityView";
 
 const Row = DefinitionRow;
 const Rows = DefinitionList;

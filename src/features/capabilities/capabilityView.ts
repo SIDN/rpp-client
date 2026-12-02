@@ -7,11 +7,3 @@ export function unmodelledMembers(raw: unknown): string[] {
 }
 
 export const referenceLabel = (reference: { id: string; version: string }) => `${reference.id} ${reference.version}`;
-
-export const originOf = (url: string): string | undefined => {
-  try {
-    return new URL(url).origin;
-  } catch {
-    return undefined;
-  }
-};

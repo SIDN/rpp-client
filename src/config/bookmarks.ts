@@ -1,5 +1,6 @@
 import { parseProfile, type ConnectionProfile } from "./connectionProfile";
 import { t } from "@/i18n";
+import { isJsonObject as isRecord } from "@/rpp/core/types/json";
 
 /** A server the person connects to often: everything of the connection except the password, which is never kept. */
 export interface Bookmark {
@@ -13,7 +14,6 @@ export const BOOKMARK_NAME_MAX = 60;
 
 const STORAGE_KEY = "rpp-client.bookmarks";
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
 export const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
 

@@ -6,11 +6,10 @@ import type {
   ServerVersion,
   VersionedReference,
 } from "./capability-types";
+import { isJsonObject as isObject } from "../core/types/json";
 
 type JsonObject = Record<string, unknown>;
 
-const isObject = (value: unknown): value is JsonObject =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const keyOf = (reference: VersionedReference) => `${reference.id}@${reference.version}`;
 

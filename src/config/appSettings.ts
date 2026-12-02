@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DEFAULT_DOH_ENDPOINT } from "@/rpp/discovery/lookupPort";
+import { DEFAULT_DOH_ENDPOINT } from "@/rpp/discovery/doh";
 
 export type TimeDisplay = "local" | "utc";
 

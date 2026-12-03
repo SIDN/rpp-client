@@ -20,6 +20,10 @@ import {
 } from "@/rpp/extensions/extensionObjectFields";
 import { ExtensionFields, ExtensionFieldsStatus } from "../shared/ExtensionFields";
 import { usePresetObjectExtensionFields } from "../shared/usePresetObjectExtensionFields";
+import { useHandledMembers, useOtherMembers } from "../dynamic/OtherMembers";
+
+/** The members of `host.create` the fields of this screen fill in. */
+const HANDLED_MEMBERS = ["hostName", "dns"] as const;
 
 type CreateValues = AddressValues & ExtensionFormValues;
 
@@ -83,16 +87,22 @@ function CreateForm({
     { keep: "hosts/create.create" },
   );
 
+  const handled = useHandledMembers(HANDLED_MEMBERS, extensionGroups);
+  const other = useOtherMembers({ draftKey: "hosts/create.other", type: "host", definition: "host.create", handled });
+
   // Once the object exists the form is shown as it was sent, until the person starts another.
   const done = create.result !== undefined;
   const startOver = () => {
     create.reset();
+    other.reset();
     onNameChange("");
     onClearClone?.();
   };
 
   const submit = form.handleSubmit((values) => {
-    const extensionMembers = extensionCreateMembers(extensionGroups, values);
+    const further = other.submit();
+    if (!further.ok) return;
+    const extensionMembers = { ...further.members, ...extensionCreateMembers(extensionGroups, values) };
     create.start({
       name,
       addresses: values.addresses.map((entry) => entry.value),
@@ -112,14 +122,21 @@ function CreateForm({
             )}
             <NameField name={name} onNameChange={onNameChange} />
             <AddressFields hint={t("hosts.create.addressesHint")} />
+            {other.section}
             <ExtensionFieldsStatus status={extensionStatus} note={extensionNote} />
             <ExtensionFields groups={extensionGroups} disabled={form.getValues("extensionDisabled")} current={{}} />
             {!done && (
             <div className="flex flex-wrap gap-2">
               <SubmitButton pending={create.pending}>{t("hosts.create.submit")}</SubmitButton>
-              <ResetButton draft={draft} to={empty} dirty={name !== ""} onReset={startOver}>
+              <ResetButton
+                draft={draft}
+                to={empty}
+                dirty={name !== "" || other.dirty}
+                onReset={startOver}
+              >
                 {t("shared.form.clear")}
               </ResetButton>
+              {other.removeUnknown}
             </div>
             )}
           </fieldset>

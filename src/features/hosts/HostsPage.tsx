@@ -1,12 +1,14 @@
 import { useState, type ReactNode } from "react";
 import { useDraftState } from "../shared/drafts";
+import { PROCESS_TAB_PREFIX, WorkflowTabsWithProcesses } from "../dynamic/FurtherProcesses";
+import { useFurtherProcesses } from "../dynamic/dynamicHooks";
+import { RESOURCES } from "@/rpp/operations/definitions";
 import { useSearchParams } from "react-router-dom";
 import { objectSupport } from "@/application/capability";
 import { useConnection } from "@/app/connection-context";
 import { useDiscoveryState } from "@/app/discovery-context";
 import { PageHeader } from "@/components/common/layout";
 import { NotConnected } from "@/components/common/NotConnected";
-import { WorkflowTabs } from "@/components/common/WorkflowTabs";
 import { Callout } from "@/components/ui/callout";
 import { t } from "@/i18n";
 import { ChangePanel } from "./ChangePanel";
@@ -16,7 +18,13 @@ import { DeletePanel } from "./DeletePanel";
 import { InfoPanel } from "./InfoPanel";
 
 const WORKFLOW_IDS = ["info", "check", "create", "change", "delete"] as const;
+
+/** The processes (Direct Access elements of `processes`) this screen has workflows of its own for. */
+const HANDLED_PROCESSES: string[] = [];
 type WorkflowId = (typeof WORKFLOW_IDS)[number];
+
+/** The tab a link names: a workflow of the screen, or one of the further processes. */
+const tabOf = (tab: string | null) => (WORKFLOW_IDS as readonly string[]).includes(tab ?? "") || tab?.startsWith(PROCESS_TAB_PREFIX) ? (tab ?? undefined) : undefined;
 
 export function HostsPage() {
   const discovery = useDiscoveryState();
@@ -24,20 +32,21 @@ export function HostsPage() {
   const support = objectSupport(discovery, "host");
   const [params] = useSearchParams();
   // Kept for the connection, so that the screen is as it was left; a link that names a tab or a name wins.
-  const [workflow, setWorkflow] = useDraftState<WorkflowId>("hosts/workflow", "info", WORKFLOW_IDS.find((id) => id === params.get("tab")));
+  const [workflow, setWorkflow] = useDraftState<string>("hosts/workflow", "info", tabOf(params.get("tab")));
   const [name, setName] = useDraftState("hosts/name", "", params.get("name") ?? undefined);
   // The name to create is its own: it is never taken from what the other screens work on.
   const [createName, setCreateName] = useDraftState("hosts/create.name", "");
   const [clone, setClone] = useDraftState<CreateClone | undefined>("hosts/clone", undefined);
   const [lookUpAtOnce] = useState(() => params.get("run") === "1");
+  const further = useFurtherProcesses(RESOURCES.host, HANDLED_PROCESSES);
 
-  const workflows = [
+  const workflows: { id: WorkflowId; label: string }[] = [
     { id: "info", label: t("hosts.tabs.info") },
     { id: "check", label: t("hosts.tabs.check") },
     { id: "create", label: t("hosts.tabs.create") },
     { id: "change", label: t("hosts.tabs.change") },
     { id: "delete", label: t("hosts.tabs.delete") },
-  ] as const;
+  ];
   const descriptions: Record<WorkflowId, string> = {
     info: t("hosts.tabs.infoDescription"),
     check: t("hosts.tabs.checkDescription"),
@@ -103,7 +112,7 @@ export function HostsPage() {
   return (
     <>
       {header}
-      <WorkflowTabs label={t("hosts.tabs.label")} workflows={workflows} descriptions={descriptions} panels={panels} selected={workflow} onSelect={setWorkflow} />
+      <WorkflowTabsWithProcesses label={t("hosts.tabs.label")} workflows={workflows} descriptions={descriptions} panels={panels} selected={workflow} onSelect={setWorkflow} further={further} id={name} onIdChange={setName} />
     </>
   );
 }

@@ -49,7 +49,8 @@ async function performTyped<T>(
 }
 
 export interface ProcessOperations<ProcessRead = unknown> {
-  readonly kind: ProcessKind;
+  /** The process kind, or the Direct Access element of a process the client has no code for. */
+  readonly kind: ProcessKind | (string & {});
   readonly definition: ProcessDefinition;
   supports(operation: ProcessOperation): boolean;
   list(owner: string, options?: ParameterOptions): Promise<OperationSuccess<unknown>>;
@@ -67,6 +68,17 @@ export interface ProcessOperations<ProcessRead = unknown> {
   delete(owner: string, selector: ProcessSelector, options?: ParameterOptions): Promise<OperationSuccess<unknown>>;
   approve(owner: string, selector: ProcessSelector, options?: ParameterOptions): Promise<OperationSuccess<unknown>>;
   reject(owner: string, selector: ProcessSelector, body?: unknown, options?: ParameterOptions): Promise<OperationSuccess<unknown>>;
+  /**
+   * An extended operation (core Rule 5): POST to `{process}/{operation}`, the identifier used as is. `body`, when given,
+   * is checked against `{process}.{operation}`. Only for definitions that allow `extended`.
+   */
+  extended(
+    owner: string,
+    selector: ProcessSelector,
+    operation: string,
+    body?: unknown,
+    options?: ParameterOptions,
+  ): Promise<OperationSuccess<unknown>>;
 }
 
 export interface ResourceOperations<Read, Create, Update> {
@@ -87,6 +99,8 @@ export interface ResourceOperations<Read, Create, Update> {
   /** The processes of all types of an object (core Rule 6). */
   listProcesses(id: string, options?: ParameterOptions): Promise<OperationSuccess<unknown>>;
   readonly processes: Readonly<Partial<Record<ProcessKind, ProcessOperations>>>;
+  /** The processes of `definition.dynamicProcesses`, by their element. */
+  readonly dynamicProcesses: Readonly<Record<string, ProcessOperations>>;
   /**
    * Searches the collection with a Query Object (`QUERY /{collection}`, draft-ietf-rpp-data-objects issue 210). The
    * operation is optional: a server without it answers 501. Results of another `@type` are kept and reported.
@@ -110,7 +124,7 @@ function envelopeWarnings(body: unknown, parsed: QueryResults<unknown> | undefin
 function createProcessOperations(
   context: OperationContext,
   ownerPath: (owner: string) => string,
-  kind: ProcessKind,
+  kind: ProcessKind | (string & {}),
   definition: ProcessDefinition,
 ): ProcessOperations {
   const supports = (operation: ProcessOperation) => definition.operations.includes(operation);
@@ -120,7 +134,7 @@ function createProcessOperations(
   const base = (owner: string) => `${ownerPath(owner)}/processes/${definition.segment}`;
   const target = (owner: string, selector: ProcessSelector) =>
     `${base(owner)}/${selector === "latest" ? "latest" : segment(selector.processId, "processId")}`;
-  const name = (suffix: string) => `${definition.objectType}.${suffix}`;
+  const name = (suffix: string) => `${definition.schemaPrefix ?? definition.objectType}.${suffix}`;
 
   return {
     kind,
@@ -188,6 +202,18 @@ function createProcessOperations(
         requestDefinition: name("transferReject"),
       });
     },
+    async extended(owner, selector, operation, body, options) {
+      ensure("extended");
+      if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(operation)) throw invalidRequest(`${operation || "An empty name"} is not an operation identifier`);
+      return perform(context, {
+        method: "POST",
+        target: `${target(owner, selector)}/${operation}`,
+        query: queryOf(options),
+        body,
+        options,
+        requestDefinition: body === undefined ? undefined : name(operation),
+      });
+    },
   };
 }
 
@@ -209,9 +235,15 @@ export function createResourceOperations<Read, Create, Update>(
     processes[kind] = createProcessOperations(context, ownerPath, kind, processDefinition);
   }
 
+  const dynamicProcesses: Record<string, ProcessOperations> = {};
+  for (const [element, processDefinition] of Object.entries(definition.dynamicProcesses ?? {})) {
+    dynamicProcesses[element] = createProcessOperations(context, ownerPath, element, processDefinition);
+  }
+
   return {
     definition,
     processes,
+    dynamicProcesses,
     read: async (id, options) =>
       performTyped(
         context,

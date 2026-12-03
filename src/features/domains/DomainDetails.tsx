@@ -1,3 +1,4 @@
+import { MemberRows } from "@/features/dynamic/ObjectView";
 import { t } from "@/i18n";
 import { Link } from "react-router-dom";
 import { DefinitionList, DefinitionRow, Nothing } from "@/components/common/definition";
@@ -167,18 +168,7 @@ export function DomainDetails({ domain }: { domain: DomainName }) {
             </ul>
           )}
         </DefinitionRow>
-        {others.length > 0 && (
-          <DefinitionRow term={t("domains.domainDetails.otherMembers")}>
-            <dl className="flex flex-col gap-2">
-              {others.map(([key, value]) => (
-                <div key={key}>
-                  <dt><code>{key}</code></dt>
-                  <dd><code className="break-all text-xs">{JSON.stringify(value)}</code></dd>
-                </div>
-              ))}
-            </dl>
-          </DefinitionRow>
-        )}
+        <MemberRows type={"domainName"} members={others} />
         <ExtensionDetailRows groups={extensionFields.groups} object={domain} />
       </DefinitionList>
       <ExtensionFieldsStatus status={extensionFields.status} note={extensionFields.note} />

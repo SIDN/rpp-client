@@ -27,6 +27,10 @@ import {
 } from "@/rpp/extensions/extensionObjectFields";
 import { ExtensionFields, ExtensionFieldsStatus } from "../shared/ExtensionFields";
 import { usePresetObjectExtensionFields } from "../shared/usePresetObjectExtensionFields";
+import { describeMemberOperation, useHandledMembers, useOtherMembers } from "../dynamic/OtherMembers";
+
+/** The members of `contact.update` this screen has fields for; the schema's others are offered as generated fields. */
+const HANDLED_MEMBERS = ["id", "contactInfo", "authInfo", "status", "processes"] as const;
 
 const ADDRESSES = { both: "choose", "card-only": "international", "localized-only": "localized" } as const;
 
@@ -90,9 +94,12 @@ function ChangeForm({
   const draft = useDraftForm<ChangeValues>("contacts/change", loaded, version);
   const { form } = draft;
   const values = useWatch({ control: form.control });
+  const handled = useHandledMembers(HANDLED_MEMBERS, extensionGroups);
+  const other = useOtherMembers({ draftKey: "contacts/change.other", type: "contact", definition: "contact.update", handled, current: contact });
   const operations = [
     ...buildContactPatch(contact, editOfValues(values as Partial<ChangeValues>), mode),
     ...buildExtensionFieldPatch(contact, extensionGroups, values),
+    ...other.operations,
   ];
   const plan = useObjectUpdate("contact.update", contact, operations);
 
@@ -100,7 +107,7 @@ function ChangeForm({
     <FormProvider {...form}>
       <form
         onSubmit={form.handleSubmit(
-          () => plan.update && change.start({ id: contact.id, update: plan.update }),
+          () => other.submit().ok && plan.update && change.start({ id: contact.id, update: plan.update }),
           (errors) => {
             const type = addressTypeOfErrors(errors);
             if (type) form.setValue("addressType", type);
@@ -114,6 +121,7 @@ function ChangeForm({
         </h3>
         <SchemaNote note={note} />
         <ContactFields addresses={ADDRESSES[mode]} />
+        {other.section}
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 text-sm font-medium">{t("contacts.change.locksTitle")}</legend>
@@ -146,7 +154,7 @@ function ChangeForm({
           ) : (
             <ul className="list-disc pl-5">
               {operations.map((operation, index) => (
-                <li key={index}>{describeContactOperation(operation)}</li>
+                <li key={index}>{other.operations.includes(operation) ? describeMemberOperation(operation) : describeContactOperation(operation)}</li>
               ))}
             </ul>
           )}
@@ -160,9 +168,10 @@ function ChangeForm({
           <SubmitButton pending={change.pending} disabled={!plan.update}>
             {t("contacts.change.submit")}
           </SubmitButton>
-          <ResetButton draft={draft} to={loaded}>
+          <ResetButton draft={draft} to={loaded} dirty={other.dirty} onReset={other.reset}>
             {t("shared.form.discard")}
           </ResetButton>
+          {other.removeUnknown}
         </div>
       </form>
     </FormProvider>
@@ -216,7 +225,7 @@ export function ChangePanel({ id, onIdChange }: PanelProps) {
           <SubmitButton pending={load.pending}>{contact ? t("contacts.change.loadAgain") : t("contacts.change.loadContact")}</SubmitButton>
         </div>
       </form>
-      <OperationOutcome operation={load} success={t("contacts.change.loadedSuccess")} />
+      <OperationOutcome among={[load, change]} operation={load} success={t("contacts.change.loadedSuccess")} />
 
       {!contact && !load.pending && !load.failure && !load.cancelled && !load.result && (
         <Callout tone="info" title={t("contacts.change.loadPromptTitle")}>
@@ -239,7 +248,7 @@ export function ChangePanel({ id, onIdChange }: PanelProps) {
           extensionNote={extensionFields.note}
         />
       )}
-      <OperationOutcome operation={change} success={t("contacts.change.success", { contact: change.variables?.id ?? "the contact" })}>
+      <OperationOutcome among={[load, change]} operation={change} success={t("contacts.change.success", { contact: change.variables?.id ?? "the contact" })}>
         {(changed) => <ContactDetails contact={changed} />}
       </OperationOutcome>
     </div>

@@ -39,7 +39,7 @@ export interface CreateHostInput {
   name: string;
   /** IPv4 and IPv6 addresses, glue for a host below a domain of this registry; none for a host elsewhere. */
   addresses?: readonly string[];
-  /** Members active extensions add to the host. */
+  /** Members of `host.create` the client has no fields for, such as those of an extension (json §7). */
   extensionMembers?: ExtensionMembers;
 }
 
@@ -50,11 +50,14 @@ export function createBody(input: CreateHostInput): HostCreate {
   for (const address of addresses) {
     if (ipVersionOf(address) === undefined) throw invalidRequest(t("hosts.errors.invalidAddress", { address }));
   }
-  return withExtensionMembers<HostCreate>({
-    "@type": "host",
-    hostName: ref.name,
-    dns: { "@type": "dnsData", records: [nsRecordOf(ref.name), ...addresses.map((address) => addressRecordOf(ref.name, address))] },
-  }, input.extensionMembers);
+  return withExtensionMembers<HostCreate>(
+    {
+      "@type": "host",
+      hostName: ref.name,
+      dns: { "@type": "dnsData", records: [nsRecordOf(ref.name), ...addresses.map((address) => addressRecordOf(ref.name, address))] },
+    },
+    input.extensionMembers,
+  );
 }
 
 export interface Signal {

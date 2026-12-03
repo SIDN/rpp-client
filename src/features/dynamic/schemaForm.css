@@ -1,0 +1,128 @@
+/*
+ * Generated forms (react-jsonschema-form, core theme). The theme writes Bootstrap 3 markup; these rules give it the
+ * look of the hand-made forms: the same inputs, labels and spacing, groups set off by a rule on the left.
+ */
+.rjsf fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rjsf fieldset fieldset {
+  border-left: 2px solid var(--border);
+  padding-left: 1rem;
+}
+
+.rjsf .rjsf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  padding: 0;
+  margin-bottom: 0.25rem;
+}
+
+.rjsf .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.rjsf .rjsf-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+.rjsf .form-control {
+  height: 2.5rem;
+  width: 100%;
+  border-radius: calc(var(--radius) * 1.5);
+  border: 1px solid var(--input);
+  background: var(--surface);
+  color: var(--surface-foreground);
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+.rjsf textarea.form-control {
+  height: auto;
+  min-height: 5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.rjsf .form-control:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.rjsf .has-error > .form-control,
+.rjsf .has-error > select.form-control,
+.rjsf .has-error > div > .form-control {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
+}
+
+.rjsf .checkbox label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.rjsf .checkbox input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--primary);
+}
+
+.rjsf .array-item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.rjsf .rjsf-array-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.rjsf .rjsf-array-item > div > .rjsf-field > fieldset {
+  border-left: 0;
+  padding-left: 0;
+}
+
+.rjsf .rjsf-add {
+  display: flex;
+}
+
+.rjsf .panel,
+.rjsf .panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.rjsf .hidden {
+  display: none;
+}
+
+.rjsf .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

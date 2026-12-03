@@ -20,9 +20,9 @@ describe("message types", () => {
     expect(isKnownType("somethingNew")).toBe(false);
   });
 
-  it("labels a known type, and shows an unknown one as received", () => {
+  it("labels a known type, and names another after its identifier", () => {
     expect(typeLabel("transferRequestMessage")).toBe("Transfer request");
-    expect(typeLabel("somethingNew")).toBe("somethingNew");
+    expect(typeLabel("somethingNew")).toBe("Something new");
     expect(typeLabel("")).toBe("No type");
   });
 
@@ -93,7 +93,7 @@ describe("viewOf", () => {
 
   it("shows a type it does not know as received", () => {
     const result = view({ "@type": "somethingNewMessage", detail: "x" });
-    expect(result).toMatchObject({ known: false, typeLabel: "somethingNewMessage", summary: "Message type not known to this client", fields: [] });
+    expect(result).toMatchObject({ known: false, typeLabel: "Something new message", summary: "Message type not known to this client", fields: [] });
     expect(result.others).toEqual([["detail", "x"]]);
   });
 

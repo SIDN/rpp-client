@@ -151,20 +151,20 @@ export function LiveOrganisations({ parentId, initial }: { parentId: string; ini
           {selection.mode === "create" && (
             <>
               <OrganisationCreateForm parentId={parentId} existing={ids} pending={create.pending} onCreate={(input) => create.start(input)} onCancel={() => choose(undefined)} />
-              <OperationOutcome operation={create} success={t("organisations.outcome.created", { name: create.variables?.id ?? "" })} />
+              <OperationOutcome among={[read, change, create, remove]} operation={create} success={t("organisations.outcome.created", { name: create.variables?.id ?? "" })} />
             </>
           )}
           {selection.mode === "view" && (
             <>
-              <OperationOutcome operation={change} success={t("organisations.outcome.changed", { name: selection.id })} />
-              <OperationOutcome operation={create} success={t("organisations.outcome.created", { name: selection.id })} />
-              <OperationOutcome operation={read} success={t("organisations.outcome.found", { name: selection.id })} />
+              <OperationOutcome among={[read, change, create, remove]} operation={change} success={t("organisations.outcome.changed", { name: selection.id })} />
+              <OperationOutcome among={[read, change, create, remove]} operation={create} success={t("organisations.outcome.created", { name: selection.id })} />
+              <OperationOutcome among={[read, change, create, remove]} operation={read} success={t("organisations.outcome.found", { name: selection.id })} />
               {loaded && <OrganisationDetails organisation={chosen} />}
             </>
           )}
           {selection.mode === "edit" && (
             <>
-              <OperationOutcome operation={read} success={t("organisations.change.loaded")} />
+              <OperationOutcome among={[read, change, create, remove]} operation={read} success={t("organisations.change.loaded")} />
               {loaded && (
                 <OrganisationEditForm
                   key={selection.id}
@@ -174,12 +174,12 @@ export function LiveOrganisations({ parentId, initial }: { parentId: string; ini
                   onCancel={() => choose(undefined)}
                 />
               )}
-              <OperationOutcome operation={change} success={t("organisations.outcome.changed", { name: selection.id })} />
+              <OperationOutcome among={[read, change, create, remove]} operation={change} success={t("organisations.outcome.changed", { name: selection.id })} />
             </>
           )}
           {selection.mode === "delete" && (
             <>
-              <OperationOutcome operation={read} success={t("organisations.outcome.checked", { name: selection.id })} />
+              <OperationOutcome among={[read, change, create, remove]} operation={read} success={t("organisations.outcome.checked", { name: selection.id })} />
               {loaded && (
                 <OrganisationDeleteConfirm
                   key={selection.id}
@@ -205,7 +205,7 @@ export function LiveOrganisations({ parentId, initial }: { parentId: string; ini
                   ))}
                 </p>
               )}
-              <OperationOutcome operation={remove} success={t("organisations.outcome.deleted", { name: selection.id })} />
+              <OperationOutcome among={[read, change, create, remove]} operation={remove} success={t("organisations.outcome.deleted", { name: selection.id })} />
             </>
           )}
         </OrganisationPanel>

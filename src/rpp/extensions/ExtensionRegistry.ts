@@ -1,5 +1,6 @@
 import type { CapabilitySnapshot, ServerExtension, VersionedReference } from "../discovery/capability-types";
 import { advertisedExtensions, defaultPreset, findPreset } from "../discovery/capabilities";
+import { bestImplementedVersion, compareVersions, type VersionMatch } from "../discovery/versioning";
 import type { RppExtensionModule } from "./ExtensionModule";
 import { DENIC_RRI } from "./modules/denicRri/module";
 import { SIDN_EPP } from "./modules/sidnEpp/module";
@@ -12,8 +13,11 @@ export function findExtensionModule(id: string, modules: readonly RppExtensionMo
 }
 
 export type ExtensionActivation =
-  /** Advertised in a supported version, and in effect under the preset requests are made under. */
-  | { status: "active"; advertised: ServerExtension }
+  /**
+   * Advertised in a supported version, and in effect under the preset requests are made under. `match` tells whether
+   * the module implements that version itself or an older, backwards-compatible one.
+   */
+  | { status: "active"; advertised: ServerExtension; match: VersionMatch }
   /** The server advertises no version of it. */
   | { status: "not-advertised" }
   /** Advertised, but only in versions this client does not implement. */
@@ -25,11 +29,26 @@ export type ExtensionActivation =
   | { status: "not-in-preset"; advertised: ServerExtension; preset: VersionedReference | undefined };
 
 const supported = (module: RppExtensionModule, extension: ServerExtension) =>
-  extension.id === module.id && module.supportedVersions.includes(extension.version);
+  extension.id === module.id && bestImplementedVersion(module.supportedVersions, extension.version) !== undefined;
+
+/** Of several advertised versions the module supports: one it implements exactly, else the highest. */
+function preferred(module: RppExtensionModule, extensions: readonly ServerExtension[]): ServerExtension | undefined {
+  const candidates = extensions.filter((extension) => supported(module, extension));
+  return (
+    candidates.find((extension) => bestImplementedVersion(module.supportedVersions, extension.version)?.kind === "exact") ??
+    [...candidates].sort((a, b) => compareVersions(b.version, a.version))[0]
+  );
+}
+
+function active(module: RppExtensionModule, advertised: ServerExtension): ExtensionActivation {
+  const match = bestImplementedVersion(module.supportedVersions, advertised.version);
+  return match ? { status: "active", advertised, match } : { status: "version-mismatch", advertised: [advertised], supportedVersions: module.supportedVersions };
+}
 
 /**
  * Whether an extension module may be used with a server. The extension has to be advertised in a version the module
- * implements (exact match). A server that offers presets applies the extensions of the preset a request is made under
+ * implements, or in a later minor version of the same major version, which Semantic Versioning makes backwards
+ * compatible (core §12; see `versioning.ts`). A server that offers presets applies the extensions of the preset a request is made under
  * (json, Presets): `preset` is the one requests carry, else the server's default preset is assumed. A server without
  * presets applies what its `extensions` list.
  */
@@ -40,15 +59,15 @@ export function activationOf(
 ): ExtensionActivation {
   const advertised = advertisedExtensions(snapshot).filter((extension) => extension.id === module.id);
   if (advertised.length === 0) return { status: "not-advertised" };
-  const compatible = advertised.find((extension) => supported(module, extension));
+  const compatible = preferred(module, advertised);
   if (!compatible) return { status: "version-mismatch", advertised, supportedVersions: module.supportedVersions };
   if (snapshot.presets.length === 0) {
-    const listed = snapshot.extensions.find((extension) => supported(module, extension));
-    return listed ? { status: "active", advertised: listed } : { status: "not-in-preset", advertised: compatible, preset: undefined };
+    const listed = preferred(module, snapshot.extensions);
+    return listed ? active(module, listed) : { status: "not-in-preset", advertised: compatible, preset: undefined };
   }
   const inEffect = preset ? findPreset(snapshot, preset.id, preset.version) : defaultPreset(snapshot);
-  const effective = inEffect?.extensions.find((extension) => supported(module, extension));
-  if (effective) return { status: "active", advertised: effective };
+  const effective = inEffect && preferred(module, inEffect.extensions);
+  if (effective) return active(module, effective);
   return { status: "not-in-preset", advertised: compatible, preset: inEffect && { id: inEffect.id, version: inEffect.version } };
 }
 

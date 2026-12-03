@@ -6,7 +6,6 @@ import { useConnection } from "@/app/connection-context";
 import { useDiscoveryState } from "@/app/discovery-context";
 import { PageHeader } from "@/components/common/layout";
 import { NotConnected } from "@/components/common/NotConnected";
-import { WorkflowTabs } from "@/components/common/WorkflowTabs";
 import { Callout } from "@/components/ui/callout";
 import { ChangePanel } from "./ChangePanel";
 import { CheckPanel } from "./CheckPanel";
@@ -18,10 +17,19 @@ import { RenewPanel } from "./RenewPanel";
 import { RestorePanel } from "./RestorePanel";
 import { TransferPanel } from "./TransferPanel";
 import { useDraftState } from "../shared/drafts";
+import { PROCESS_TAB_PREFIX, WorkflowTabsWithProcesses } from "../dynamic/FurtherProcesses";
+import { useFurtherProcesses } from "../dynamic/dynamicHooks";
+import { RESOURCES } from "@/rpp/operations/definitions";
 
 const WORKFLOWS = ["info", "check", "register", "change", "renew", "restore", "transfer", "delete"] as const;
 
 type WorkflowId = (typeof WORKFLOWS)[number];
+
+/** The tab a link names: a workflow of the screen, or one of the further processes. */
+const tabOf = (tab: string | null) => (WORKFLOWS as readonly string[]).includes(tab ?? "") || tab?.startsWith(PROCESS_TAB_PREFIX) ? (tab ?? undefined) : undefined;
+
+/** The processes (Direct Access elements of `processes`) this screen has workflows of its own for. */
+const HANDLED_PROCESSES = ["createProcess", "renewProcess", "restoreProcess", "transferProcess"];
 
 
 export function DomainsPage() {
@@ -30,12 +38,13 @@ export function DomainsPage() {
   const support = objectSupport(discovery, "domainName");
   const [params] = useSearchParams();
   // Kept for the connection, so that the screen is as it was left; a link that names a tab or a name wins.
-  const [workflow, setWorkflow] = useDraftState<WorkflowId>("domains/workflow", "info", WORKFLOWS.find((id) => id === params.get("tab")));
+  const [workflow, setWorkflow] = useDraftState<string>("domains/workflow", "info", tabOf(params.get("tab")));
   const [name, setName] = useDraftState("domains/name", "", params.get("name") ?? undefined);
   // The name to register is its own: it is never taken from what the other screens work on.
   const [registerName, setRegisterName] = useDraftState("domains/register.name", "");
   const [clone, setClone] = useDraftState<RegisterClone | undefined>("domains/clone", undefined);
   const [lookUpAtOnce] = useState(() => params.get("run") === "1");
+  const further = useFurtherProcesses(RESOURCES.domainName, HANDLED_PROCESSES);
 
   const labels: Record<WorkflowId, string> = {
     info: t("domains.page.info"), check: t("domains.page.check"), register: t("domains.page.register"), change: t("domains.page.change"),
@@ -104,7 +113,7 @@ export function DomainsPage() {
   return (
     <>
       {header}
-      <WorkflowTabs label={t("domains.page.tabsLabel")} workflows={workflows} descriptions={descriptions} panels={panels} selected={workflow} onSelect={setWorkflow} />
+      <WorkflowTabsWithProcesses label={t("domains.page.tabsLabel")} workflows={workflows} descriptions={descriptions} panels={panels} selected={workflow} onSelect={setWorkflow} further={further} id={name} onIdChange={setName} />
     </>
   );
 }

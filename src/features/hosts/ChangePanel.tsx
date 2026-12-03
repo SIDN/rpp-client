@@ -25,6 +25,10 @@ import {
 } from "@/rpp/extensions/extensionObjectFields";
 import { ExtensionFields, ExtensionFieldsStatus } from "../shared/ExtensionFields";
 import { usePresetObjectExtensionFields } from "../shared/usePresetObjectExtensionFields";
+import { describeMemberOperation, useHandledMembers, useOtherMembers } from "../dynamic/OtherMembers";
+
+/** The members of `host.update` this screen has fields for; the schema's others are offered as generated fields. */
+const HANDLED_MEMBERS = ["hostName", "dns", "status", "processes"] as const;
 
 interface ChangeValues extends AddressValues, ExtensionFormValues {
   newName: string;
@@ -72,15 +76,18 @@ function ChangeForm({
   const draft = useDraftForm<ChangeValues>("hosts/change", loaded, version);
   const { form } = draft;
   const values = useWatch({ control: form.control });
+  const handled = useHandledMembers(HANDLED_MEMBERS, extensionGroups);
+  const other = useOtherMembers({ draftKey: "hosts/change.other", type: "host", definition: "host.update", handled, current: host });
   const operations = [
     ...buildHostPatch(host, editOfValues(values as Partial<ChangeValues>)),
     ...buildExtensionFieldPatch(host, extensionGroups, values),
+    ...other.operations,
   ];
   const plan = useObjectUpdate("host.update", host, operations);
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(() => plan.update && change.start({ name: host.hostName, update: plan.update }))} noValidate className="flex max-w-xl flex-col gap-8">
+      <form onSubmit={form.handleSubmit(() => other.submit().ok && plan.update && change.start({ name: host.hostName, update: plan.update }))} noValidate className="flex max-w-xl flex-col gap-8">
         <h3>
           {t("hosts.change.heading")} <code>{host.hostName}</code>
         </h3>
@@ -105,6 +112,7 @@ function ChangeForm({
         </Field>
 
         <AddressFields hint={t("hosts.change.addressesHint")} />
+        {other.section}
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 text-sm font-medium">{t("hosts.change.locksTitle")}</legend>
@@ -124,7 +132,7 @@ function ChangeForm({
           ) : (
             <ul className="list-disc pl-5">
               {operations.map((operation, index) => (
-                <li key={index}>{describeHostOperation(operation)}</li>
+                <li key={index}>{other.operations.includes(operation) ? describeMemberOperation(operation) : describeHostOperation(operation)}</li>
               ))}
             </ul>
           )}
@@ -138,9 +146,10 @@ function ChangeForm({
           <SubmitButton pending={change.pending} disabled={!plan.update}>
             {t("hosts.change.submit")}
           </SubmitButton>
-          <ResetButton draft={draft} to={loaded}>
+          <ResetButton draft={draft} to={loaded} dirty={other.dirty} onReset={other.reset}>
             {t("shared.form.discard")}
           </ResetButton>
+          {other.removeUnknown}
         </div>
       </form>
     </FormProvider>
@@ -193,7 +202,7 @@ export function ChangePanel({ name, onNameChange }: PanelProps) {
           <SubmitButton pending={load.pending}>{host ? t("hosts.change.loadAgain") : t("hosts.change.loadHost")}</SubmitButton>
         </div>
       </form>
-      <OperationOutcome operation={load} success={t("hosts.change.loadedSuccess")} />
+      <OperationOutcome among={[load, change]} operation={load} success={t("hosts.change.loadedSuccess")} />
 
       {!host && !load.pending && !load.failure && !load.cancelled && !load.result && (
         <Callout tone="info" title={t("hosts.change.loadPromptTitle")}>
@@ -212,7 +221,7 @@ export function ChangePanel({ name, onNameChange }: PanelProps) {
           extensionNote={extensionFields.note}
         />
       )}
-      <OperationOutcome operation={change} success={t("hosts.change.success", { host: change.variables?.name ?? "the host" })}>
+      <OperationOutcome among={[load, change]} operation={change} success={t("hosts.change.success", { host: change.variables?.name ?? "the host" })}>
         {(changed) => <HostDetails host={changed} />}
       </OperationOutcome>
     </div>

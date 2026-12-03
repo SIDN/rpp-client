@@ -12,16 +12,17 @@ function useKey(key: string): string {
 /**
  * Like `useState`, but the value outlives the screen for as long as the connection does. `override`, when given,
  * replaces what was kept, as when a link names the object to work on. The key decides the type of its value: one key
- * is used for one kind of value only.
+ * is used for one kind of value only. When the key changes, a key with nothing kept starts from `initial`.
  */
 export function useDraftState<T>(key: string, initial: T, override?: T): [T, (value: T) => void] {
   const store = useDraftStore();
   const full = useKey(key);
-  const [fallback] = useState(() => {
+  const [first] = useState(() => {
     if (override !== undefined) store.seed(full, override);
     else if (!store.has(full)) store.seed(full, initial);
-    return override ?? initial;
+    return { key: full, value: override ?? initial };
   });
+  const fallback = full === first.key ? first.value : initial;
   const subscribe = useCallback((listener: () => void) => store.subscribe(full, listener), [store, full]);
   const value = useSyncExternalStore(subscribe, () => (store.has(full) ? (store.get(full) as T) : fallback));
   const setValue = useCallback((next: T) => store.set(full, next), [store, full]);

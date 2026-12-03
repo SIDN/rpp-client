@@ -34,6 +34,10 @@ import { buildRriDomainPatch, describeRriPatchOperation, rriEditOf } from "@/app
 import { RequestContactFields } from "../extensions/denicRri/RequestContactFields";
 import type { RequestContactValues } from "../extensions/denicRri/formValues";
 import { useDomainExtensions } from "./useDomainExtensions";
+import { describeMemberOperation, useHandledMembers, useOtherMembers } from "../dynamic/OtherMembers";
+
+/** The members of `domainName.update` this screen has fields for; the schema's others are offered as generated fields. */
+const HANDLED_MEMBERS = ["name", "uName", "lgr", "dns", "registrant", "contacts", "nameservers", "authInfo", "status", "processes"] as const;
 
 interface ChangeValues extends DomainDataValues, DnssecValues, DnsRecordValues, RequestContactValues, ExtensionFormValues {
   clientStatuses: string[];
@@ -87,7 +91,8 @@ function editOfValues(values: DeepPartial<ChangeValues>) {
 }
 
 /** A line for each operation; those of an extension are described by it. */
-const describe = (operation: PatchOperation) => describeRriPatchOperation(operation) ?? describePatchOperation(operation);
+const describe = (operation: PatchOperation, others: readonly PatchOperation[]) =>
+  others.includes(operation) ? describeMemberOperation(operation) : (describeRriPatchOperation(operation) ?? describePatchOperation(operation));
 
 
 /** `version` names the domain as loaded: what was typed for another name or state of it is not given back. */
@@ -111,16 +116,19 @@ function ChangeForm({
   const { form } = draft;
   const values = useWatch({ control: form.control });
   const { rri } = useDomainExtensions();
+  const handled = useHandledMembers(HANDLED_MEMBERS, extensionGroups);
+  const other = useOtherMembers({ draftKey: "domains/change.other", type: "domainName", definition: "domainName.update", handled, current: domain });
   const operations = [
     ...buildDomainPatch(domain, editOfValues(values)),
     ...(rri ? buildRriDomainPatch(domain, { generalRequest: values.generalRequest ?? "", abuse: values.abuse ?? "" }) : []),
     ...buildExtensionFieldPatch(domain, extensionGroups, values),
+    ...other.operations,
   ];
   const plan = useObjectUpdate("domainName.update", domain, operations);
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(() => plan.update && change.start({ name: domain.name, update: plan.update }))} noValidate className="flex max-w-xl flex-col gap-6">
+      <form onSubmit={form.handleSubmit(() => other.submit().ok && plan.update && change.start({ name: domain.name, update: plan.update }))} noValidate className="flex max-w-xl flex-col gap-6">
         <h3>
           {t("domains.change.heading")} <code>{domain.name}</code>
         </h3>
@@ -137,6 +145,7 @@ function ChangeForm({
         </fieldset>
 
         <DnssecFields domainName={domain.name} />
+        {other.section}
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 text-sm font-medium">{t("domains.change.transferPasswordLegend")}</legend>
@@ -160,7 +169,7 @@ function ChangeForm({
           ) : (
             <ul className="list-disc pl-5">
               {operations.map((operation, index) => (
-                <li key={index} className="break-words">{describe(operation)}</li>
+                <li key={index} className="break-words">{describe(operation, other.operations)}</li>
               ))}
             </ul>
           )}
@@ -174,9 +183,10 @@ function ChangeForm({
           <SubmitButton pending={change.pending} disabled={!plan.update}>
             {t("domains.change.save")}
           </SubmitButton>
-          <ResetButton draft={draft} to={loaded}>
+          <ResetButton draft={draft} to={loaded} dirty={other.dirty} onReset={other.reset}>
             {t("shared.form.discard")}
           </ResetButton>
+          {other.removeUnknown}
         </div>
       </form>
     </FormProvider>
@@ -226,7 +236,7 @@ export function ChangePanel({ name, onNameChange }: PanelProps) {
           <SubmitButton pending={load.pending}>{domain ? t("domains.change.loadAgain") : t("domains.change.loadDomain")}</SubmitButton>
         </div>
       </form>
-      <OperationOutcome operation={load} success={t("domains.change.loaded")} />
+      <OperationOutcome among={[load, change]} operation={load} success={t("domains.change.loaded")} />
 
       {!domain && !load.pending && !load.failure && !load.cancelled && !load.result && (
         <Callout tone="info" title={t("domains.change.loadCallout")}>
@@ -245,7 +255,7 @@ export function ChangePanel({ name, onNameChange }: PanelProps) {
           extensionNote={extensionFields.note}
         />
       )}
-      <OperationOutcome operation={change} success={t("domains.change.success", { name: change.variables?.name ?? t("domains.name.generic") })}>
+      <OperationOutcome among={[load, change]} operation={change} success={t("domains.change.success", { name: change.variables?.name ?? t("domains.name.generic") })}>
         {(changed) => <DomainDetails domain={changed} />}
       </OperationOutcome>
     </div>

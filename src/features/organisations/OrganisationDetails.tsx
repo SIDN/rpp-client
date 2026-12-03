@@ -1,3 +1,4 @@
+import { MemberRows } from "@/features/dynamic/ObjectView";
 import { t } from "@/i18n";
 import { contactLinksOf, roleStatusesOf, rolesOf } from "@/application/organisations/organisationData";
 import { cardDataOf } from "@/application/organisations/card";
@@ -5,7 +6,7 @@ import { DefinitionList, DefinitionRow, Nothing } from "@/components/common/defi
 import { StatusLabel } from "@/components/protocol/protocol-badges";
 import { isJsonObject } from "@/rpp/core/types/json";
 import type { Organisation } from "@/rpp/core/types/objects";
-import { JsonView, OtherMembers, Provisioning } from "../shared/objectParts";
+import { JsonView, Provisioning } from "../shared/objectParts";
 import { StatusList } from "./parts";
 
 const MODELLED = new Set(["@type", "id", "provMetadata", "status", "roles", "parent", "contactInfo", "contacts", "users", "processes"]);
@@ -100,11 +101,7 @@ export function OrganisationDetails({ organisation }: { organisation: Organisati
             </ul>
           )}
         </DefinitionRow>
-        {others.length > 0 && (
-          <DefinitionRow term={t("organisations.details.otherMembers")}>
-            <OtherMembers members={others} />
-          </DefinitionRow>
-        )}
+        <MemberRows type={"organisation"} members={others} />
       </DefinitionList>
 
       <JsonView label={t("organisations.details.rawOrganisation")} value={organisation} />

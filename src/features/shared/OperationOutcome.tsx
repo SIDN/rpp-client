@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ExchangeLinks } from "@/components/protocol/ExchangeLinks";
 import { FailureView } from "@/components/protocol/FailureView";
 import { ResultCodeChip } from "@/components/protocol/protocol-badges";
+import { latestOf } from "./useOperation";
 import { RequestProgress } from "@/components/protocol/RequestProgress";
 import { Badge } from "@/components/ui/badge";
 import { Callout } from "@/components/ui/callout";
@@ -73,14 +74,21 @@ export function OperationOutcome<Variables, Data>({
   operation,
   success,
   children,
+  among,
 }: {
   operation: Operation<Variables, Data>;
   /** One sentence, in the tense of a thing that is done. */
   success: string;
   children?: (data: Data) => ReactNode;
+  /**
+   * The operations of the screen whose outcomes take the same place: only the one started last is shown, so that two
+   * results are never on the screen at once.
+   */
+  among?: readonly { order: number | undefined }[];
 }) {
   const { activity, pending, failure, cancelled, result } = operation;
   if (!pending && !activity && !failure && !cancelled && !result) return null;
+  if (among && latestOf(...among)?.order !== operation.order) return null;
   // The exchange the answer names is always linked, also when the activity log no longer holds it.
   const named = result?.meta.exchangeId ?? (failure && "exchangeId" in failure ? failure.exchangeId : undefined);
   const exchangeIds = named === undefined || operation.exchangeIds.includes(named) ? operation.exchangeIds : [...operation.exchangeIds, named];

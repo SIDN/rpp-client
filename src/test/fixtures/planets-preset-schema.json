@@ -1,0 +1,4076 @@
+{
+  "$defs": {
+    "Address": {
+      "description": "A postal address for the Card's entity.",
+      "properties": {
+        "@type": {
+          "const": "Address",
+          "type": "string"
+        },
+        "components": {
+          "allOf": [
+            {
+              "contains": {
+                "properties": {
+                  "kind": {
+                    "const": "locality"
+                  }
+                }
+              },
+              "maxContains": 1,
+              "minContains": 1
+            },
+            {
+              "contains": {
+                "properties": {
+                  "kind": {
+                    "const": "region"
+                  }
+                }
+              },
+              "maxContains": 1,
+              "minContains": 0
+            },
+            {
+              "contains": {
+                "properties": {
+                  "kind": {
+                    "const": "postcode"
+                  }
+                }
+              },
+              "maxContains": 1,
+              "minContains": 0
+            }
+          ],
+          "description": "Exactly one locality, at most one region and postcode. The order of the street lines (name) is significant.",
+          "items": {
+            "$ref": "#/$defs/AddressComponent"
+          },
+          "type": "array"
+        },
+        "countryCode": {
+          "description": "A two-character ISO 3166-1 alpha-2 country code.",
+          "pattern": "^[A-Z]{2}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "components",
+        "countryCode"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "AddressComponent": {
+      "description": "A single component of a Card's address, such as locality or postcode.",
+      "properties": {
+        "@type": {
+          "const": "AddressComponent",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/AddressComponentKind"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "AddressComponentKind": {
+      "description": "Kind of an address component.",
+      "enum": [
+        "name",
+        "locality",
+        "region",
+        "postcode"
+      ],
+      "type": "string"
+    },
+    "Card": {
+      "description": "JSContact Card object (version 2.0), per the RPP JSContact Profile\n(draft-wullink-rpp-jscontact-profile-02).",
+      "properties": {
+        "@type": {
+          "const": "Card",
+          "type": "string"
+        },
+        "addresses": {
+          "$ref": "#/$defs/RecordAddress"
+        },
+        "emails": {
+          "$ref": "#/$defs/RecordEmailAddress"
+        },
+        "kind": {
+          "$ref": "#/$defs/CardKind"
+        },
+        "language": {
+          "pattern": "^[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*$",
+          "type": "string"
+        },
+        "links": {
+          "$ref": "#/$defs/RecordLink"
+        },
+        "localizations": {
+          "$ref": "#/$defs/RecordLocalization"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "organizations": {
+          "$ref": "#/$defs/RecordOrganization"
+        },
+        "phones": {
+          "$ref": "#/$defs/RecordPhone"
+        },
+        "version": {
+          "const": "2.0",
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "version"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "CardKind": {
+      "description": "Kind of entity the Card represents.",
+      "enum": [
+        "individual",
+        "org"
+      ],
+      "type": "string"
+    },
+    "EmailAddress": {
+      "description": "An email address for the Card's entity.",
+      "properties": {
+        "@type": {
+          "const": "EmailAddress",
+          "type": "string"
+        },
+        "address": {
+          "format": "email",
+          "type": "string"
+        }
+      },
+      "required": [
+        "address"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "Link": {
+      "description": "A link related to the Card's entity.",
+      "properties": {
+        "@type": {
+          "const": "Link",
+          "type": "string"
+        },
+        "kind": {
+          "const": "contact",
+          "type": "string"
+        },
+        "uri": {
+          "format": "uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "uri"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "Localization": {
+      "description": "A fully expanded localized variant of a Card. Keys of the form key1/key2 are not allowed.",
+      "properties": {
+        "addresses": {
+          "$ref": "#/$defs/RecordAddress"
+        },
+        "emails": {
+          "$ref": "#/$defs/RecordEmailAddress"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "organizations": {
+          "$ref": "#/$defs/RecordOrganization"
+        }
+      },
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "Name": {
+      "description": "The name of the entity represented by the Card.",
+      "properties": {
+        "@type": {
+          "const": "Name",
+          "type": "string"
+        },
+        "full": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "full"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "Organization": {
+      "description": "An organization the Card's entity is associated with.",
+      "properties": {
+        "@type": {
+          "const": "Organization",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "Phone": {
+      "description": "A phone number for the Card's entity.",
+      "properties": {
+        "@type": {
+          "const": "Phone",
+          "type": "string"
+        },
+        "features": {
+          "$ref": "#/$defs/PhoneFeatures",
+          "description": "Absent means the number MUST be treated as a voice number."
+        },
+        "number": {
+          "description": "A tel URI of the rpp-telephone-uri rule: tel:+CC.number with an optional ;ext=digits, at most 15 digits in the country code and number.",
+          "pattern": "^tel:\\+(?=[0-9.]{3,16}(;|$))[0-9]{1,3}\\.[0-9]{1,14}(;ext=[0-9]+)?$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "number"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "PhoneFeatures": {
+      "description": "Feature flags for a phone number.",
+      "properties": {
+        "fax": {
+          "const": true,
+          "type": "boolean"
+        },
+        "voice": {
+          "const": true,
+          "type": "boolean"
+        }
+      },
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "RecordAddress": {
+      "description": "The key addr holds the preferred postal address.",
+      "properties": {
+        "addr": {
+          "$ref": "#/$defs/Address"
+        }
+      },
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "RecordEmailAddress": {
+      "description": "The key email holds the preferred address, email-1 and so on the additional ones, without gaps.",
+      "patternProperties": {
+        "^email(-[1-9][0-9]*)?$": {
+          "$ref": "#/$defs/EmailAddress"
+        }
+      },
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "RecordLink": {
+      "description": "The key url holds a contact URL without kind, contact-uri a contact URI with kind contact.",
+      "properties": {
+        "contact-uri": {
+          "$ref": "#/$defs/Link",
+          "required": [
+            "kind"
+          ]
+        },
+        "url": {
+          "$ref": "#/$defs/Link",
+          "not": {
+            "required": [
+              "kind"
+            ]
+          }
+        }
+      },
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "RecordLocalization": {
+      "description": "Localized variants, keyed by a BCP 47 language tag.",
+      "propertyNames": {
+        "pattern": "^[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*$"
+      },
+      "type": "object",
+      "unevaluatedProperties": {
+        "$ref": "#/$defs/Localization"
+      }
+    },
+    "RecordOrganization": {
+      "description": "The key org holds the preferred organization.",
+      "properties": {
+        "org": {
+          "$ref": "#/$defs/Organization"
+        }
+      },
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "RecordPhone": {
+      "description": "The keys voice and fax hold the preferred numbers, voice-1, fax-1 and so on the additional ones, without gaps.",
+      "patternProperties": {
+        "^(voice|fax)(-[1-9][0-9]*)?$": {
+          "$ref": "#/$defs/Phone"
+        }
+      },
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "atmosphere": {
+      "properties": {
+        "@type": {
+          "const": "atmosphere",
+          "type": "string"
+        },
+        "dominantGas": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "pressure": {
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "@type",
+        "pressure"
+      ],
+      "type": "object"
+    },
+    "authInfo.create": {
+      "properties": {
+        "@type": {
+          "const": "authInfo",
+          "type": "string"
+        },
+        "authdata": {
+          "type": "string",
+          "writeOnly": true
+        },
+        "method": {
+          "type": "string",
+          "writeOnly": true
+        }
+      },
+      "required": [
+        "@type",
+        "method",
+        "authdata"
+      ],
+      "type": "object"
+    },
+    "authInfo.read": {
+      "properties": {
+        "@type": {
+          "const": "authInfo",
+          "readOnly": true,
+          "type": "string"
+        },
+        "authdata": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "method": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "method",
+        "authdata"
+      ],
+      "type": "object"
+    },
+    "autoRenewalMessage.read": {
+      "properties": {
+        "@type": {
+          "const": "autoRenewalMessage",
+          "readOnly": true,
+          "type": "string"
+        },
+        "expiryDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "objectId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "objectType": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "renewalDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "renewalDate",
+        "expiryDate"
+      ],
+      "type": "object"
+    },
+    "baseAvailability.read": {
+      "properties": {
+        "@type": {
+          "const": "baseAvailability",
+          "readOnly": true,
+          "type": "string"
+        },
+        "available": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "reason": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "available"
+      ],
+      "type": "object"
+    },
+    "baseMessage.read": {
+      "properties": {
+        "@type": {
+          "const": "baseMessage",
+          "readOnly": true,
+          "type": "string"
+        },
+        "objectId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "objectType": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "baseProcess.read": {
+      "properties": {
+        "@type": {
+          "const": "baseProcess",
+          "readOnly": true,
+          "type": "string"
+        },
+        "processId": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "clientIdentifier": {
+      "maxLength": 16,
+      "minLength": 3,
+      "pattern": "^\\S+( \\S+)*$",
+      "type": "string"
+    },
+    "contact.create": {
+      "properties": {
+        "@type": {
+          "const": "contact",
+          "type": "string"
+        },
+        "authInfo": {
+          "$ref": "#/$defs/authInfo.create"
+        },
+        "contactInfo": {
+          "$ref": "#/$defs/Card"
+        },
+        "disclose": {
+          "$ref": "#/$defs/disclose.read"
+        },
+        "id": {
+          "$ref": "#/$defs/identifier",
+          "writeOnly": true
+        },
+        "status": {
+          "items": {
+            "$ref": "#/$defs/contactStatus.create"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type",
+        "id",
+        "contactInfo"
+      ],
+      "type": "object"
+    },
+    "contact.read": {
+      "properties": {
+        "@type": {
+          "const": "contact",
+          "readOnly": true,
+          "type": "string"
+        },
+        "authInfo": {
+          "$ref": "#/$defs/authInfo.read"
+        },
+        "contactInfo": {
+          "$ref": "#/$defs/Card"
+        },
+        "disclose": {
+          "$ref": "#/$defs/disclose.read"
+        },
+        "id": {
+          "$ref": "#/$defs/identifier",
+          "readOnly": true
+        },
+        "processes": {
+          "$ref": "#/$defs/processes.read",
+          "readOnly": true
+        },
+        "provMetadata": {
+          "$ref": "#/$defs/provMetadata.read",
+          "readOnly": true
+        },
+        "status": {
+          "items": {
+            "$ref": "#/$defs/contactStatus.read"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type",
+        "id",
+        "provMetadata",
+        "status",
+        "contactInfo"
+      ],
+      "type": "object"
+    },
+    "contact.reference": {
+      "properties": {
+        "@type": {
+          "const": "contact",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/identifier"
+        }
+      },
+      "required": [
+        "@type",
+        "id"
+      ],
+      "type": "object"
+    },
+    "contact.update": {
+      "properties": {
+        "@type": {
+          "const": "contact",
+          "type": "string"
+        },
+        "authInfo": {
+          "$ref": "#/$defs/authInfo.create"
+        },
+        "contactInfo": {
+          "$ref": "#/$defs/Card"
+        },
+        "disclose": {
+          "$ref": "#/$defs/disclose.read"
+        },
+        "status": {
+          "items": {
+            "$ref": "#/$defs/contactStatus.create"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type",
+        "contactInfo"
+      ],
+      "type": "object"
+    },
+    "contactAvailability.read": {
+      "properties": {
+        "@type": {
+          "const": "contactAvailability",
+          "readOnly": true,
+          "type": "string"
+        },
+        "available": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "reason": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "available"
+      ],
+      "type": "object"
+    },
+    "contactStatus.create": {
+      "properties": {
+        "@type": {
+          "const": "contactStatus",
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "clientDeleteProhibited",
+            "clientTransferProhibited",
+            "clientUpdateProhibited"
+          ],
+          "type": "string",
+          "writeOnly": true
+        },
+        "reason": {
+          "type": "string",
+          "writeOnly": true
+        }
+      },
+      "required": [
+        "@type",
+        "label"
+      ],
+      "type": "object"
+    },
+    "contactStatus.read": {
+      "properties": {
+        "@type": {
+          "const": "contactStatus",
+          "readOnly": true,
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "clientDeleteProhibited",
+            "serverDeleteProhibited",
+            "clientTransferProhibited",
+            "serverTransferProhibited",
+            "clientUpdateProhibited",
+            "serverUpdateProhibited",
+            "linked",
+            "ok",
+            "pendingCreate",
+            "pendingDelete",
+            "pendingTransfer",
+            "pendingUpdate"
+          ],
+          "readOnly": true,
+          "type": "string"
+        },
+        "reason": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "label"
+      ],
+      "type": "object"
+    },
+    "createProcess.create": {
+      "properties": {
+        "@type": {
+          "const": "createProcess",
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "createProcess.read": {
+      "properties": {
+        "@type": {
+          "const": "createProcess",
+          "readOnly": true,
+          "type": "string"
+        },
+        "processId": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "createProcess.reference": {
+      "properties": {
+        "@type": {
+          "const": "createProcess",
+          "type": "string"
+        },
+        "processId": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "processId"
+      ],
+      "type": "object"
+    },
+    "disclose.read": {
+      "properties": {
+        "@type": {
+          "const": "disclose",
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "discovery.read": {
+      "properties": {
+        "@type": {
+          "const": "discovery",
+          "readOnly": true,
+          "type": "string"
+        },
+        "datetime": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "environment": {
+          "$ref": "#/$defs/discoveryEnvironment.read",
+          "readOnly": true
+        },
+        "extensions": {
+          "items": {
+            "$ref": "#/$defs/extension.read"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "idnLgr": {
+          "items": {
+            "$ref": "#/$defs/discoveryIdnLgr.read"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "links": {
+          "items": {
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "object": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "object"
+            ],
+            "type": "object"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "notices": {
+          "items": {
+            "$ref": "#/$defs/discoveryNotice.read"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "objects": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "readOnly": true,
+          "type": "array"
+        },
+        "presets": {
+          "items": {
+            "$ref": "#/$defs/preset.read",
+            "required": [
+              "extensions",
+              "profiles",
+              "boundProfiles"
+            ]
+          },
+          "minItems": 1,
+          "readOnly": true,
+          "type": "array"
+        },
+        "profiles": {
+          "items": {
+            "$ref": "#/$defs/profile.reference"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "tlds": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "readOnly": true,
+          "type": "array"
+        },
+        "versions": {
+          "items": {
+            "$ref": "#/$defs/discoveryVersion.read"
+          },
+          "minItems": 1,
+          "readOnly": true,
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type",
+        "versions",
+        "environment",
+        "tlds",
+        "presets",
+        "objects",
+        "datetime"
+      ],
+      "type": "object"
+    },
+    "discoveryEnvironment.read": {
+      "properties": {
+        "@type": {
+          "const": "discoveryEnvironment",
+          "readOnly": true,
+          "type": "string"
+        },
+        "name": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "status": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "name",
+        "status"
+      ],
+      "type": "object"
+    },
+    "discoveryIdnLgr.read": {
+      "properties": {
+        "@type": {
+          "const": "discoveryIdnLgr",
+          "readOnly": true,
+          "type": "string"
+        },
+        "default": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "name": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "tld": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "readOnly": true,
+          "type": "array"
+        },
+        "url": {
+          "format": "uri",
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "tld",
+        "name",
+        "url",
+        "default"
+      ],
+      "type": "object"
+    },
+    "discoveryNotice.read": {
+      "properties": {
+        "@type": {
+          "const": "discoveryNotice",
+          "readOnly": true,
+          "type": "string"
+        },
+        "pubTime": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "text": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "pubTime",
+        "text"
+      ],
+      "type": "object"
+    },
+    "discoveryVersion.read": {
+      "properties": {
+        "@type": {
+          "const": "discoveryVersion",
+          "readOnly": true,
+          "type": "string"
+        },
+        "baseUrl": {
+          "format": "uri",
+          "readOnly": true,
+          "type": "string"
+        },
+        "version": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "version",
+        "baseUrl"
+      ],
+      "type": "object"
+    },
+    "dnsControls.create": {
+      "properties": {
+        "@type": {
+          "const": "dnsControls",
+          "type": "string"
+        },
+        "maxSigLifetime": {
+          "additionalProperties": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "type": "object"
+        },
+        "ttl": {
+          "additionalProperties": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "dnsControls.read": {
+      "properties": {
+        "@type": {
+          "const": "dnsControls",
+          "readOnly": true,
+          "type": "string"
+        },
+        "maxSigLifetime": {
+          "additionalProperties": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "type": "object"
+        },
+        "ttl": {
+          "additionalProperties": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "dnsData.create": {
+      "properties": {
+        "@type": {
+          "const": "dnsData",
+          "type": "string"
+        },
+        "controls": {
+          "$ref": "#/$defs/dnsControls.create"
+        },
+        "records": {
+          "items": {
+            "$ref": "#/$defs/dnsRecord.create"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "dnsData.read": {
+      "properties": {
+        "@type": {
+          "const": "dnsData",
+          "readOnly": true,
+          "type": "string"
+        },
+        "controls": {
+          "$ref": "#/$defs/dnsControls.read"
+        },
+        "records": {
+          "items": {
+            "$ref": "#/$defs/dnsRecord.read"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "dnsRecord.create": {
+      "properties": {
+        "@type": {
+          "const": "dnsRecord",
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "rdata": {
+          "type": "object",
+          "unevaluatedProperties": true
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "name",
+        "type",
+        "rdata"
+      ],
+      "type": "object"
+    },
+    "dnsRecord.read": {
+      "properties": {
+        "@type": {
+          "const": "dnsRecord",
+          "readOnly": true,
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "rdata": {
+          "type": "object",
+          "unevaluatedProperties": true
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "name",
+        "type",
+        "rdata"
+      ],
+      "type": "object"
+    },
+    "domainCreateProcess.create": {
+      "properties": {
+        "@type": {
+          "const": "domainCreateProcess",
+          "type": "string"
+        },
+        "period": {
+          "$ref": "#/$defs/period.create",
+          "writeOnly": true
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "domainCreateProcess.read": {
+      "properties": {
+        "@type": {
+          "const": "domainCreateProcess",
+          "readOnly": true,
+          "type": "string"
+        },
+        "period": {
+          "$ref": "#/$defs/period.read",
+          "readOnly": true
+        },
+        "processId": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "domainCreateProcess.reference": {
+      "properties": {
+        "@type": {
+          "const": "domainCreateProcess",
+          "type": "string"
+        },
+        "processId": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "processId"
+      ],
+      "type": "object"
+    },
+    "domainName.create": {
+      "properties": {
+        "@type": {
+          "const": "domainName",
+          "type": "string"
+        },
+        "authInfo": {
+          "$ref": "#/$defs/authInfo.create"
+        },
+        "contacts": {
+          "items": {
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "object": {
+                "$ref": "#/$defs/contact.reference"
+              }
+            },
+            "required": [
+              "label",
+              "object"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "dns": {
+          "$ref": "#/$defs/dnsData.create"
+        },
+        "lgr": {
+          "type": "string",
+          "writeOnly": true
+        },
+        "name": {
+          "format": "hostname",
+          "type": "string",
+          "writeOnly": true
+        },
+        "nameservers": {
+          "items": {
+            "$ref": "#/$defs/host.reference"
+          },
+          "type": "array"
+        },
+        "processes": {
+          "properties": {
+            "@type": {
+              "const": "processes",
+              "type": "string"
+            },
+            "createProcess": {
+              "items": {
+                "$ref": "#/$defs/domainCreateProcess.create"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "@type"
+          ],
+          "type": "object"
+        },
+        "registrant": {
+          "$ref": "#/$defs/contact.reference"
+        },
+        "status": {
+          "items": {
+            "$ref": "#/$defs/domainStatus.create"
+          },
+          "type": "array"
+        },
+        "uName": {
+          "type": "string",
+          "writeOnly": true
+        }
+      },
+      "required": [
+        "@type",
+        "name"
+      ],
+      "type": "object"
+    },
+    "domainName.read": {
+      "properties": {
+        "@type": {
+          "const": "domainName",
+          "readOnly": true,
+          "type": "string"
+        },
+        "authInfo": {
+          "$ref": "#/$defs/authInfo.read"
+        },
+        "contacts": {
+          "items": {
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "object": {
+                "$ref": "#/$defs/contact.reference"
+              }
+            },
+            "required": [
+              "label",
+              "object"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "dns": {
+          "$ref": "#/$defs/dnsData.read"
+        },
+        "expiryDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "lgr": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "name": {
+          "format": "hostname",
+          "readOnly": true,
+          "type": "string"
+        },
+        "nameservers": {
+          "items": {
+            "$ref": "#/$defs/host.reference"
+          },
+          "type": "array"
+        },
+        "processes": {
+          "$ref": "#/$defs/processes.read",
+          "readOnly": true
+        },
+        "provMetadata": {
+          "$ref": "#/$defs/provMetadata.read",
+          "readOnly": true
+        },
+        "registrant": {
+          "$ref": "#/$defs/contact.reference"
+        },
+        "status": {
+          "items": {
+            "$ref": "#/$defs/domainStatus.read"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "subordinateHosts": {
+          "items": {
+            "$ref": "#/$defs/host.reference"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "uName": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "name",
+        "provMetadata",
+        "status"
+      ],
+      "type": "object"
+    },
+    "domainName.reference": {
+      "properties": {
+        "@type": {
+          "const": "domainName",
+          "type": "string"
+        },
+        "name": {
+          "format": "hostname",
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "name"
+      ],
+      "type": "object"
+    },
+    "domainName.update": {
+      "properties": {
+        "@type": {
+          "const": "domainName",
+          "type": "string"
+        },
+        "authInfo": {
+          "$ref": "#/$defs/authInfo.create"
+        },
+        "contacts": {
+          "items": {
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "object": {
+                "$ref": "#/$defs/contact.reference"
+              }
+            },
+            "required": [
+              "label",
+              "object"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "dns": {
+          "$ref": "#/$defs/dnsData.create"
+        },
+        "nameservers": {
+          "items": {
+            "$ref": "#/$defs/host.reference"
+          },
+          "type": "array"
+        },
+        "registrant": {
+          "$ref": "#/$defs/contact.reference"
+        },
+        "status": {
+          "items": {
+            "$ref": "#/$defs/domainStatus.create"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "domainNameAvailability.read": {
+      "properties": {
+        "@type": {
+          "const": "domainNameAvailability",
+          "readOnly": true,
+          "type": "string"
+        },
+        "available": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "reason": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "available"
+      ],
+      "type": "object"
+    },
+    "domainStatus.create": {
+      "properties": {
+        "@type": {
+          "const": "domainStatus",
+          "type": "string"
+        },
+        "due": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "clientDeleteProhibited",
+            "clientHold",
+            "clientRenewProhibited",
+            "clientTransferProhibited",
+            "clientUpdateProhibited"
+          ],
+          "type": "string",
+          "writeOnly": true
+        },
+        "reason": {
+          "type": "string",
+          "writeOnly": true
+        }
+      },
+      "required": [
+        "@type",
+        "label"
+      ],
+      "type": "object"
+    },
+    "domainStatus.read": {
+      "properties": {
+        "@type": {
+          "const": "domainStatus",
+          "readOnly": true,
+          "type": "string"
+        },
+        "due": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "clientDeleteProhibited",
+            "serverDeleteProhibited",
+            "clientHold",
+            "serverHold",
+            "clientRenewProhibited",
+            "serverRenewProhibited",
+            "clientTransferProhibited",
+            "serverTransferProhibited",
+            "clientUpdateProhibited",
+            "serverUpdateProhibited",
+            "inactive",
+            "ok",
+            "pendingCreate",
+            "pendingDelete",
+            "pendingRenew",
+            "pendingTransfer",
+            "pendingUpdate",
+            "rgpAddPeriod",
+            "rgpAutoRenewPeriod",
+            "rgpRenewPeriod",
+            "rgpTransferPeriod",
+            "rgpRedemptionPeriod",
+            "rgpPendingRestore",
+            "rgpPendingDelete"
+          ],
+          "readOnly": true,
+          "type": "string"
+        },
+        "reason": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "label"
+      ],
+      "type": "object"
+    },
+    "domainTransferProcess.create": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "transferDir": {
+                "const": "push"
+              }
+            },
+            "required": [
+              "transferDir"
+            ]
+          },
+          "then": {
+            "required": [
+              "gainingClientId"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "transferDir": {
+                "const": "pull"
+              }
+            },
+            "required": [
+              "transferDir"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "gainingClientId"
+              ]
+            }
+          }
+        }
+      ],
+      "properties": {
+        "@type": {
+          "const": "domainTransferProcess",
+          "type": "string"
+        },
+        "gainingClientId": {
+          "$ref": "#/$defs/clientIdentifier",
+          "writeOnly": true
+        },
+        "transferDir": {
+          "enum": [
+            "pull",
+            "push"
+          ],
+          "type": "string",
+          "writeOnly": true
+        },
+        "transferPeriod": {
+          "$ref": "#/$defs/period.create",
+          "writeOnly": true
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "domainTransferProcess.read": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "transferDir": {
+                "const": "push"
+              }
+            },
+            "required": [
+              "transferDir"
+            ]
+          },
+          "then": {
+            "required": [
+              "gainingClientId"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "transferDir": {
+                "const": "pull"
+              }
+            },
+            "required": [
+              "transferDir"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "gainingClientId"
+              ]
+            }
+          }
+        }
+      ],
+      "properties": {
+        "@type": {
+          "const": "domainTransferProcess",
+          "readOnly": true,
+          "type": "string"
+        },
+        "actClientId": {
+          "$ref": "#/$defs/clientIdentifier",
+          "readOnly": true
+        },
+        "actionDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "expiryDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "gainingClientId": {
+          "$ref": "#/$defs/clientIdentifier",
+          "readOnly": true
+        },
+        "processId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "reqClientId": {
+          "$ref": "#/$defs/clientIdentifier",
+          "readOnly": true
+        },
+        "requestDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "trStatus": {
+          "enum": [
+            "pending",
+            "clientApproved",
+            "clientCancelled",
+            "clientRejected",
+            "serverApproved",
+            "serverCancelled"
+          ],
+          "readOnly": true,
+          "type": "string"
+        },
+        "transferDir": {
+          "enum": [
+            "pull",
+            "push"
+          ],
+          "readOnly": true,
+          "type": "string"
+        },
+        "transferPeriod": {
+          "$ref": "#/$defs/period.read",
+          "readOnly": true
+        }
+      },
+      "required": [
+        "@type",
+        "trStatus",
+        "reqClientId",
+        "requestDate",
+        "actClientId",
+        "actionDate"
+      ],
+      "type": "object"
+    },
+    "domainTransferProcess.reference": {
+      "properties": {
+        "@type": {
+          "const": "domainTransferProcess",
+          "type": "string"
+        },
+        "processId": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "processId"
+      ],
+      "type": "object"
+    },
+    "domainTransferProcess.transferReject": {
+      "properties": {
+        "@type": {
+          "const": "domainTransferProcess",
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "expirationDeletionMessage.read": {
+      "properties": {
+        "@type": {
+          "const": "expirationDeletionMessage",
+          "readOnly": true,
+          "type": "string"
+        },
+        "deletionDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "objectId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "objectType": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "deletionDate"
+      ],
+      "type": "object"
+    },
+    "ext.atmosphere.planet.create": {
+      "properties": {
+        "atmosphere": {
+          "$ref": "#/$defs/atmosphere"
+        }
+      },
+      "type": "object"
+    },
+    "ext.atmosphere.planet.read": {
+      "properties": {
+        "atmosphere": {
+          "$ref": "#/$defs/atmosphere"
+        }
+      },
+      "type": "object"
+    },
+    "ext.atmosphere.planet.update": {
+      "properties": {
+        "atmosphere": {
+          "$ref": "#/$defs/atmosphere"
+        }
+      },
+      "type": "object"
+    },
+    "ext.orbit.satellite.create": {
+      "properties": {
+        "orbit": {
+          "$ref": "#/$defs/orbit"
+        }
+      },
+      "type": "object"
+    },
+    "ext.orbit.satellite.read": {
+      "properties": {
+        "orbit": {
+          "$ref": "#/$defs/orbit"
+        }
+      },
+      "type": "object"
+    },
+    "ext.orbit.satellite.update": {
+      "properties": {
+        "orbit": {
+          "$ref": "#/$defs/orbit"
+        }
+      },
+      "type": "object"
+    },
+    "extension.read": {
+      "properties": {
+        "@type": {
+          "const": "extension",
+          "readOnly": true,
+          "type": "string"
+        },
+        "id": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "name": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "readOnly": true,
+          "type": "string"
+        },
+        "version": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "name",
+        "id",
+        "version",
+        "url"
+      ],
+      "type": "object"
+    },
+    "host.create": {
+      "properties": {
+        "@type": {
+          "const": "host",
+          "type": "string"
+        },
+        "dns": {
+          "$ref": "#/$defs/dnsData.create"
+        },
+        "hostName": {
+          "format": "hostname",
+          "type": "string"
+        },
+        "status": {
+          "items": {
+            "$ref": "#/$defs/hostStatus.create"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type",
+        "hostName"
+      ],
+      "type": "object"
+    },
+    "host.read": {
+      "properties": {
+        "@type": {
+          "const": "host",
+          "readOnly": true,
+          "type": "string"
+        },
+        "dns": {
+          "$ref": "#/$defs/dnsData.read"
+        },
+        "hostName": {
+          "format": "hostname",
+          "type": "string"
+        },
+        "processes": {
+          "$ref": "#/$defs/processes.read",
+          "readOnly": true
+        },
+        "provMetadata": {
+          "$ref": "#/$defs/provMetadata.read",
+          "readOnly": true
+        },
+        "status": {
+          "items": {
+            "$ref": "#/$defs/hostStatus.read"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type",
+        "hostName",
+        "provMetadata",
+        "status"
+      ],
+      "type": "object"
+    },
+    "host.reference": {
+      "properties": {
+        "@type": {
+          "const": "host",
+          "type": "string"
+        },
+        "hostName": {
+          "format": "hostname",
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "hostName"
+      ],
+      "type": "object"
+    },
+    "host.update": {
+      "properties": {
+        "@type": {
+          "const": "host",
+          "type": "string"
+        },
+        "dns": {
+          "$ref": "#/$defs/dnsData.create"
+        },
+        "hostName": {
+          "format": "hostname",
+          "type": "string"
+        },
+        "status": {
+          "items": {
+            "$ref": "#/$defs/hostStatus.create"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type",
+        "hostName"
+      ],
+      "type": "object"
+    },
+    "hostAvailability.read": {
+      "properties": {
+        "@type": {
+          "const": "hostAvailability",
+          "readOnly": true,
+          "type": "string"
+        },
+        "available": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "reason": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "available"
+      ],
+      "type": "object"
+    },
+    "hostStatus.create": {
+      "properties": {
+        "@type": {
+          "const": "hostStatus",
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "clientDeleteProhibited",
+            "clientUpdateProhibited"
+          ],
+          "type": "string",
+          "writeOnly": true
+        },
+        "reason": {
+          "type": "string",
+          "writeOnly": true
+        }
+      },
+      "required": [
+        "@type",
+        "label"
+      ],
+      "type": "object"
+    },
+    "hostStatus.read": {
+      "properties": {
+        "@type": {
+          "const": "hostStatus",
+          "readOnly": true,
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "clientDeleteProhibited",
+            "serverDeleteProhibited",
+            "clientUpdateProhibited",
+            "serverUpdateProhibited",
+            "linked",
+            "ok",
+            "pendingCreate",
+            "pendingDelete",
+            "pendingTransfer",
+            "pendingUpdate"
+          ],
+          "readOnly": true,
+          "type": "string"
+        },
+        "reason": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "label"
+      ],
+      "type": "object"
+    },
+    "identifier": {
+      "type": "string"
+    },
+    "message.create": {
+      "properties": {
+        "@type": {
+          "const": "message",
+          "type": "string"
+        },
+        "data": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/reviewResponseMessage.read"
+            },
+            {
+              "$ref": "#/$defs/transferRequestMessage.read"
+            },
+            {
+              "$ref": "#/$defs/transferOutcomeMessage.read"
+            },
+            {
+              "$ref": "#/$defs/expirationDeletionMessage.read"
+            },
+            {
+              "$ref": "#/$defs/autoRenewalMessage.read"
+            },
+            {
+              "$ref": "#/$defs/serviceNoticeMessage.read"
+            }
+          ],
+          "writeOnly": true
+        }
+      },
+      "required": [
+        "@type",
+        "data"
+      ],
+      "type": "object"
+    },
+    "message.query": {
+      "items": {
+        "$ref": "#/$defs/message.read"
+      },
+      "type": "array"
+    },
+    "message.read": {
+      "properties": {
+        "@type": {
+          "const": "message",
+          "readOnly": true,
+          "type": "string"
+        },
+        "creationDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "data": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/reviewResponseMessage.read"
+            },
+            {
+              "$ref": "#/$defs/transferRequestMessage.read"
+            },
+            {
+              "$ref": "#/$defs/transferOutcomeMessage.read"
+            },
+            {
+              "$ref": "#/$defs/expirationDeletionMessage.read"
+            },
+            {
+              "$ref": "#/$defs/autoRenewalMessage.read"
+            },
+            {
+              "$ref": "#/$defs/serviceNoticeMessage.read"
+            }
+          ],
+          "readOnly": true
+        },
+        "id": {
+          "$ref": "#/$defs/identifier",
+          "readOnly": true
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "delivered",
+            "removed"
+          ],
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "id",
+        "creationDate",
+        "status",
+        "data"
+      ],
+      "type": "object"
+    },
+    "message.reference": {
+      "properties": {
+        "@type": {
+          "const": "message",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/identifier",
+          "readOnly": true
+        }
+      },
+      "required": [
+        "@type",
+        "id"
+      ],
+      "type": "object"
+    },
+    "orbit": {
+      "properties": {
+        "@type": {
+          "const": "orbit",
+          "type": "string"
+        },
+        "eccentricity": {
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "inclination": {
+          "maximum": 180,
+          "minimum": 0,
+          "type": "number"
+        },
+        "semiMajorAxis": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "@type",
+        "semiMajorAxis"
+      ],
+      "type": "object"
+    },
+    "organisation.create": {
+      "properties": {
+        "@type": {
+          "const": "organisation",
+          "type": "string"
+        },
+        "contactInfo": {
+          "$ref": "#/$defs/Card"
+        },
+        "contacts": {
+          "items": {
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "object": {
+                "$ref": "#/$defs/contact.reference"
+              }
+            },
+            "required": [
+              "label",
+              "object"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/identifier",
+          "writeOnly": true
+        },
+        "parent": {
+          "$ref": "#/$defs/organisation.reference"
+        },
+        "roles": {
+          "additionalProperties": {
+            "$ref": "#/$defs/organisationRole.create"
+          },
+          "minProperties": 1,
+          "type": "object"
+        },
+        "status": {
+          "items": {
+            "$ref": "#/$defs/organisationStatus.create"
+          },
+          "type": "array"
+        },
+        "users": {
+          "items": {
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "object": {
+                "$ref": "#/$defs/user.reference"
+              }
+            },
+            "required": [
+              "label",
+              "object"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type",
+        "id",
+        "roles"
+      ],
+      "type": "object"
+    },
+    "organisation.read": {
+      "properties": {
+        "@type": {
+          "const": "organisation",
+          "readOnly": true,
+          "type": "string"
+        },
+        "contactInfo": {
+          "$ref": "#/$defs/Card"
+        },
+        "contacts": {
+          "items": {
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "object": {
+                "$ref": "#/$defs/contact.reference"
+              }
+            },
+            "required": [
+              "label",
+              "object"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "id": {
+          "$ref": "#/$defs/identifier",
+          "readOnly": true
+        },
+        "parent": {
+          "$ref": "#/$defs/organisation.reference"
+        },
+        "processes": {
+          "$ref": "#/$defs/processes.read",
+          "readOnly": true
+        },
+        "provMetadata": {
+          "$ref": "#/$defs/provMetadata.read",
+          "readOnly": true
+        },
+        "roles": {
+          "additionalProperties": {
+            "$ref": "#/$defs/organisationRole.read"
+          },
+          "minProperties": 1,
+          "type": "object"
+        },
+        "status": {
+          "items": {
+            "$ref": "#/$defs/organisationStatus.read"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "users": {
+          "items": {
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "object": {
+                "$ref": "#/$defs/user.reference"
+              }
+            },
+            "required": [
+              "label",
+              "object"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type",
+        "id",
+        "provMetadata",
+        "status",
+        "roles"
+      ],
+      "type": "object"
+    },
+    "organisation.reference": {
+      "properties": {
+        "@type": {
+          "const": "organisation",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/identifier"
+        }
+      },
+      "required": [
+        "@type",
+        "id"
+      ],
+      "type": "object"
+    },
+    "organisation.update": {
+      "properties": {
+        "@type": {
+          "const": "organisation",
+          "type": "string"
+        },
+        "contactInfo": {
+          "$ref": "#/$defs/Card"
+        },
+        "contacts": {
+          "items": {
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "object": {
+                "$ref": "#/$defs/contact.reference"
+              }
+            },
+            "required": [
+              "label",
+              "object"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "parent": {
+          "$ref": "#/$defs/organisation.reference"
+        },
+        "roles": {
+          "additionalProperties": {
+            "$ref": "#/$defs/organisationRole.create"
+          },
+          "minProperties": 1,
+          "type": "object"
+        },
+        "status": {
+          "items": {
+            "$ref": "#/$defs/organisationStatus.create"
+          },
+          "type": "array"
+        },
+        "users": {
+          "items": {
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "object": {
+                "$ref": "#/$defs/user.reference"
+              }
+            },
+            "required": [
+              "label",
+              "object"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type",
+        "roles"
+      ],
+      "type": "object"
+    },
+    "organisationRole.create": {
+      "properties": {
+        "@type": {
+          "const": "organisationRole",
+          "type": "string"
+        },
+        "roleId": {
+          "type": "string"
+        },
+        "status": {
+          "items": {
+            "$ref": "#/$defs/organisationRoleStatus.create"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "organisationRole.read": {
+      "properties": {
+        "@type": {
+          "const": "organisationRole",
+          "readOnly": true,
+          "type": "string"
+        },
+        "roleId": {
+          "type": "string"
+        },
+        "status": {
+          "items": {
+            "$ref": "#/$defs/organisationRoleStatus.read"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "organisationRoleStatus.create": {
+      "properties": {
+        "@type": {
+          "const": "organisationRoleStatus",
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "clientLinkProhibited"
+          ],
+          "type": "string",
+          "writeOnly": true
+        },
+        "reason": {
+          "type": "string",
+          "writeOnly": true
+        }
+      },
+      "required": [
+        "@type",
+        "label"
+      ],
+      "type": "object"
+    },
+    "organisationRoleStatus.read": {
+      "properties": {
+        "@type": {
+          "const": "organisationRoleStatus",
+          "readOnly": true,
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "clientLinkProhibited",
+            "serverLinkProhibited",
+            "linked",
+            "ok"
+          ],
+          "readOnly": true,
+          "type": "string"
+        },
+        "reason": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "label"
+      ],
+      "type": "object"
+    },
+    "organisationStatus.create": {
+      "properties": {
+        "@type": {
+          "const": "organisationStatus",
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "hold",
+            "terminated",
+            "clientLinkProhibited",
+            "clientUpdateProhibited",
+            "clientDeleteProhibited"
+          ],
+          "type": "string",
+          "writeOnly": true
+        },
+        "reason": {
+          "type": "string",
+          "writeOnly": true
+        }
+      },
+      "required": [
+        "@type",
+        "label"
+      ],
+      "type": "object"
+    },
+    "organisationStatus.read": {
+      "properties": {
+        "@type": {
+          "const": "organisationStatus",
+          "readOnly": true,
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "ok",
+            "hold",
+            "terminated",
+            "linked",
+            "clientLinkProhibited",
+            "serverLinkProhibited",
+            "clientUpdateProhibited",
+            "serverUpdateProhibited",
+            "clientDeleteProhibited",
+            "serverDeleteProhibited",
+            "pendingCreate",
+            "pendingUpdate",
+            "pendingDelete"
+          ],
+          "readOnly": true,
+          "type": "string"
+        },
+        "reason": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "label"
+      ],
+      "type": "object"
+    },
+    "period.create": {
+      "properties": {
+        "@type": {
+          "const": "period",
+          "type": "string"
+        },
+        "unit": {
+          "enum": [
+            "y",
+            "m"
+          ],
+          "type": "string"
+        },
+        "value": {
+          "maximum": 99,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "@type",
+        "value",
+        "unit"
+      ],
+      "type": "object"
+    },
+    "period.read": {
+      "properties": {
+        "@type": {
+          "const": "period",
+          "readOnly": true,
+          "type": "string"
+        },
+        "unit": {
+          "enum": [
+            "y",
+            "m"
+          ],
+          "type": "string"
+        },
+        "value": {
+          "maximum": 99,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "@type",
+        "value",
+        "unit"
+      ],
+      "type": "object"
+    },
+    "phoneNumber": {
+      "pattern": "^\\+[0-9]{1,3}\\.[0-9]{1,14}(x[0-9]+)?$",
+      "type": "string"
+    },
+    "planet.create": {
+      "allOf": [
+        {
+          "properties": {
+            "@type": {
+              "const": "planet",
+              "type": "string"
+            },
+            "authInfo": {
+              "$ref": "#/$defs/authInfo.create"
+            },
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "mass": {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            "radius": {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            "type": {
+              "$ref": "#/$defs/planetType"
+            }
+          },
+          "required": [
+            "@type",
+            "id",
+            "type",
+            "authInfo"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/ext.atmosphere.planet.create"
+        }
+      ]
+    },
+    "planet.read": {
+      "allOf": [
+        {
+          "properties": {
+            "@type": {
+              "const": "planet",
+              "readOnly": true,
+              "type": "string"
+            },
+            "authInfo": {
+              "$ref": "#/$defs/authInfo.read"
+            },
+            "id": {
+              "$ref": "#/$defs/identifier",
+              "readOnly": true
+            },
+            "mass": {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            "processes": {
+              "$ref": "#/$defs/processes.read",
+              "readOnly": true
+            },
+            "provMetadata": {
+              "$ref": "#/$defs/provMetadata.read",
+              "readOnly": true
+            },
+            "radius": {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            "satellite": {
+              "items": {
+                "$ref": "#/$defs/satellite.reference"
+              },
+              "readOnly": true,
+              "type": "array"
+            },
+            "type": {
+              "$ref": "#/$defs/planetType"
+            }
+          },
+          "required": [
+            "@type",
+            "id",
+            "type",
+            "provMetadata"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/ext.atmosphere.planet.read"
+        }
+      ]
+    },
+    "planet.reference": {
+      "properties": {
+        "@type": {
+          "const": "planet",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/identifier"
+        }
+      },
+      "required": [
+        "@type",
+        "id"
+      ],
+      "type": "object"
+    },
+    "planet.update": {
+      "allOf": [
+        {
+          "properties": {
+            "@type": {
+              "const": "planet",
+              "type": "string"
+            },
+            "authInfo": {
+              "$ref": "#/$defs/authInfo.create"
+            },
+            "mass": {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            "radius": {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            "type": {
+              "$ref": "#/$defs/planetType"
+            }
+          },
+          "required": [
+            "@type",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/ext.atmosphere.planet.update"
+        }
+      ]
+    },
+    "planetAvailability.read": {
+      "properties": {
+        "@type": {
+          "const": "planetAvailability",
+          "readOnly": true,
+          "type": "string"
+        },
+        "available": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "reason": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "available"
+      ],
+      "type": "object"
+    },
+    "planetType": {
+      "enum": [
+        "rocky",
+        "gas-giant",
+        "ice-giant"
+      ],
+      "type": "string"
+    },
+    "preset.read": {
+      "properties": {
+        "@type": {
+          "const": "preset",
+          "readOnly": true,
+          "type": "string"
+        },
+        "basePresets": {
+          "items": {
+            "$ref": "#/$defs/preset.reference"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "boundProfiles": {
+          "items": {
+            "$ref": "#/$defs/profile.reference"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "defaultPreset": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "description": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "extensions": {
+          "items": {
+            "$ref": "#/$defs/extension.read"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "id": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "name": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "profiles": {
+          "items": {
+            "$ref": "#/$defs/profile.reference"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "rppVersion": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "schema": {
+          "additionalProperties": true,
+          "readOnly": true,
+          "type": "object"
+        },
+        "url": {
+          "format": "uri",
+          "readOnly": true,
+          "type": "string"
+        },
+        "version": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "id",
+        "name",
+        "description",
+        "version",
+        "rppVersion",
+        "defaultPreset"
+      ],
+      "type": "object"
+    },
+    "preset.reference": {
+      "properties": {
+        "@type": {
+          "const": "preset",
+          "type": "string"
+        },
+        "id": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "version": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "id",
+        "version"
+      ],
+      "type": "object"
+    },
+    "processes.read": {
+      "properties": {
+        "@type": {
+          "const": "processes",
+          "readOnly": true,
+          "type": "string"
+        },
+        "createProcess": {
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/createProcess.reference"
+              },
+              {
+                "$ref": "#/$defs/domainCreateProcess.reference"
+              }
+            ]
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "renewProcess": {
+          "items": {
+            "$ref": "#/$defs/renewProcess.reference"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "restoreProcess": {
+          "items": {
+            "$ref": "#/$defs/restoreProcess.reference"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "transferProcess": {
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/transferProcess.reference"
+              },
+              {
+                "$ref": "#/$defs/domainTransferProcess.reference"
+              }
+            ]
+          },
+          "readOnly": true,
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "profile.read": {
+      "properties": {
+        "@type": {
+          "const": "profile",
+          "readOnly": true,
+          "type": "string"
+        },
+        "baseProfiles": {
+          "items": {
+            "$ref": "#/$defs/profile.reference"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "description": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "id": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "name": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "requiredExtensions": {
+          "items": {
+            "$ref": "#/$defs/extension.read"
+          },
+          "readOnly": true,
+          "type": "array"
+        },
+        "rppVersion": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "readOnly": true,
+          "type": "string"
+        },
+        "version": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "id",
+        "name",
+        "description",
+        "version",
+        "rppVersion",
+        "url"
+      ],
+      "type": "object"
+    },
+    "profile.reference": {
+      "properties": {
+        "@type": {
+          "const": "profile",
+          "type": "string"
+        },
+        "id": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "version": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "id",
+        "version"
+      ],
+      "type": "object"
+    },
+    "provMetadata.read": {
+      "properties": {
+        "@type": {
+          "const": "provMetadata",
+          "readOnly": true,
+          "type": "string"
+        },
+        "crClientId": {
+          "$ref": "#/$defs/clientIdentifier",
+          "readOnly": true
+        },
+        "crDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "repositoryId": {
+          "$ref": "#/$defs/identifier",
+          "readOnly": true
+        },
+        "spClientId": {
+          "$ref": "#/$defs/clientIdentifier",
+          "readOnly": true
+        },
+        "trDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "upClientId": {
+          "$ref": "#/$defs/clientIdentifier",
+          "readOnly": true
+        },
+        "upDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "spClientId"
+      ],
+      "type": "object"
+    },
+    "renewProcess.create": {
+      "properties": {
+        "@type": {
+          "const": "renewProcess",
+          "type": "string"
+        },
+        "expiryDate": {
+          "format": "date-time",
+          "type": "string",
+          "writeOnly": true
+        },
+        "renewalPeriod": {
+          "$ref": "#/$defs/period.create",
+          "writeOnly": true
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "renewProcess.read": {
+      "properties": {
+        "@type": {
+          "const": "renewProcess",
+          "readOnly": true,
+          "type": "string"
+        },
+        "expiryDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "processId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "renewalPeriod": {
+          "$ref": "#/$defs/period.read",
+          "readOnly": true
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "renewProcess.reference": {
+      "properties": {
+        "@type": {
+          "const": "renewProcess",
+          "type": "string"
+        },
+        "processId": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "processId"
+      ],
+      "type": "object"
+    },
+    "restoreProcess.create": {
+      "properties": {
+        "@type": {
+          "const": "restoreProcess",
+          "type": "string"
+        },
+        "restoreReport": {
+          "$ref": "#/$defs/restoreReport.create"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "restoreProcess.read": {
+      "properties": {
+        "@type": {
+          "const": "restoreProcess",
+          "readOnly": true,
+          "type": "string"
+        },
+        "processId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "reportDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "reportDueDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "requestDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "restoreReport": {
+          "$ref": "#/$defs/restoreReport.read"
+        },
+        "restoreStatus": {
+          "enum": [
+            "pendingRestore",
+            "restored",
+            "rgpPendingDelete"
+          ],
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "restoreStatus"
+      ],
+      "type": "object"
+    },
+    "restoreProcess.reference": {
+      "properties": {
+        "@type": {
+          "const": "restoreProcess",
+          "type": "string"
+        },
+        "processId": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "processId"
+      ],
+      "type": "object"
+    },
+    "restoreProcess.update": {
+      "properties": {
+        "@type": {
+          "const": "restoreProcess",
+          "type": "string"
+        },
+        "restoreReport": {
+          "$ref": "#/$defs/restoreReport.create"
+        }
+      },
+      "required": [
+        "@type",
+        "restoreReport"
+      ],
+      "type": "object"
+    },
+    "restoreReport.create": {
+      "properties": {
+        "@type": {
+          "const": "restoreReport",
+          "type": "string"
+        },
+        "deleteTime": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "other": {
+          "type": "string"
+        },
+        "postData": {
+          "type": "string"
+        },
+        "preData": {
+          "type": "string"
+        },
+        "restoreReason": {
+          "type": "string"
+        },
+        "restoreTime": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "statements": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type",
+        "statements"
+      ],
+      "type": "object"
+    },
+    "restoreReport.read": {
+      "properties": {
+        "@type": {
+          "const": "restoreReport",
+          "readOnly": true,
+          "type": "string"
+        },
+        "deleteTime": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "other": {
+          "type": "string"
+        },
+        "postData": {
+          "type": "string"
+        },
+        "preData": {
+          "type": "string"
+        },
+        "restoreReason": {
+          "type": "string"
+        },
+        "restoreTime": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "statements": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "@type",
+        "statements"
+      ],
+      "type": "object"
+    },
+    "reviewResponseMessage.read": {
+      "properties": {
+        "@type": {
+          "const": "reviewResponseMessage",
+          "readOnly": true,
+          "type": "string"
+        },
+        "approved": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "clientTransactionId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "completionDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "message": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "objectId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "objectType": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "process": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/transferProcess.read"
+            },
+            {
+              "$ref": "#/$defs/domainTransferProcess.read"
+            },
+            {
+              "$ref": "#/$defs/restoreProcess.read"
+            },
+            {
+              "$ref": "#/$defs/renewProcess.read"
+            },
+            {
+              "$ref": "#/$defs/createProcess.read"
+            },
+            {
+              "$ref": "#/$defs/domainCreateProcess.read"
+            }
+          ],
+          "readOnly": true
+        },
+        "serverTransactionId": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "approved",
+        "serverTransactionId",
+        "completionDate",
+        "message"
+      ],
+      "type": "object"
+    },
+    "satellite.create": {
+      "allOf": [
+        {
+          "properties": {
+            "@type": {
+              "const": "satellite",
+              "type": "string"
+            },
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "orbitalPeriod": {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            "planet": {
+              "$ref": "#/$defs/planet.reference"
+            }
+          },
+          "required": [
+            "@type",
+            "id",
+            "planet"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/ext.orbit.satellite.create"
+        }
+      ]
+    },
+    "satellite.read": {
+      "allOf": [
+        {
+          "properties": {
+            "@type": {
+              "const": "satellite",
+              "readOnly": true,
+              "type": "string"
+            },
+            "id": {
+              "$ref": "#/$defs/identifier",
+              "readOnly": true
+            },
+            "orbitalPeriod": {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            "planet": {
+              "$ref": "#/$defs/planet.reference",
+              "readOnly": true
+            },
+            "provMetadata": {
+              "$ref": "#/$defs/provMetadata.read",
+              "readOnly": true
+            }
+          },
+          "required": [
+            "@type",
+            "id",
+            "planet",
+            "provMetadata"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/ext.orbit.satellite.read"
+        }
+      ]
+    },
+    "satellite.reference": {
+      "properties": {
+        "@type": {
+          "const": "satellite",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/identifier"
+        }
+      },
+      "required": [
+        "@type",
+        "id"
+      ],
+      "type": "object"
+    },
+    "satellite.update": {
+      "allOf": [
+        {
+          "properties": {
+            "@type": {
+              "const": "satellite",
+              "type": "string"
+            },
+            "orbitalPeriod": {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          },
+          "required": [
+            "@type"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/ext.orbit.satellite.update"
+        }
+      ]
+    },
+    "satelliteAvailability.read": {
+      "properties": {
+        "@type": {
+          "const": "satelliteAvailability",
+          "readOnly": true,
+          "type": "string"
+        },
+        "available": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "reason": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "available"
+      ],
+      "type": "object"
+    },
+    "serviceNoticeMessage.read": {
+      "properties": {
+        "@type": {
+          "const": "serviceNoticeMessage",
+          "readOnly": true,
+          "type": "string"
+        },
+        "message": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "objectId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "objectType": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "message"
+      ],
+      "type": "object"
+    },
+    "transferOutcomeMessage.read": {
+      "properties": {
+        "@type": {
+          "const": "transferOutcomeMessage",
+          "readOnly": true,
+          "type": "string"
+        },
+        "actionDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "expiryDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "objectId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "objectType": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "process": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/transferProcess.read"
+            },
+            {
+              "$ref": "#/$defs/domainTransferProcess.read"
+            }
+          ],
+          "readOnly": true
+        },
+        "requestDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "trStatus": {
+          "enum": [
+            "clientApproved",
+            "clientCancelled",
+            "clientRejected",
+            "serverApproved",
+            "serverCancelled"
+          ],
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "trStatus",
+        "requestDate",
+        "actionDate"
+      ],
+      "type": "object"
+    },
+    "transferProcess.create": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "transferDir": {
+                "const": "push"
+              }
+            },
+            "required": [
+              "transferDir"
+            ]
+          },
+          "then": {
+            "required": [
+              "gainingClientId"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "transferDir": {
+                "const": "pull"
+              }
+            },
+            "required": [
+              "transferDir"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "gainingClientId"
+              ]
+            }
+          }
+        }
+      ],
+      "properties": {
+        "@type": {
+          "const": "transferProcess",
+          "type": "string"
+        },
+        "gainingClientId": {
+          "$ref": "#/$defs/clientIdentifier",
+          "writeOnly": true
+        },
+        "transferDir": {
+          "enum": [
+            "pull",
+            "push"
+          ],
+          "type": "string",
+          "writeOnly": true
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "transferProcess.read": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "transferDir": {
+                "const": "push"
+              }
+            },
+            "required": [
+              "transferDir"
+            ]
+          },
+          "then": {
+            "required": [
+              "gainingClientId"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "transferDir": {
+                "const": "pull"
+              }
+            },
+            "required": [
+              "transferDir"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "gainingClientId"
+              ]
+            }
+          }
+        }
+      ],
+      "properties": {
+        "@type": {
+          "const": "transferProcess",
+          "readOnly": true,
+          "type": "string"
+        },
+        "actClientId": {
+          "$ref": "#/$defs/clientIdentifier",
+          "readOnly": true
+        },
+        "actionDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "gainingClientId": {
+          "$ref": "#/$defs/clientIdentifier",
+          "readOnly": true
+        },
+        "processId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "reqClientId": {
+          "$ref": "#/$defs/clientIdentifier",
+          "readOnly": true
+        },
+        "requestDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "trStatus": {
+          "enum": [
+            "pending",
+            "clientApproved",
+            "clientCancelled",
+            "clientRejected",
+            "serverApproved",
+            "serverCancelled"
+          ],
+          "readOnly": true,
+          "type": "string"
+        },
+        "transferDir": {
+          "enum": [
+            "pull",
+            "push"
+          ],
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "trStatus",
+        "reqClientId",
+        "requestDate",
+        "actClientId",
+        "actionDate"
+      ],
+      "type": "object"
+    },
+    "transferProcess.reference": {
+      "properties": {
+        "@type": {
+          "const": "transferProcess",
+          "type": "string"
+        },
+        "processId": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "processId"
+      ],
+      "type": "object"
+    },
+    "transferProcess.transferReject": {
+      "properties": {
+        "@type": {
+          "const": "transferProcess",
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type"
+      ],
+      "type": "object"
+    },
+    "transferRequestMessage.read": {
+      "properties": {
+        "@type": {
+          "const": "transferRequestMessage",
+          "readOnly": true,
+          "type": "string"
+        },
+        "actionDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "objectId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "objectType": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "process": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/transferProcess.read"
+            },
+            {
+              "$ref": "#/$defs/domainTransferProcess.read"
+            }
+          ],
+          "readOnly": true
+        },
+        "requestDate": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pending"
+          ],
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "status",
+        "requestDate"
+      ],
+      "type": "object"
+    },
+    "user.create": {
+      "properties": {
+        "@type": {
+          "const": "user",
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/$defs/Card"
+        },
+        "id": {
+          "$ref": "#/$defs/identifier",
+          "writeOnly": true
+        },
+        "status": {
+          "$ref": "#/$defs/userStatus.create"
+        }
+      },
+      "required": [
+        "@type",
+        "id",
+        "details"
+      ],
+      "type": "object"
+    },
+    "user.read": {
+      "properties": {
+        "@type": {
+          "const": "user",
+          "readOnly": true,
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/$defs/Card"
+        },
+        "id": {
+          "$ref": "#/$defs/identifier",
+          "readOnly": true
+        },
+        "organisation": {
+          "$ref": "#/$defs/organisation.reference",
+          "readOnly": true
+        },
+        "processes": {
+          "$ref": "#/$defs/processes.read",
+          "readOnly": true
+        },
+        "status": {
+          "$ref": "#/$defs/userStatus.read"
+        }
+      },
+      "required": [
+        "@type",
+        "id",
+        "details",
+        "status",
+        "organisation"
+      ],
+      "type": "object"
+    },
+    "user.reference": {
+      "properties": {
+        "@type": {
+          "const": "user",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/identifier"
+        }
+      },
+      "required": [
+        "@type",
+        "id"
+      ],
+      "type": "object"
+    },
+    "user.update": {
+      "properties": {
+        "@type": {
+          "const": "user",
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/$defs/Card"
+        },
+        "status": {
+          "$ref": "#/$defs/userStatus.create"
+        }
+      },
+      "required": [
+        "@type",
+        "details"
+      ],
+      "type": "object"
+    },
+    "userStatus.create": {
+      "properties": {
+        "@type": {
+          "const": "userStatus",
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "suspended",
+            "deactivated"
+          ],
+          "type": "string",
+          "writeOnly": true
+        },
+        "reason": {
+          "type": "string",
+          "writeOnly": true
+        }
+      },
+      "required": [
+        "@type",
+        "label"
+      ],
+      "type": "object"
+    },
+    "userStatus.read": {
+      "properties": {
+        "@type": {
+          "const": "userStatus",
+          "readOnly": true,
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "active",
+            "pending",
+            "suspended",
+            "deactivated"
+          ],
+          "readOnly": true,
+          "type": "string"
+        },
+        "reason": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "@type",
+        "label"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://localhost:8000/presets/org.example.rpp.preset.planets-complete/schema",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "rpp:preset": {
+    "id": "org.example.rpp.preset.planets-complete",
+    "version": "1.0"
+  }
+}

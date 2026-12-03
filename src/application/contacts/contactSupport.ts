@@ -1,6 +1,4 @@
-import type { RppTransport } from "@/rpp/client/RppTransport";
 import { t } from "@/i18n";
-import { loadPresetSchema } from "@/rpp/schemas/presetSchemaLoader";
 import { createSchemaRegistry, type PresetSchemaKey, type SchemaRegistry } from "@/rpp/schemas/SchemaRegistry";
 import { issueTarget, type ValidationIssue } from "@/rpp/schemas/validation";
 import type { PostalMode } from "./contactCard";
@@ -63,13 +61,12 @@ export function postalModeOf(support: Pick<ContactSupport, "card" | "localized">
   return "both";
 }
 
-/** Loads the Preset Schema of the preset and reads from it what a contact may carry. A failure is a result, not a throw. */
-export async function readContactSupport(transport: RppTransport, preset: PresetSchemaKey, signal?: AbortSignal): Promise<ContactSupportResult> {
+/** Reads what a contact may carry from a Preset Schema the server sent. A document the client cannot use is a result. */
+export function contactSupportOf(document: unknown, preset: PresetSchemaKey): ContactSupportResult {
   const registry = createSchemaRegistry();
   try {
-    await loadPresetSchema({ transport, registry, preset, signal });
+    registry.addPresetSchema(document, preset);
   } catch (error) {
-    if (signal?.aborted) throw error;
     return { kind: "unknown", reason: error instanceof Error ? error.message : String(error) };
   }
   const support = probeContactSupport(registry, preset);

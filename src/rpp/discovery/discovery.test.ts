@@ -4,7 +4,9 @@ import { DiscoveryError } from "../errors/DiscoveryError";
 import {
   advertisedExtensions,
   defaultPreset,
+  extensionEffect,
   extensionsOfPreset,
+  findPreset,
   findVersion,
   supportsObject,
 } from "./capabilities";
@@ -120,11 +122,25 @@ describe("capability queries", () => {
     expect(defaultPreset(snapshot)?.id).toBe("urn:ietf:params:rpp:preset:epp-compatible");
     expect(extensionsOfPreset(snapshot)?.map((extension) => extension.id)).toEqual([epp.id]);
     expect(extensionsOfPreset(snapshot, { id: "org.example.rpp.preset.planets", version: "1.1" })).toHaveLength(2);
-    expect(extensionsOfPreset(snapshot, { id: "org.example.rpp.preset.planets", version: "1.0" })).toBeUndefined();
+    // 1.1 is backwards compatible with 1.0 (core §12); 1.2 and 2.0 are not offered.
+    expect(extensionsOfPreset(snapshot, { id: "org.example.rpp.preset.planets", version: "1.0" })).toHaveLength(2);
+    expect(findPreset(snapshot, "org.example.rpp.preset.planets", "1.0")?.version).toBe("1.1");
+    expect(extensionsOfPreset(snapshot, { id: "org.example.rpp.preset.planets", version: "1.2" })).toBeUndefined();
+    expect(extensionsOfPreset(snapshot, { id: "org.example.rpp.preset.planets", version: "2.0" })).toBeUndefined();
     expect(supportsObject(snapshot, "domainName")).toBe(true);
     expect(supportsObject(snapshot, "organisation")).toBe(false);
     expect(findVersion(snapshot, "1.0")?.baseUrl).toBe(BASE);
     expect(findVersion(snapshot, "9.9")).toBeUndefined();
+  });
+
+  it("says whether the server applies an extension under a preset, whatever this client implements", () => {
+    expect(extensionEffect(snapshot, epp)).toEqual({ status: "in-effect" });
+    expect(extensionEffect(snapshot, planets)).toEqual({ status: "not-in-effect", preset: { id: "urn:ietf:params:rpp:preset:epp-compatible", version: "1.0" } });
+    expect(extensionEffect(snapshot, planets, { id: "org.example.rpp.preset.planets", version: "1.1" })).toEqual({ status: "in-effect" });
+    expect(extensionEffect(snapshot, { ...planets, version: "1.1" }, { id: "org.example.rpp.preset.planets", version: "1.1" }).status).toBe("not-in-effect");
+    const { snapshot: noPresets } = parseDiscoveryDocument(document({ presets: [] }), SOURCE);
+    expect(extensionEffect(noPresets, planets)).toEqual({ status: "in-effect" });
+    expect(extensionEffect(noPresets, { id: "other", version: "1.0" })).toEqual({ status: "not-in-effect", preset: undefined });
   });
 });
 
@@ -138,6 +154,7 @@ describe("extension detection", () => {
       { id: "org.example.local-only", supportedVersions: ["1.0"] },
     ]);
     expect(detection.advertised.map((entry) => entry.status)).toEqual(["available", "version-mismatch"]);
+    expect(detection.advertised[0]).toMatchObject({ match: { kind: "exact" } });
     expect(detection.notAdvertised).toEqual([{ id: "org.example.local-only", supportedVersions: ["1.0"] }]);
 
     const none = detectExtensions(advertisedExtensions(snapshot), []);

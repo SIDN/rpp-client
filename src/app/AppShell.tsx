@@ -10,6 +10,7 @@ import { AccountMenu } from "./AccountMenu";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { ErrorConsole } from "./ErrorConsole";
 import { MessageCounter } from "./MessageCounter";
+import { PresetSwitch } from "./PresetSwitch";
 import { APP_TITLE } from "./navigation";
 import { Sidebar } from "./Sidebar";
 
@@ -105,6 +106,7 @@ export function AppShell() {
             <ConnectionStatus />
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-3">
+            <PresetSwitch />
             <MessageCounter />
             <ThemeToggle />
             <AccountMenu />

@@ -1,4 +1,5 @@
 import { t } from "@/i18n";
+import { humanizeIdentifier } from "@/lib/humanize";
 import { isJsonObject } from "@/rpp/core/types/json";
 import type { Message } from "@/rpp/core/types/objects";
 
@@ -44,7 +45,8 @@ export function typeLabel(type: string): string {
     case "expirationDeletionMessage": return t("messages.type.expirationDeletionMessage");
     case "autoRenewalMessage": return t("messages.type.autoRenewalMessage");
     case "serviceNoticeMessage": return t("messages.type.serviceNoticeMessage");
-    default: return type === "" ? t("messages.type.none") : type;
+    // Another type, such as one an extension defines, is named after its identifier.
+    default: return type === "" ? t("messages.type.none") : humanizeIdentifier(type);
   }
 }
 

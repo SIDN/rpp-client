@@ -18,20 +18,6 @@ export function Timestamp({ value }: { value: string | undefined }) {
   );
 }
 
-/** Members of an object that this client does not model, as received. */
-export function OtherMembers({ members }: { members: readonly (readonly [string, unknown])[] }) {
-  return (
-    <dl className="flex flex-col gap-2">
-      {members.map(([key, member]) => (
-        <div key={key}>
-          <dt><code>{key}</code></dt>
-          <dd><code className="break-all text-xs">{JSON.stringify(member)}</code></dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 export function JsonView({ label, value }: { label: string; value: unknown }) {
   return (
     <details className="rounded-md border border-border">

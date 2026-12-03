@@ -230,14 +230,14 @@ export function ChangePanel({ id, onIdChange }: PanelProps) {
           <SubmitButton pending={load.pending}>{contact ? t("extensions.denicRri.requestContacts.change.loadAgain") : t("extensions.denicRri.requestContacts.change.load")}</SubmitButton>
         </div>
       </form>
-      <OperationOutcome operation={load} success={t("extensions.denicRri.requestContacts.change.loaded")} />
+      <OperationOutcome among={[load, change]} operation={load} success={t("extensions.denicRri.requestContacts.change.loaded")} />
       {!contact && !load.pending && !load.failure && !load.cancelled && !load.result && (
         <Callout tone="info" title={t("extensions.denicRri.requestContacts.change.loadFirst")}>
           {t("extensions.denicRri.requestContacts.change.loadFirstHint")}
         </Callout>
       )}
       {contact && <ChangeForm key={`${contact.id}${contact.uriTemplate}`} contact={contact} change={change} />}
-      <OperationOutcome operation={change} success={t("extensions.denicRri.requestContacts.change.success", { id: change.variables?.id ?? "" })}>
+      <OperationOutcome among={[load, change]} operation={change} success={t("extensions.denicRri.requestContacts.change.success", { id: change.variables?.id ?? "" })}>
         {(changed) => <RequestContactDetails contact={changed} />}
       </OperationOutcome>
     </div>

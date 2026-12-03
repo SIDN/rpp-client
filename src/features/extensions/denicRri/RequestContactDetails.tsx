@@ -1,7 +1,8 @@
+import { MemberRows } from "@/features/dynamic/ObjectView";
 import { DefinitionList, DefinitionRow } from "@/components/common/definition";
 import { t } from "@/i18n";
 import type { RequestContact } from "@/rpp/extensions/modules/denicRri";
-import { JsonView, OtherMembers, Provisioning } from "@/features/shared/objectParts";
+import { JsonView, Provisioning } from "@/features/shared/objectParts";
 import { TemplatePreview } from "./UriTemplateField";
 
 const MODELLED = new Set(["@type", "id", "provMetadata", "uriTemplate"]);
@@ -29,11 +30,7 @@ export function RequestContactDetails({ contact }: { contact: RequestContact }) 
             <Provisioning metadata={contact.provMetadata} />
           </DefinitionRow>
         )}
-        {others.length > 0 && (
-          <DefinitionRow term={t("domains.domainDetails.otherMembers")}>
-            <OtherMembers members={others} />
-          </DefinitionRow>
-        )}
+        <MemberRows type={"requestContact"} members={others} />
       </DefinitionList>
       <JsonView label={t("extensions.denicRri.requestContacts.details.asReceived")} value={contact} />
     </div>

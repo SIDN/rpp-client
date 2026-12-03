@@ -3,7 +3,8 @@ import { useMemo } from "react";
 import { t } from "@/i18n";
 import { useConnection } from "@/app/connection-context";
 import { useDiscoveryState } from "@/app/discovery-context";
-import { postalModeOf, readContactSupport } from "@/application/contacts/contactSupport";
+import { contactSupportOf, postalModeOf } from "@/application/contacts/contactSupport";
+import { presetSchemaQuery } from "../shared/presetSchema";
 import type { PostalMode } from "@/application/contacts/contactCard";
 import { createContactWorkflows, parseContactId, type ContactWorkflows } from "@/application/contacts/contactWorkflows";
 import { defaultPreset } from "@/rpp/discovery/capabilities";
@@ -72,13 +73,25 @@ export function useContactForm(): ContactForm {
   const discovery = useDiscoveryState();
   const snapshot = discovery.status === "ready" || discovery.status === "partial" ? discovery.snapshot : undefined;
   const preset = resolvedPreset.chosen ?? (snapshot ? defaultPreset(snapshot) : undefined);
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ["contact-support", session?.id, preset?.id, preset?.version] as const,
+    // The schema is the one the other screens read, once per connection.
     queryFn:
       session && preset
-        ? ({ signal }) => readContactSupport(session.transport, { id: preset.id, version: preset.version }, signal)
+        ? async () => {
+            const key = { id: preset.id, version: preset.version };
+            try {
+              const { document } = await queryClient.fetchQuery(presetSchemaQuery(session, preset));
+              return contactSupportOf(document, key);
+            } catch (error) {
+              return { kind: "unknown" as const, reason: error instanceof Error ? error.message : String(error) };
+            }
+          }
         : skipToken,
     staleTime: Infinity,
+    // The form stays as it is while the schema of another preset of the same connection is read.
+    placeholderData: (previous, previousQuery) => (session && previousQuery?.queryKey[1] === session.id ? previous : undefined),
   });
 
   if (!preset) return { status: "ready", mode: "both", authInfo: true, note: t("contacts.form.noPreset") };

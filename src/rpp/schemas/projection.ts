@@ -28,6 +28,8 @@ interface Collected {
   closedObject: boolean;
   /** A branch of `anyOf`/`oneOf` was met: the value is not projected. */
   ambiguous: boolean;
+  /** The schema says the value is an array (`type: "array"`, alone or among others). */
+  array: boolean;
 }
 
 const DEFS = "#/$defs/";
@@ -76,6 +78,7 @@ function collect(document: Schema, node: unknown, into: Collected, seen: Set<str
     else if (into.additionalProperties === undefined) into.additionalProperties = false;
   }
   if (isJsonObject(schema.items)) into.items.push(schema.items);
+  if (schema.type === "array" || (Array.isArray(schema.type) && schema.type.includes("array"))) into.array = true;
   if ("const" in schema) into.constants.push([schema.const]);
   if (Array.isArray(schema.enum)) into.constants.push(schema.enum);
   if (Array.isArray(schema.anyOf) || Array.isArray(schema.oneOf)) into.ambiguous = true;
@@ -91,6 +94,7 @@ function collected(document: Schema, schemas: readonly unknown[]): Collected {
     constants: [],
     closedObject: false,
     ambiguous: false,
+    array: false,
   };
   for (const schema of schemas) collect(document, schema, into, new Set());
   return into;
@@ -155,8 +159,42 @@ export function definitionMembers(document: unknown, definition: string): string
   return [...collected(document as Schema, [definitionRef(definition)]).properties.keys()];
 }
 
+/**
+ * Whether the member a JSON Pointer names is an array under a definition of the document, whether or not a value holds
+ * it. Json §5.2.2 takes the type of a patch target from the schema (steps 2 and 3), so `add` on an array member the
+ * object does not have yet appends to an empty array. Array indexes in the pointer step into `items`.
+ */
+export function isArrayMember(document: unknown, definition: string, pointer: string): boolean {
+  if (!hasDefinition(document, definition) || !pointer.startsWith("/")) return false;
+  let schemas: unknown[] = [definitionRef(definition)];
+  for (const token of pointer.split("/").slice(1).map((part) => part.replaceAll("~1", "/").replaceAll("~0", "~"))) {
+    const info = collected(document as Schema, schemas);
+    if (info.array && /^(?:0|[1-9][0-9]*|-)$/.test(token)) schemas = info.items;
+    else {
+      const declared = info.properties.get(token) ?? info.patternProperties.filter(([pattern]) => pattern.test(token)).map(([, schema]) => schema);
+      schemas = declared.length > 0 ? declared : isJsonObject(info.additionalProperties) ? [info.additionalProperties] : [];
+    }
+    if (schemas.length === 0) return false;
+  }
+  return collected(document as Schema, schemas).array;
+}
+
 /** The schemas that declare each top-level member of a definition, including its `allOf` branches. */
 export function definitionPropertySchemas(document: unknown, definition: string): ReadonlyMap<string, readonly Schema[]> {
   if (!hasDefinition(document, definition)) return new Map();
   return collected(document as Schema, [definitionRef(definition)]).properties;
+}
+
+/**
+ * The value without what the definition does not let it hold (see `Projection`): data a form kept from another schema,
+ * such as one of a preset that is no longer in use. With `members`, the value holds only those members of the
+ * definition, as a form for part of an object does, and any other top-level member is left out as well.
+ */
+export function withoutUndeclared(document: unknown, definition: string, value: unknown, members?: readonly string[]): Projection {
+  if (!hasDefinition(document, definition)) return { value, dropped: [] };
+  const projection = projectToDefinition(document, definition, value);
+  if (!members || !isJsonObject(projection.value)) return projection;
+  const kept = Object.entries(projection.value).filter(([key]) => members.includes(key));
+  const others = Object.keys(projection.value).filter((key) => !members.includes(key)).map((key) => `/${pointerToken(key)}`);
+  return { value: Object.fromEntries(kept), dropped: [...projection.dropped, ...others] };
 }

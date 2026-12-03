@@ -9,7 +9,7 @@ export interface RppExtensionModule extends LocalExtensionSupport {
   readonly id: string;
   /** For display only; the identifier is the key. */
   readonly displayName: string;
-  /** Exact versions; the drafts match extensions by identifier and exact version. */
+  /** The versions implemented; compatible later minor versions are supported too (see `LocalExtensionSupport`). */
   readonly supportedVersions: readonly string[];
   /** The Data Objects the extension defines, as the `objects` of the Discovery document name them. */
   readonly objects: readonly string[];

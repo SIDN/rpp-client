@@ -71,6 +71,11 @@ export function applyPatch<T extends object>(
      * only shown on request). A server would refuse it; the copy cannot tell an absent member from a hidden one.
      */
     absentIsRemoved?: boolean;
+    /**
+     * Whether the member a path names is an array by the schema of the object (json §5.2.2 steps 2 and 3). `add` on such
+     * a member the copy lacks appends to an empty array, as a server does, instead of setting the member to the value.
+     */
+    isArray?: (path: string) => boolean;
   } = {},
 ): T {
   const result = structuredClone(target) as Record<string, unknown>;
@@ -87,7 +92,7 @@ export function applyPatch<T extends object>(
       if (!isObject(parent) && !Array.isArray(parent)) fail(`${token} does not exist`);
     }
     if (!isObject(parent)) return fail("the path does not lead to a member of an object");
-    const current = parent[last];
+    const current = parent[last] === undefined && operation.op === "add" && options.isArray?.(operation.path) ? [] : parent[last];
     if (Array.isArray(current)) {
       if (operation.op !== "add" && operation.match) {
         const match = operation.match;

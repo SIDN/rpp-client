@@ -77,6 +77,8 @@ export function renderPage(page: ReactElement, responder: Responder, discovery: 
   const session = createSession(profile, profile.auth.type === "basic" ? { password: "secret" } : undefined, {
     fetch: async (input, init) => {
       const url = input as URL;
+      // The Preset Schema, which the details read for the members they do not model, is not one of the calls tested here.
+      if (url.pathname.includes("/presets/")) return new Response(null, { status: 404, headers: { "RPP-Code": "02001" } });
       const request = {
         method: init?.method ?? "GET",
         path: `${url.pathname}${url.search}`.replace("/rpp", ""),

@@ -143,6 +143,37 @@ describe("application shell", () => {
     expect(within(notInEffect).getByRole("img")).toHaveAccessibleName("Not offered by the server");
   });
 
+  it("switches the preset at the top of every screen by name, keeping the screen", () => {
+    const before = renderAt("/");
+    expect(screen.queryByRole("combobox", { name: "Preset in use" })).toBeNull();
+    before.unmount();
+
+    const rri = { id: "de.denic.rpp.rri", version: "0.2.0" };
+    const offered = parseDiscoveryDocument(
+      {
+        "@type": "discovery",
+        objects: ["domainName", "requestContact"],
+        extensions: [rri],
+        presets: [
+          { id: "urn:example:preset:base", version: "1.0", name: "Base", defaultPreset: true, extensions: [] },
+          { id: "urn:example:preset:rri", version: "1.0", name: "RRI", defaultPreset: false, extensions: [rri] },
+        ],
+      },
+      SOURCE,
+    ).snapshot;
+    renderAt("/domains", { status: "ready", snapshot: offered });
+    const presetSwitch = screen.getByRole("combobox", { name: "Preset in use" });
+    expect(within(screen.getByRole("banner")).getByRole("combobox", { name: "Preset in use" })).toBe(presetSwitch);
+    expect(within(presetSwitch).getAllByRole("option").map((option) => option.textContent)).toEqual(["Default: Base", "Base", "RRI"]);
+    expect(presetSwitch).toHaveValue("default");
+    expect(presetSwitch).toHaveAttribute("title", "urn:example:preset:base, version 1.0");
+
+    fireEvent.change(presetSwitch, { target: { value: "urn:example:preset:rri@1.0" } });
+    expect(presetSwitch).toHaveValue("urn:example:preset:rri@1.0");
+    expect(presetSwitch).toHaveAttribute("title", "urn:example:preset:rri, version 1.0");
+    expect(screen.getByRole("heading", { level: 1, name: "Domain names" })).toBeInTheDocument();
+  });
+
   it("shows partial and failed discovery without hiding the reason", () => {
     const { unmount } = renderAt("/", { status: "partial", snapshot, warnings: ["a", "b"] });
     expect(screen.getByRole("banner")).toHaveTextContent("Capabilities partly confirmed");

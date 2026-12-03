@@ -1,3 +1,4 @@
+import { MemberRows } from "@/features/dynamic/ObjectView";
 import { t } from "@/i18n";
 import { isSynthetic } from "@/application/messages/synthesize";
 import { viewOf } from "@/application/messages/messages";
@@ -7,8 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { Callout } from "@/components/ui/callout";
 import type { Message } from "@/rpp/core/types/objects";
 import { ConfirmAction } from "../shared/ConfirmAction";
-import { JsonView, OtherMembers, Timestamp } from "../shared/objectParts";
+import { JsonView, Timestamp } from "../shared/objectParts";
 import { MessageProcess } from "./MessageProcess";
+import { extensionDefinitionOf, readDefinitionOf } from "@/rpp/dynamic/objectModel";
+import { OriginBadge } from "@/components/common/OriginBadge";
+import { usePresetSchema } from "../shared/presetSchema";
 
 /** Everything the server sent of a message, by the fields of its type; what this client does not know is shown as received. */
 export function MessageDetails({
@@ -23,6 +27,9 @@ export function MessageDetails({
   const view = viewOf(message);
   const processView = processViewOf(view.process);
   const synthetic = isSynthetic(message);
+  const { query } = usePresetSchema();
+  // A type the client has no view for may still be described by the server's schema, such as an extension's message.
+  const described = view.known ? undefined : readDefinitionOf(query.data?.document, view.type);
 
   return (
     <article aria-label={t("messages.details.ariaLabel", { id: view.id })} className="flex flex-col gap-4 rounded-md border border-border p-4">
@@ -30,15 +37,21 @@ export function MessageDetails({
         <h3 className="text-xl">
           <code>{view.id}</code>
         </h3>
-        <Badge tone={view.known ? "neutral" : "warning"}>{view.typeLabel}</Badge>
+        <Badge tone={view.known || described ? "neutral" : "warning"}>{view.typeLabel}</Badge>
+        <OriginBadge compact member={false} origin={extensionDefinitionOf(query.data?.document, view.type)} />
         {synthetic && <Badge tone="warning">{t("messages.synthetic.example")}</Badge>}
       </header>
 
-      {!view.known && (
-        <Callout tone="warning" title={t("messages.warning.unknownType")}>
-          {t("messages.warning.unknownTypeDescription", { type: view.type || "(none)" })}
-        </Callout>
-      )}
+      {!view.known &&
+        (described ? (
+          <Callout tone="info" title={t("messages.warning.schemaType")}>
+            {t("messages.warning.schemaTypeDescription", { type: view.type })} <code>{described}</code>
+          </Callout>
+        ) : (
+          <Callout tone="warning" title={t("messages.warning.unknownType")}>
+            {t("messages.warning.unknownTypeDescription", { type: view.type || "(none)" })}
+          </Callout>
+        ))}
 
       <DefinitionList>
         <DefinitionRow term={t("messages.details.type")}>{view.type ? <code>{view.type}</code> : <Nothing>{t("messages.value.notGiven")}</Nothing>}</DefinitionRow>
@@ -66,11 +79,7 @@ export function MessageDetails({
             <code className="break-all text-xs">{JSON.stringify(view.process)}</code>
           </DefinitionRow>
         )}
-        {view.others.length > 0 && (
-          <DefinitionRow term={t("messages.details.otherMembers")}>
-            <OtherMembers members={view.others} />
-          </DefinitionRow>
-        )}
+        <MemberRows type={view.type} members={view.others} />
       </DefinitionList>
 
       {processView && <MessageProcess process={processView} objectType={view.objectType} objectId={view.objectId} />}

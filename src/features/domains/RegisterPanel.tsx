@@ -35,6 +35,10 @@ import { rriDomainMembers } from "@/application/extensions/denicRri/rriDomain";
 import { RequestContactFields } from "../extensions/denicRri/RequestContactFields";
 import { REQUEST_CONTACT_DEFAULTS, type RequestContactValues } from "../extensions/denicRri/formValues";
 import { useDomainExtensions } from "./useDomainExtensions";
+import { useHandledMembers, useOtherMembers } from "../dynamic/OtherMembers";
+
+/** The members of `domainName.create` the fields of this screen fill in. */
+const HANDLED_MEMBERS = ["name", "uName", "lgr", "dns", "registrant", "contacts", "nameservers", "authInfo", "processes"] as const;
 
 interface RegisterValues extends PeriodValues, DomainDataValues, DnssecValues, DnsRecordValues, RequestContactValues, ExtensionFormValues {
   authInfo: string;
@@ -131,17 +135,23 @@ function RegisterForm({
     { keep: "domains/register.register" },
   );
 
+  const handled = useHandledMembers(HANDLED_MEMBERS, extensionGroups);
+  const other = useOtherMembers({ draftKey: "domains/register.other", type: "domainName", definition: "domainName.create", handled });
+
   // Once the object exists the form is shown as it was sent, until the person starts another.
   const done = register.result !== undefined;
   const startOver = () => {
     register.reset();
+    other.reset();
     onNameChange("");
     onClearClone?.();
   };
 
   const submit = form.handleSubmit((values) => {
+    const further = other.submit();
+    if (!further.ok) return;
     const extensionMembers = withExtensionMembers(
-      extensions.rri ? rriDomainMembers(values) : {},
+      { ...(extensions.rri && rriDomainMembers(values)), ...further.members },
       extensionCreateMembers(extensionGroups, values),
     );
     register.start({
@@ -200,14 +210,21 @@ function RegisterForm({
             <Field label={t("domains.register.transferPassword")} hint={t("domains.register.transferPasswordHint")}>
               {(control) => <TransferCodeInput name="authInfo" control={control} />}
             </Field>
+            {other.section}
             <ExtensionFieldsStatus status={extensionStatus} note={extensionNote} />
             <ExtensionFields groups={extensionGroups} disabled={form.getValues("extensionDisabled")} current={{}} />
             {!done && (
             <div className="flex flex-wrap gap-2">
               <SubmitButton pending={register.pending}>{t("domains.register.submit")}</SubmitButton>
-              <ResetButton draft={draft} to={empty} dirty={name !== ""} onReset={startOver}>
+              <ResetButton
+                draft={draft}
+                to={empty}
+                dirty={name !== "" || other.dirty}
+                onReset={startOver}
+              >
                 {t("shared.form.clear")}
               </ResetButton>
+              {other.removeUnknown}
             </div>
             )}
           </fieldset>

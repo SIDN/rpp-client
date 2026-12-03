@@ -31,7 +31,7 @@ it. They must not be built on assumptions (see [AGENTS.md](AGENTS.md)).
 | 11 | DNSSEC key rollover assistant | Registrars | High | M |
 | 12 | Safe concurrent edits (ETag / If-Match) | Registrars | Medium | S |
 | 13 | Delegation health check | Registrars | Medium | M |
-| 14 | Saved searches and watchlists | Registrars | Medium | S |
+| 14 | Saved searches and watchlists (saved searches done; watchlists open) | Registrars | Medium | S |
 | 15 | Object history timeline | Registrars, support | Medium | M |
 | 16 | Request collections and environments | Developers | Medium | M |
 | 17 | Redacted support bundle export | Support, developers | Medium | S |

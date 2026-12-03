@@ -1,3 +1,4 @@
+import { SAVED_SEARCH_LIMIT } from "@/application/search/savedSearches";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useSettings } from "@/app/settings-context";
@@ -26,6 +27,11 @@ function parseTimeout(value: string): number | undefined {
   return value.trim() !== "" && Number.isInteger(seconds) && seconds >= TIMEOUT_SECONDS.min && seconds <= TIMEOUT_SECONDS.max ? seconds : undefined;
 }
 
+function parseSavedLimit(value: string): number | undefined {
+  const count = Number(value);
+  return value.trim() !== "" && Number.isInteger(count) && count >= SAVED_SEARCH_LIMIT.min && count <= SAVED_SEARCH_LIMIT.max ? count : undefined;
+}
+
 function parseIdle(value: string): number | undefined {
   const minutes = Number(value);
   return value.trim() !== "" && Number.isInteger(minutes) && minutes >= SESSION_IDLE_MINUTES.min && minutes <= SESSION_IDLE_MINUTES.max ? minutes : undefined;
@@ -42,6 +48,8 @@ export function ClientPage() {
   const timeoutError = parseTimeout(timeout) === undefined ? t("client.timeout.invalid", { min: TIMEOUT_SECONDS.min, max: TIMEOUT_SECONDS.max }) : undefined;
   const [idle, setIdleText] = useState(String(settings.sessionIdleMinutes));
   const idleError = parseIdle(idle) === undefined ? t("client.idle.invalid", { min: SESSION_IDLE_MINUTES.min, max: SESSION_IDLE_MINUTES.max }) : undefined;
+  const [savedLimit, setSavedLimit] = useState(String(settings.savedSearchLimit));
+  const savedLimitError = parseSavedLimit(savedLimit) === undefined ? t("client.savedSearches.invalid", { min: SAVED_SEARCH_LIMIT.min, max: SAVED_SEARCH_LIMIT.max }) : undefined;
   const dohError = isHttpsUrl(doh.trim()) ? undefined : t("client.dns.invalid");
 
   return (
@@ -195,6 +203,28 @@ export function ClientPage() {
                   </option>
                 ))}
               </Select>
+            )}
+          </Field>
+          <Field label={t("client.savedSearches.label")} hint={t("client.savedSearches.hint")} error={savedLimitError}>
+            {(control) => (
+              <Input
+                {...control}
+                type="number"
+                inputMode="numeric"
+                min={SAVED_SEARCH_LIMIT.min}
+                max={SAVED_SEARCH_LIMIT.max}
+                step={1}
+                className="max-w-32"
+                value={savedLimit}
+                onChange={(event) => {
+                  setSavedLimit(event.target.value);
+                  const count = parseSavedLimit(event.target.value);
+                  if (count !== undefined) update({ savedSearchLimit: count });
+                }}
+                onBlur={() => {
+                  if (parseSavedLimit(savedLimit) === undefined) setSavedLimit(String(settings.savedSearchLimit));
+                }}
+              />
             )}
           </Field>
           <Field label={t("client.display.processPageSize")} hint={t("client.display.processPageSizeHint")}>

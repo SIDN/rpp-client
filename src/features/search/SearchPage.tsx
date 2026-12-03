@@ -1,5 +1,5 @@
 import { Plus, X } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { t } from "@/i18n";
 import { useConnection } from "@/app/connection-context";
@@ -45,6 +45,11 @@ import {
   SEARCHABLE_OBJECT_TYPES,
   type SearchableObjectType,
 } from "@/rpp/query/searchable";
+import { WorkflowTabs } from "@/components/common/WorkflowTabs";
+import type { SavedSearch } from "@/application/search/savedSearches";
+import { SavedSearchesPanel } from "./SavedSearchesPanel";
+import { SaveSearchControl } from "./SaveSearchControl";
+import { useSavedSearches } from "./useSavedSearches";
 import { OperationOutcome } from "../shared/OperationOutcome";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation } from "../shared/useOperation";
@@ -111,9 +116,43 @@ export function SearchPage() {
   return (
     <>
       {header()}
-      <SearchForm />
+      <SearchTabs />
     </>
   );
+}
+
+type SearchTab = "search" | "saved";
+
+/** The draft is kept here so a visit to the other tab does not lose it. `runSerial` asks the form to submit its draft. */
+function SearchTabs() {
+  const [tab, setTab] = useState<SearchTab>("search");
+  const [draft, setDraft] = useState<SearchDraft>(() => emptyDraft("domainName"));
+  const [runSerial, setRunSerial] = useState(0);
+  const saved = useSavedSearches();
+  const workflows = [
+    { id: "search" as const, label: t("search.tabs.search") },
+    { id: "saved" as const, label: t("search.tabs.saved") },
+  ];
+  const load = (search: SavedSearch) => {
+    setDraft(search.draft);
+    setTab("search");
+  };
+  const panels = {
+    search: <SearchForm draft={draft} setDraft={setDraft} runSerial={runSerial} saved={saved} />,
+    saved: (
+      <SavedSearchesPanel
+        searches={saved.searches}
+        onLoad={load}
+        onRun={(search) => {
+          load(search);
+          setRunSerial((serial) => serial + 1);
+        }}
+        onDelete={saved.remove}
+      />
+    ),
+  };
+  const descriptions = { search: t("search.tabs.searchDescription"), saved: t("search.tabs.savedDescription") };
+  return <WorkflowTabs<SearchTab> label={t("search.tabs.label")} workflows={workflows} descriptions={descriptions} panels={panels} selected={tab} onSelect={setTab} />;
 }
 
 interface Submitted {
@@ -126,10 +165,19 @@ interface Submitted {
   seed: number;
 }
 
-function SearchForm() {
+function SearchForm({
+  draft,
+  setDraft,
+  runSerial,
+  saved,
+}: {
+  draft: SearchDraft;
+  setDraft: React.Dispatch<React.SetStateAction<SearchDraft>>;
+  runSerial: number;
+  saved: ReturnType<typeof useSavedSearches>;
+}) {
   const { session } = useConnection();
   const discovery = useDiscoveryState();
-  const [draft, setDraft] = useState<SearchDraft>(() => emptyDraft("domainName"));
   const [showJson, setShowJson] = useState(false);
   const [submitted, setSubmitted] = useState<Submitted>();
   const { query, problems } = useMemo(() => buildQueryObject(draft), [draft]);
@@ -153,6 +201,12 @@ function SearchForm() {
     setSubmitted(next);
     search.start(next);
   };
+
+  // A saved search that is run arrives as a new draft and a new serial; submit once the draft is in.
+  useEffect(() => {
+    if (runSerial > 0) submit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runSerial]);
 
   const includable = INCLUDABLE_ELEMENTS[draft.objectType];
 
@@ -300,6 +354,7 @@ function SearchForm() {
 
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
             <Choice type="checkbox" checked={showJson} onChange={(event) => setShowJson(event.target.checked)} label={t("search.json.toggle")} />
+            <SaveSearchControl draft={draft} disabled={problems.length > 0 || validation.status !== "valid"} existing={saved.searches} onSave={(name) => saved.save(name, draft)} />
             <SubmitButton pending={search.pending} disabled={problems.length > 0 || validation.status !== "valid"}>
               {t("search.action.search")}
             </SubmitButton>

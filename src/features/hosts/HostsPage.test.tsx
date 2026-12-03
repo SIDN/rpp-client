@@ -66,6 +66,8 @@ function renderPage(responder: Responder, discovery: DiscoveryState = discoveryW
   const session = createSession(PROFILE, undefined, {
     fetch: async (input, init) => {
       const url = input as URL;
+      // The Preset Schema, which screens read for the members they have no fields for, is not one of the calls tested here.
+      if (url.pathname.includes("/presets/")) return new Response(null, { status: 404, headers: { "RPP-Code": "02001" } });
       const request = {
         method: init?.method ?? "GET",
         path: `${url.pathname}${url.search}`.replace("/rpp", ""),

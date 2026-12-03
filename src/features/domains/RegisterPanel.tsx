@@ -26,6 +26,10 @@ import { rriDomainMembers } from "@/application/extensions/denicRri/rriDomain";
 import { RequestContactFields } from "../extensions/denicRri/RequestContactFields";
 import { REQUEST_CONTACT_DEFAULTS, type RequestContactValues } from "../extensions/denicRri/formValues";
 import { useDomainExtensions } from "./useDomainExtensions";
+import { useOtherMembers } from "../dynamic/OtherMembers";
+
+/** The members of `domainName.create` the fields of this screen fill in. */
+const HANDLED_MEMBERS = ["name", "uName", "lgr", "dns", "registrant", "contacts", "nameservers", "authInfo", "processes"] as const;
 
 interface RegisterValues extends PeriodValues, DomainDataValues, DnssecValues, DnsRecordValues, RequestContactValues {
   authInfo: string;
@@ -78,7 +82,12 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
     { keep: "domains/register.register" },
   );
 
+  const other = useOtherMembers({ draftKey: "domains/register.other", type: "domainName", definition: "domainName.create", handled: HANDLED_MEMBERS });
+
   const submit = form.handleSubmit((values) => {
+    const further = other.submit();
+    if (!further.ok) return;
+    const extensionMembers = { ...(extensions.rri && rriDomainMembers(values)), ...further.members };
     register.start({
       name,
       uName: values.uName.trim() || undefined,
@@ -89,7 +98,7 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
       records: recordInputsOf(values.dnsRecords),
       ...domainDataOf(values),
       contactRoles: extensions.contactRoles,
-      ...(extensions.rri && { extensionMembers: rriDomainMembers(values) }),
+      ...(Object.keys(extensionMembers).length > 0 && { extensionMembers }),
     });
   });
 
@@ -135,6 +144,7 @@ export function RegisterPanel({ name, onNameChange, clone }: PanelProps & { clon
           <Field label={t("domains.register.transferPassword")} hint={t("domains.register.transferPasswordHint")}>
             {(control) => <TransferCodeInput name="authInfo" control={control} />}
           </Field>
+          {other.section}
           <div className="flex flex-wrap gap-2">
             <SubmitButton pending={register.pending}>{t("domains.register.submit")}</SubmitButton>
             <ResetButton draft={draft} to={empty}>

@@ -21,6 +21,7 @@ import { SchemasPage } from "@/features/schemas/SchemasPage";
 import { MessagesPage } from "@/features/messages/MessagesPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { PlannedPage } from "@/features/planned/PlannedPage";
+import { DynamicObjectPage } from "@/features/dynamic/DynamicObjectPage";
 import { RequestContactsPage } from "@/features/extensions/denicRri/RequestContactsPage";
 import { AppShell, type RouteHandle } from "./AppShell";
 import { ALL_ITEMS } from "./navigation";
@@ -63,6 +64,7 @@ export const routes: RouteObject[] = [
         }),
       ),
       { path: "client", element: <ClientPage />, handle: handle("app.route.client") },
+      { path: "objects/:type", element: <DynamicObjectPage />, handle: handle("nav.objects.label") },
       { path: "*", element: <NotFoundPage />, handle: handle("app.route.notFound") },
     ],
   },

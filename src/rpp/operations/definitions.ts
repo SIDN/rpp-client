@@ -2,13 +2,24 @@ import type { ResourceType } from "../core/types/resources";
 
 export type ProcessKind = "create" | "renew" | "restore" | "transfer";
 
-export type ProcessOperation = "list" | "create" | "read" | "update" | "delete" | "transferApprove" | "transferReject";
+export type ProcessOperation =
+  | "list"
+  | "create"
+  | "read"
+  | "update"
+  | "delete"
+  | "transferApprove"
+  | "transferReject"
+  /** Any extended operation (core Rule 5), named by the caller; for processes the client has no code for. */
+  | "extended";
 
 export interface ProcessDefinition {
   /** Collection segment below `{resource}/processes/` (core Rule 3). */
   segment: string;
-  /** Identifier of the process object, which names its schema definitions. */
+  /** Identifier of the process object (its `@type`), which names its schema definitions. */
   objectType: string;
+  /** Prefix of the process object's definitions when it is not `objectType`, such as `ext.release.releaseProcess` (json §7). */
+  schemaPrefix?: string;
   /** The operations the target server's contract has for this process (core Rule 4 and 5 applied to its OpenAPI). */
   operations: readonly ProcessOperation[];
 }
@@ -28,6 +39,11 @@ export interface ResourceDefinition {
   /** A domain name or host is addressed by its A-label (core §16.3). */
   aLabelIdentifier: boolean;
   processes: Readonly<Partial<Record<ProcessKind, ProcessDefinition>>>;
+  /**
+   * Processes of an object type the client has no code for, keyed by the Direct Access element of `processes` (such as
+   * `transferProcess`); worked out from the Preset Schema (see `describeObjectType`).
+   */
+  dynamicProcesses?: Readonly<Record<string, ProcessDefinition>>;
 }
 
 const transfer = (objectType: string): ProcessDefinition => ({

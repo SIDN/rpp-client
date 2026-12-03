@@ -17,6 +17,10 @@ import { useContactForm, useContactStore, useContactWorkflows, useLoadedContact 
 import { ContactDetails } from "./ContactDetails";
 import { ContactFields } from "./ContactFields";
 import { IdField, SchemaLoading, SchemaNote, type PanelProps } from "./parts";
+import { useOtherMembers } from "../dynamic/OtherMembers";
+
+/** The members of `contact.create` the fields of this screen fill in. */
+const HANDLED_MEMBERS = ["id", "contactInfo", "authInfo"] as const;
 
 type CreateValues = ContactValues & { authInfo: string };
 
@@ -57,9 +61,19 @@ export function CreatePanel({ id, onIdChange, clone }: PanelProps & { clone?: Cr
     { keep: "contacts/create.create" },
   );
 
+  const other = useOtherMembers({ draftKey: "contacts/create.other", type: "contact", definition: "contact.create", handled: HANDLED_MEMBERS });
+
   const submit = form.handleSubmit((values) => {
     if (shape.status !== "ready") return;
-    create.start({ id, data: toData(values), authInfo: shape.authInfo ? values.authInfo || undefined : undefined, mode: shape.mode });
+    const further = other.submit();
+    if (!further.ok) return;
+    create.start({
+      id,
+      data: toData(values),
+      authInfo: shape.authInfo ? values.authInfo || undefined : undefined,
+      mode: shape.mode,
+      ...(further.members && { extensionMembers: further.members }),
+    });
   });
 
   return (
@@ -84,6 +98,7 @@ export function CreatePanel({ id, onIdChange, clone }: PanelProps & { clone?: Cr
                   {(control) => <TransferCodeInput name="authInfo" control={control} />}
                 </Field>
               )}
+              {other.section}
               <div className="flex flex-wrap gap-2">
                 <SubmitButton pending={create.pending}>{t("contacts.create.submit")}</SubmitButton>
                 <ResetButton draft={draft} to={EMPTY}>

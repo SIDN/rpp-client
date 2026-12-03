@@ -19,6 +19,10 @@ import { ContactDetails } from "./ContactDetails";
 import { ContactFields } from "./ContactFields";
 import { addressTypeOfErrors, toData, toValues, type ContactValues } from "./formValues";
 import { IdField, SchemaLoading, SchemaNote, type PanelProps } from "./parts";
+import { describeMemberOperation, useOtherMembers } from "../dynamic/OtherMembers";
+
+/** The members of `contact.update` this screen has fields for; the schema's others are offered as generated fields. */
+const HANDLED_MEMBERS = ["id", "contactInfo", "authInfo", "status", "processes"] as const;
 
 const ADDRESSES = { both: "choose", "card-only": "international", "localized-only": "localized" } as const;
 
@@ -54,14 +58,16 @@ function ChangeForm({ contact, version, change, mode, authInfo, note }: { contac
   const draft = useDraftForm<ChangeValues>("contacts/change", loaded, version);
   const { form } = draft;
   const values = useWatch({ control: form.control });
-  const operations = buildContactPatch(contact, editOfValues(values as Partial<ChangeValues>), mode);
+  const ownOperations = buildContactPatch(contact, editOfValues(values as Partial<ChangeValues>), mode);
+  const other = useOtherMembers({ draftKey: "contacts/change.other", type: "contact", definition: "contact.update", handled: HANDLED_MEMBERS, current: contact });
+  const operations = [...ownOperations, ...other.operations];
   const plan = useObjectUpdate("contact.update", contact, operations);
 
   return (
     <FormProvider {...form}>
       <form
         onSubmit={form.handleSubmit(
-          () => plan.update && change.start({ id: contact.id, update: plan.update }),
+          () => other.submit().ok && plan.update && change.start({ id: contact.id, update: plan.update }),
           (errors) => {
             const type = addressTypeOfErrors(errors);
             if (type) form.setValue("addressType", type);
@@ -75,6 +81,7 @@ function ChangeForm({ contact, version, change, mode, authInfo, note }: { contac
         </h3>
         <SchemaNote note={note} />
         <ContactFields addresses={ADDRESSES[mode]} />
+        {other.section}
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 text-sm font-medium">{t("contacts.change.locksTitle")}</legend>
@@ -104,7 +111,7 @@ function ChangeForm({ contact, version, change, mode, authInfo, note }: { contac
           ) : (
             <ul className="list-disc pl-5">
               {operations.map((operation, index) => (
-                <li key={index}>{describeContactOperation(operation)}</li>
+                <li key={index}>{other.operations.includes(operation) ? describeMemberOperation(operation) : describeContactOperation(operation)}</li>
               ))}
             </ul>
           )}

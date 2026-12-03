@@ -55,6 +55,9 @@ const answer = (body: unknown, init: { status?: number; code?: string; type?: st
 
 type Call = { method: string; path: string; headers: Headers; body: unknown };
 
+/** The calls of the operations, without the reads of the Preset Schema that screens make for their generated fields. */
+const operationCalls = (calls: readonly Call[]) => calls.filter((call) => !call.path.endsWith("/schema"));
+
 function renderPage(page: ReactElement, responder: (call: Call) => Response, discovery: DiscoveryState = discoveryWith(), entry = "/", presetSettings: PresetSettings = DEFAULT_PRESET_SETTINGS, updateMode: UpdateMode = "partial") {
   const calls: Call[] = [];
   const session = createSession({ ...PROFILE, updateMode }, undefined, {
@@ -270,8 +273,8 @@ describe("domain names under DENIC RRI", () => {
     fireEvent.change(panel().getByLabelText("Abuse contact"), { target: { value: "DENIC-1000022-AB" } });
     fireEvent.click(panel().getByRole("button", { name: "Register domain" }));
 
-    await waitFor(() => expect(calls).toHaveLength(1));
-    expect(calls[0]?.body).toEqual({
+    await waitFor(() => expect(operationCalls(calls)).toHaveLength(1));
+    expect(operationCalls(calls)[0]?.body).toEqual({
       "@type": "domainName",
       name: "foo.de",
       registrant: { "@type": "contact", id: "DENIC-1000022-HOLDER" },
@@ -303,8 +306,8 @@ describe("domain names under DENIC RRI", () => {
     expect(summary).toHaveTextContent("Remove general request contact");
     expect(summary).toHaveTextContent("Replace the abuse contact with DENIC-1000022-AB2");
     fireEvent.click(panel().getByRole("button", { name: "Save changes" }));
-    await waitFor(() => expect(calls).toHaveLength(2));
-    expect(calls[1]).toMatchObject({
+    await waitFor(() => expect(operationCalls(calls)).toHaveLength(2));
+    expect(operationCalls(calls)[1]).toMatchObject({
       method: "PATCH",
       body: [
         { op: "remove", path: "/generalRequest" },
@@ -400,7 +403,7 @@ describe("domain names under DENIC RRI", () => {
     fireEvent.change(panel().getByLabelText("Transfer password"), { target: { value: "Abc2345678" } });
     fireEvent.click(panel().getByRole("button", { name: "Ask for the transfer" }));
     expect(await panel().findByText("Enter the registrant: the registry needs it with the transfer")).toBeInTheDocument();
-    expect(calls).toHaveLength(0);
+    expect(operationCalls(calls)).toHaveLength(0);
 
     const section = within(panel().getByRole("region", { name: "Domain data after the transfer" }));
     fireEvent.change(section.getByLabelText("Registrant"), { target: { value: "DENIC-1000002-HOLDER" } });
@@ -423,14 +426,14 @@ describe("domain names under DENIC RRI", () => {
 
     fireEvent.click(panel().getByRole("button", { name: "Ask for the transfer" }));
     expect(await section.findByText("Enter an IPv4 address")).toBeInTheDocument();
-    expect(calls).toHaveLength(0);
+    expect(operationCalls(calls)).toHaveLength(0);
     fireEvent.change(glue.getByLabelText("IPv4 address"), { target: { value: "192.0.2.1" } });
     fireEvent.click(panel().getByRole("button", { name: "Ask for the transfer" }));
 
-    await waitFor(() => expect(calls).toHaveLength(1));
-    expect(calls[0]?.path).toBe("/domainNames/foo.de/processes/transferProcesses");
-    expect(calls[0]?.headers.get("RPP-Authorization")).toBe(`authinfo value=${btoa("Abc2345678")}`);
-    expect(calls[0]?.body).toEqual({
+    await waitFor(() => expect(operationCalls(calls)).toHaveLength(1));
+    expect(operationCalls(calls)[0]?.path).toBe("/domainNames/foo.de/processes/transferProcesses");
+    expect(operationCalls(calls)[0]?.headers.get("RPP-Authorization")).toBe(`authinfo value=${btoa("Abc2345678")}`);
+    expect(operationCalls(calls)[0]?.body).toEqual({
       "@type": "domainTransferProcess",
       transferDir: "pull",
       registrant: { "@type": "contact", id: "DENIC-1000002-HOLDER" },

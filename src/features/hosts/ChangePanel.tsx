@@ -17,6 +17,10 @@ import type { ObjectUpdate } from "@/application/updates/objectUpdate";
 import { useCachedHost, useHostStore, useHostWorkflows, useLoadedHost } from "./hostHooks";
 import { HostDetails } from "./HostDetails";
 import { AddressFields, NameField, type AddressValues, type PanelProps } from "./parts";
+import { describeMemberOperation, useOtherMembers } from "../dynamic/OtherMembers";
+
+/** The members of `host.update` this screen has fields for; the schema's others are offered as generated fields. */
+const HANDLED_MEMBERS = ["hostName", "dns", "status", "processes"] as const;
 
 interface ChangeValues extends AddressValues {
   newName: string;
@@ -45,12 +49,14 @@ function ChangeForm({ host, version, change }: { host: Host; version: string; ch
   const draft = useDraftForm<ChangeValues>("hosts/change", loaded, version);
   const { form } = draft;
   const values = useWatch({ control: form.control });
-  const operations = buildHostPatch(host, editOfValues(values as Partial<ChangeValues>));
+  const ownOperations = buildHostPatch(host, editOfValues(values as Partial<ChangeValues>));
+  const other = useOtherMembers({ draftKey: "hosts/change.other", type: "host", definition: "host.update", handled: HANDLED_MEMBERS, current: host });
+  const operations = [...ownOperations, ...other.operations];
   const plan = useObjectUpdate("host.update", host, operations);
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(() => plan.update && change.start({ name: host.hostName, update: plan.update }))} noValidate className="flex max-w-xl flex-col gap-8">
+      <form onSubmit={form.handleSubmit(() => other.submit().ok && plan.update && change.start({ name: host.hostName, update: plan.update }))} noValidate className="flex max-w-xl flex-col gap-8">
         <h3>
           {t("hosts.change.heading")} <code>{host.hostName}</code>
         </h3>
@@ -75,6 +81,7 @@ function ChangeForm({ host, version, change }: { host: Host; version: string; ch
         </Field>
 
         <AddressFields hint={t("hosts.change.addressesHint")} />
+        {other.section}
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 text-sm font-medium">{t("hosts.change.locksTitle")}</legend>
@@ -91,7 +98,7 @@ function ChangeForm({ host, version, change }: { host: Host; version: string; ch
           ) : (
             <ul className="list-disc pl-5">
               {operations.map((operation, index) => (
-                <li key={index}>{describeHostOperation(operation)}</li>
+                <li key={index}>{other.operations.includes(operation) ? describeMemberOperation(operation) : describeHostOperation(operation)}</li>
               ))}
             </ul>
           )}

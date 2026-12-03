@@ -12,6 +12,9 @@ const SENSITIVE_HEADERS: ReadonlySet<string> = new Set([
 // Names of JSON properties and query parameters whose values are secrets (authInfo is an RPP/EPP transfer secret).
 const SENSITIVE_NAME = /pass(word|phrase)?|secret|token|auth[-_]?info|authorization|credential|^pw$/i;
 
+/** Whether a JSON property or parameter of this name holds a secret, such as `authInfo`. */
+export const isSensitiveName = (name: string): boolean => SENSITIVE_NAME.test(name);
+
 export function redactHeaders(
   headers: Headers,
   extraSensitive: ReadonlySet<string> = new Set(),

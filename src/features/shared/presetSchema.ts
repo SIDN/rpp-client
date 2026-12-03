@@ -37,12 +37,16 @@ export function presetSchemaQuery(session: Session | undefined, preset: Versione
   });
 }
 
-/** The schema of the preset requests are made under (the chosen one, else the server's default). Read only when `enabled`. */
+/**
+ * The schema of the preset requests are made under (the chosen one, else the server's default). Read only when `enabled`.
+ * A failed read is not repeated each time another form that uses the schema appears: that request would be shown as part
+ * of whatever the person is doing on the screen. The Schemas screen reads it again.
+ */
 export function usePresetSchema(enabled = true) {
   const connection = useConnection();
   const discovery = useDiscoveryState();
   const snapshot = discovery.status === "ready" || discovery.status === "partial" ? discovery.snapshot : undefined;
   const preset = connection.resolvedPreset?.chosen ?? (snapshot ? defaultPreset(snapshot) : undefined);
-  const query = useQuery(presetSchemaQuery(connection.session, preset, enabled));
+  const query = useQuery({ ...presetSchemaQuery(connection.session, preset, enabled), retryOnMount: false });
   return { preset, query };
 }

@@ -1,3 +1,4 @@
+import { withExtensionMembers, type ExtensionMembers } from "../domains/domainWorkflows";
 import { type ObjectUpdate, fullUpdateOptions } from "@/application/updates/objectUpdate";
 import type { Availability, Contact, ContactCreate, ContactUpdate, TransferProcess } from "@/rpp/core/types/objects";
 import { t } from "@/i18n";
@@ -21,15 +22,20 @@ export interface CreateContactInput {
   authInfo?: string;
   /** Where the registry keeps the name, organisation and address; default the Card and its localization. */
   mode?: PostalMode;
+  /** Members of `contact.create` the client has no fields for, such as those of an extension (json §7). */
+  extensionMembers?: ExtensionMembers;
 }
 
 export function createBody(input: CreateContactInput): ContactCreate {
-  return {
-    "@type": "contact",
-    id: parseContactId(input.id),
-    contactInfo: cardOf(input.data, input.mode),
-    ...(input.authInfo && { authInfo: { "@type": "authInfo", method: "authinfo", authdata: input.authInfo } }),
-  };
+  return withExtensionMembers<ContactCreate>(
+    {
+      "@type": "contact",
+      id: parseContactId(input.id),
+      contactInfo: cardOf(input.data, input.mode),
+      ...(input.authInfo && { authInfo: { "@type": "authInfo", method: "authinfo", authdata: input.authInfo } }),
+    },
+    input.extensionMembers,
+  );
 }
 
 export interface Signal {

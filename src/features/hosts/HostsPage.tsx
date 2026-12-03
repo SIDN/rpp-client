@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { useDraftState } from "../shared/drafts";
+import { FurtherProcessesPanel } from "../dynamic/FurtherProcesses";
+import { useFurtherProcesses } from "../dynamic/dynamicHooks";
+import { RESOURCES } from "@/rpp/operations/definitions";
 import { useSearchParams } from "react-router-dom";
 import { objectSupport } from "@/application/capability";
 import { useConnection } from "@/app/connection-context";
@@ -15,7 +18,10 @@ import { CreatePanel, type CreateClone } from "./CreatePanel";
 import { DeletePanel } from "./DeletePanel";
 import { InfoPanel } from "./InfoPanel";
 
-const WORKFLOW_IDS = ["info", "check", "create", "change", "delete"] as const;
+const WORKFLOW_IDS = ["info", "check", "create", "change", "delete", "processes"] as const;
+
+/** The processes (Direct Access elements of `processes`) this screen has workflows of its own for. */
+const HANDLED_PROCESSES: string[] = [];
 type WorkflowId = (typeof WORKFLOW_IDS)[number];
 
 export function HostsPage() {
@@ -28,20 +34,23 @@ export function HostsPage() {
   const [name, setName] = useDraftState("hosts/name", "", params.get("name") ?? undefined);
   const [clone, setClone] = useDraftState<CreateClone | undefined>("hosts/clone", undefined);
   const [lookUpAtOnce] = useState(() => params.get("run") === "1");
+  const further = useFurtherProcesses(RESOURCES.host, HANDLED_PROCESSES);
 
-  const workflows = [
+  const workflows: { id: WorkflowId; label: string }[] = [
     { id: "info", label: t("hosts.tabs.info") },
     { id: "check", label: t("hosts.tabs.check") },
     { id: "create", label: t("hosts.tabs.create") },
     { id: "change", label: t("hosts.tabs.change") },
     { id: "delete", label: t("hosts.tabs.delete") },
-  ] as const;
+    ...(further ? [{ id: "processes" as const, label: t("dynamic.tabs.furtherProcesses") }] : []),
+  ];
   const descriptions: Record<WorkflowId, string> = {
     info: t("hosts.tabs.infoDescription"),
     check: t("hosts.tabs.checkDescription"),
     create: t("hosts.tabs.createDescription"),
     change: t("hosts.tabs.changeDescription"),
     delete: t("hosts.tabs.deleteDescription"),
+    processes: t("dynamic.tabs.furtherProcessesDescription"),
   };
   const header = <PageHeader title={t("hosts.page.title")} description={t("hosts.page.description")} />;
 
@@ -93,12 +102,13 @@ export function HostsPage() {
     create: <CreatePanel {...panelProps} clone={clone} />,
     change: <ChangePanel {...panelProps} />,
     delete: <DeletePanel {...panelProps} />,
+    processes: further ? <FurtherProcessesPanel context={further} id={name} onIdChange={setName} /> : null,
   };
 
   return (
     <>
       {header}
-      <WorkflowTabs label={t("hosts.tabs.label")} workflows={workflows} descriptions={descriptions} panels={panels} selected={workflow} onSelect={setWorkflow} />
+      <WorkflowTabs label={t("hosts.tabs.label")} workflows={workflows} descriptions={descriptions} panels={panels} selected={workflow === "processes" && !further ? "info" : workflow} onSelect={setWorkflow} />
     </>
   );
 }

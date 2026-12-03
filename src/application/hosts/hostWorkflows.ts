@@ -1,3 +1,4 @@
+import { withExtensionMembers, type ExtensionMembers } from "../domains/domainWorkflows";
 import { type ObjectUpdate, fullUpdateOptions } from "@/application/updates/objectUpdate";
 import { isAscii, toALabel } from "@/rpp/core/idn";
 import { t } from "@/i18n";
@@ -38,6 +39,8 @@ export interface CreateHostInput {
   name: string;
   /** IPv4 and IPv6 addresses, glue for a host below a domain of this registry; none for a host elsewhere. */
   addresses?: readonly string[];
+  /** Members of `host.create` the client has no fields for, such as those of an extension (json §7). */
+  extensionMembers?: ExtensionMembers;
 }
 
 /** A host as a create request has it: its own `ns` record and one record for each address. */
@@ -47,11 +50,14 @@ export function createBody(input: CreateHostInput): HostCreate {
   for (const address of addresses) {
     if (ipVersionOf(address) === undefined) throw invalidRequest(t("hosts.errors.invalidAddress", { address }));
   }
-  return {
-    "@type": "host",
-    hostName: ref.name,
-    dns: { "@type": "dnsData", records: [nsRecordOf(ref.name), ...addresses.map((address) => addressRecordOf(ref.name, address))] },
-  };
+  return withExtensionMembers<HostCreate>(
+    {
+      "@type": "host",
+      hostName: ref.name,
+      dns: { "@type": "dnsData", records: [nsRecordOf(ref.name), ...addresses.map((address) => addressRecordOf(ref.name, address))] },
+    },
+    input.extensionMembers,
+  );
 }
 
 export interface Signal {

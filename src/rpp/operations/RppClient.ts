@@ -17,7 +17,7 @@ import type {
   UserUpdate,
 } from "../core/types/objects";
 import type { OperationContext } from "./context";
-import { RESOURCES } from "./definitions";
+import { RESOURCES, type ResourceDefinition } from "./definitions";
 import { createMessageOperations, type MessageOperations } from "./messageOperations";
 import { segment } from "./paths";
 import { createResourceOperations, type ResourceOperations } from "./resourceOperations";
@@ -38,6 +38,11 @@ export interface RppClient {
   /** The users of one organisation. */
   users(organisationId: string): ResourceOperations<User, UserCreate, UserUpdate>;
   readonly messages: MessageOperations;
+  /**
+   * The uniform operations on an object type the client has no code for, at the collection of its definition (core
+   * Rules 1 to 6). The data is not typed: it is what the server sent. See `describeObjectType` for the definition.
+   */
+  objects(definition: ResourceDefinition): ResourceOperations<unknown, unknown, unknown>;
   /**
    * The operations an extension module defines, over this client's transport and validation. The factory is called
    * once per client. The core client knows no extension: whether the server offers one is for discovery to say.
@@ -71,6 +76,7 @@ export function createRppClient(config: RppClientConfig): RppClient {
         `${RESOURCES.organisation.collection}/${segment(organisationId, "organisation identifier")}/${RESOURCES.user.collection}`,
       ),
     messages: createMessageOperations(context),
+    objects: (definition) => createResourceOperations(context, definition, segment(definition.collection, "collection")),
     extension<T>(factory: ExtensionOperationsFactory<T>): T {
       if (!extensions.has(factory)) extensions.set(factory, factory(context));
       return extensions.get(factory) as T;

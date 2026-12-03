@@ -227,12 +227,22 @@ function Document({ snapshot, warnings }: { snapshot: CapabilitySnapshot; warnin
 function ObjectBadge({ type }: { type: string }) {
   const module = isResourceType(type) ? undefined : BUNDLED_EXTENSIONS.find((candidate) => candidate.objects.includes(type));
   const known = isResourceType(type) || module !== undefined;
-  return (
+  const badge = (
     <Badge tone={known ? "success" : "warning"} dot>
       <code>{type}</code>
       {module && <span className="font-normal">{t("capabilities.objects.ofExtension", { name: module.displayName })}</span>}
       {!known && <span className="font-normal">{t("capabilities.objects.unknown")}</span>}
     </Badge>
+  );
+  if (known) return badge;
+  // An object without a screen of its own is still usable: the generic screen builds its forms from the schema.
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      {badge}
+      <Link to={`/objects/${encodeURIComponent(type)}`} className="text-sm underline underline-offset-2">
+        {t("capabilities.objects.openGeneric", { type })}
+      </Link>
+    </span>
   );
 }
 

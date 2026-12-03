@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { useDraftState } from "../shared/drafts";
+import { FurtherProcessesPanel } from "../dynamic/FurtherProcesses";
+import { useFurtherProcesses } from "../dynamic/dynamicHooks";
+import { RESOURCES } from "@/rpp/operations/definitions";
 import { useSearchParams } from "react-router-dom";
 import { objectSupport } from "@/application/capability";
 import { useConnection } from "@/app/connection-context";
@@ -16,7 +19,10 @@ import { DeletePanel } from "./DeletePanel";
 import { InfoPanel } from "./InfoPanel";
 import { TransferPanel } from "./TransferPanel";
 
-const WORKFLOW_IDS = ["info", "check", "create", "change", "transfer", "delete"] as const;
+const WORKFLOW_IDS = ["info", "check", "create", "change", "transfer", "delete", "processes"] as const;
+
+/** The processes (Direct Access elements of `processes`) this screen has workflows of its own for. */
+const HANDLED_PROCESSES: string[] = ["transferProcess"];
 type WorkflowId = (typeof WORKFLOW_IDS)[number];
 
 export function ContactsPage() {
@@ -29,15 +35,17 @@ export function ContactsPage() {
   const [id, setId] = useDraftState("contacts/id", "", params.get("name") ?? undefined);
   const [clone, setClone] = useDraftState<CreateClone | undefined>("contacts/clone", undefined);
   const [lookUpAtOnce] = useState(() => params.get("run") === "1");
+  const further = useFurtherProcesses(RESOURCES.contact, HANDLED_PROCESSES);
 
-  const workflows = [
+  const workflows: { id: WorkflowId; label: string }[] = [
     { id: "info", label: t("contacts.tabs.info") },
     { id: "check", label: t("contacts.tabs.check") },
     { id: "create", label: t("contacts.tabs.create") },
     { id: "change", label: t("contacts.tabs.change") },
     { id: "transfer", label: t("contacts.tabs.transfer") },
     { id: "delete", label: t("contacts.tabs.delete") },
-  ] as const;
+    ...(further ? [{ id: "processes" as const, label: t("dynamic.tabs.furtherProcesses") }] : []),
+  ];
   const descriptions: Record<WorkflowId, string> = {
     info: t("contacts.tabs.infoDescription"),
     check: t("contacts.tabs.checkDescription"),
@@ -45,6 +53,7 @@ export function ContactsPage() {
     change: t("contacts.tabs.changeDescription"),
     transfer: t("contacts.tabs.transferDescription"),
     delete: t("contacts.tabs.deleteDescription"),
+    processes: t("dynamic.tabs.furtherProcessesDescription"),
   };
   const header = <PageHeader title={t("contacts.page.title")} description={t("contacts.page.description")} />;
 
@@ -97,12 +106,13 @@ export function ContactsPage() {
     change: <ChangePanel {...panelProps} />,
     transfer: <TransferPanel {...panelProps} />,
     delete: <DeletePanel {...panelProps} />,
+    processes: further ? <FurtherProcessesPanel context={further} id={id} onIdChange={setId} /> : null,
   };
 
   return (
     <>
       {header}
-      <WorkflowTabs label={t("contacts.tabs.label")} workflows={workflows} descriptions={descriptions} panels={panels} selected={workflow} onSelect={setWorkflow} />
+      <WorkflowTabs label={t("contacts.tabs.label")} workflows={workflows} descriptions={descriptions} panels={panels} selected={workflow === "processes" && !further ? "info" : workflow} onSelect={setWorkflow} />
     </>
   );
 }

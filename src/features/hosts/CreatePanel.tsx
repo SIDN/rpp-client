@@ -13,6 +13,10 @@ import type { CreateHostInput } from "@/application/hosts/hostWorkflows";
 import { useHostStore, useHostWorkflows, useLoadedHost } from "./hostHooks";
 import { HostDetails } from "./HostDetails";
 import { AddressFields, NameField, type AddressValues, type PanelProps } from "./parts";
+import { useOtherMembers } from "../dynamic/OtherMembers";
+
+/** The members of `host.create` the fields of this screen fill in. */
+const HANDLED_MEMBERS = ["hostName", "dns"] as const;
 
 const EMPTY: AddressValues = { addresses: [] };
 
@@ -48,7 +52,13 @@ export function CreatePanel({ name, onNameChange, clone }: PanelProps & { clone?
     { keep: "hosts/create.create" },
   );
 
-  const submit = form.handleSubmit((values) => create.start({ name, addresses: values.addresses.map((entry) => entry.value) }));
+  const other = useOtherMembers({ draftKey: "hosts/create.other", type: "host", definition: "host.create", handled: HANDLED_MEMBERS });
+
+  const submit = form.handleSubmit((values) => {
+    const further = other.submit();
+    if (!further.ok) return;
+    create.start({ name, addresses: values.addresses.map((entry) => entry.value), ...(further.members && { extensionMembers: further.members }) });
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -62,6 +72,7 @@ export function CreatePanel({ name, onNameChange, clone }: PanelProps & { clone?
           <NameField name={name} onNameChange={onNameChange} />
           <PrefillNote draft={draft} source={source} />
           <AddressFields hint={t("hosts.create.addressesHint")} />
+          {other.section}
           <div className="flex flex-wrap gap-2">
             <SubmitButton pending={create.pending}>{t("hosts.create.submit")}</SubmitButton>
             <ResetButton draft={draft} to={EMPTY}>

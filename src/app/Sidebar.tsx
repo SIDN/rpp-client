@@ -1,5 +1,7 @@
 import { NavLink } from "react-router-dom";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Shapes } from "lucide-react";
+import { useUnknownObjectTypes } from "@/features/dynamic/dynamicHooks";
+import { humanizeIdentifier } from "@/lib/humanize";
 import { objectSupport } from "@/application/capability";
 import { useExtensionActivation, useExtensionObjectSupport } from "@/features/extensions/useExtension";
 import { APP_TITLE, CONNECTION_ITEM, NAVIGATION, type NavItem } from "@/app/navigation";
@@ -54,6 +56,35 @@ function NavEntry({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
   return item.extension ? <ExtensionNavEntry item={item} extension={item.extension} collapsed={collapsed} /> : <SidebarLink item={item} collapsed={collapsed} />;
 }
 
+/**
+ * The object types the server offers that this client has no screen made for. Each leads to the generic screen, whose
+ * forms are built from the server's schema; listed only while the server says it offers them.
+ */
+function DynamicObjectEntries({ collapsed }: { collapsed: boolean }) {
+  const types = useUnknownObjectTypes();
+  return types.map((type) => {
+    const label = humanizeIdentifier(type);
+    return (
+      <NavLink
+        key={type}
+        to={`/objects/${encodeURIComponent(type)}`}
+        title={collapsed ? label : t("ui.sidebar.generatedObject", { type })}
+        className={({ isActive }) =>
+          cn(
+            "relative flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-active focus-visible:outline-accent",
+            collapsed && "lg:justify-center lg:px-0",
+            isActive && "bg-sidebar-active text-white shadow-[inset_3px_0_0_var(--accent)]",
+          )
+        }
+      >
+        <Shapes aria-hidden className={cn("size-4 shrink-0", collapsed && "lg:size-5")} />
+        <span className={cn("flex-1 truncate", collapsed && "lg:sr-only")}>{label}</span>
+        <CapabilityMark support="offered" className={cn("text-sidebar-muted", collapsed && "lg:absolute lg:top-1 lg:right-1.5")} />
+      </NavLink>
+    );
+  });
+}
+
 export function Sidebar({ id, className, collapsed, onToggleCollapsed }: { id: string; className?: string; collapsed: boolean; onToggleCollapsed: () => void }) {
   const Toggle = collapsed ? PanelLeftOpen : PanelLeftClose;
   return (
@@ -92,6 +123,7 @@ export function Sidebar({ id, className, collapsed, onToggleCollapsed }: { id: s
                 <NavEntry key={item.to} item={item} collapsed={collapsed} />
               ),
             )}
+            {group.id === "registry" && <DynamicObjectEntries collapsed={collapsed} />}
           </div>
         ))}
       </nav>

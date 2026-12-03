@@ -26,6 +26,10 @@ import { buildRriDomainPatch, describeRriPatchOperation, rriEditOf } from "@/app
 import { RequestContactFields } from "../extensions/denicRri/RequestContactFields";
 import type { RequestContactValues } from "../extensions/denicRri/formValues";
 import { useDomainExtensions } from "./useDomainExtensions";
+import { describeMemberOperation, useOtherMembers } from "../dynamic/OtherMembers";
+
+/** The members of `domainName.update` this screen has fields for; the schema's others are offered as generated fields. */
+const HANDLED_MEMBERS = ["name", "uName", "lgr", "dns", "registrant", "contacts", "nameservers", "authInfo", "status", "processes"] as const;
 
 interface ChangeValues extends DomainDataValues, DnssecValues, DnsRecordValues, RequestContactValues {
   clientStatuses: string[];
@@ -78,7 +82,8 @@ function editOfValues(values: DeepPartial<ChangeValues>) {
 }
 
 /** A line for each operation; those of an extension are described by it. */
-const describe = (operation: PatchOperation) => describeRriPatchOperation(operation) ?? describePatchOperation(operation);
+const describe = (operation: PatchOperation, others: readonly PatchOperation[]) =>
+  others.includes(operation) ? describeMemberOperation(operation) : (describeRriPatchOperation(operation) ?? describePatchOperation(operation));
 
 
 /** `version` names the domain as loaded: what was typed for another name or state of it is not given back. */
@@ -88,15 +93,17 @@ function ChangeForm({ domain, version, change }: { domain: DomainName; version: 
   const { form } = draft;
   const values = useWatch({ control: form.control });
   const { rri } = useDomainExtensions();
+  const other = useOtherMembers({ draftKey: "domains/change.other", type: "domainName", definition: "domainName.update", handled: HANDLED_MEMBERS, current: domain });
   const operations = [
     ...buildDomainPatch(domain, editOfValues(values)),
     ...(rri ? buildRriDomainPatch(domain, { generalRequest: values.generalRequest ?? "", abuse: values.abuse ?? "" }) : []),
+    ...other.operations,
   ];
   const plan = useObjectUpdate("domainName.update", domain, operations);
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(() => plan.update && change.start({ name: domain.name, update: plan.update }))} noValidate className="flex max-w-xl flex-col gap-6">
+      <form onSubmit={form.handleSubmit(() => other.submit().ok && plan.update && change.start({ name: domain.name, update: plan.update }))} noValidate className="flex max-w-xl flex-col gap-6">
         <h3>
           {t("domains.change.heading")} <code>{domain.name}</code>
         </h3>
@@ -113,6 +120,7 @@ function ChangeForm({ domain, version, change }: { domain: DomainName; version: 
         </fieldset>
 
         <DnssecFields domainName={domain.name} />
+        {other.section}
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 text-sm font-medium">{t("domains.change.transferPasswordLegend")}</legend>
@@ -133,7 +141,7 @@ function ChangeForm({ domain, version, change }: { domain: DomainName; version: 
           ) : (
             <ul className="list-disc pl-5">
               {operations.map((operation, index) => (
-                <li key={index} className="break-words">{describe(operation)}</li>
+                <li key={index} className="break-words">{describe(operation, other.operations)}</li>
               ))}
             </ul>
           )}

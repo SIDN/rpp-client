@@ -18,10 +18,16 @@ import { RenewPanel } from "./RenewPanel";
 import { RestorePanel } from "./RestorePanel";
 import { TransferPanel } from "./TransferPanel";
 import { useDraftState } from "../shared/drafts";
+import { FurtherProcessesPanel } from "../dynamic/FurtherProcesses";
+import { useFurtherProcesses } from "../dynamic/dynamicHooks";
+import { RESOURCES } from "@/rpp/operations/definitions";
 
-const WORKFLOWS = ["info", "check", "register", "change", "renew", "restore", "transfer", "delete"] as const;
+const WORKFLOWS = ["info", "check", "register", "change", "renew", "restore", "transfer", "delete", "processes"] as const;
 
 type WorkflowId = (typeof WORKFLOWS)[number];
+
+/** The processes (Direct Access elements of `processes`) this screen has workflows of its own for. */
+const HANDLED_PROCESSES = ["createProcess", "renewProcess", "restoreProcess", "transferProcess"];
 
 
 export function DomainsPage() {
@@ -34,17 +40,20 @@ export function DomainsPage() {
   const [name, setName] = useDraftState("domains/name", "", params.get("name") ?? undefined);
   const [clone, setClone] = useDraftState<RegisterClone | undefined>("domains/clone", undefined);
   const [lookUpAtOnce] = useState(() => params.get("run") === "1");
+  const further = useFurtherProcesses(RESOURCES.domainName, HANDLED_PROCESSES);
 
   const labels: Record<WorkflowId, string> = {
     info: t("domains.page.info"), check: t("domains.page.check"), register: t("domains.page.register"), change: t("domains.page.change"),
     renew: t("domains.page.renew"), restore: t("domains.page.restore"), transfer: t("domains.page.transfer"), delete: t("domains.page.delete"),
+    processes: t("dynamic.tabs.furtherProcesses"),
   };
   const descriptions: Record<WorkflowId, string> = {
     info: t("domains.page.infoDescription"), check: t("domains.page.checkDescription"), register: t("domains.page.registerDescription"),
     change: t("domains.page.changeDescription"), renew: t("domains.page.renewDescription"), restore: t("domains.page.restoreDescription"),
     transfer: t("domains.page.transferDescription"), delete: t("domains.page.deleteDescription"),
+    processes: t("dynamic.tabs.furtherProcessesDescription"),
   };
-  const workflows = WORKFLOWS.map((id) => ({ id, label: labels[id] }));
+  const workflows = WORKFLOWS.filter((id) => id !== "processes" || further).map((id) => ({ id, label: labels[id] }));
   const header = <PageHeader title={t("domains.page.title")} description={t("domains.page.description")} />;
 
   if (!session || discovery.status === "not-started") {
@@ -94,12 +103,13 @@ export function DomainsPage() {
     restore: <RestorePanel {...panelProps} />,
     transfer: <TransferPanel {...panelProps} />,
     delete: <DeletePanel {...panelProps} />,
+    processes: further ? <FurtherProcessesPanel context={further} id={name} onIdChange={setName} /> : null,
   };
 
   return (
     <>
       {header}
-      <WorkflowTabs label={t("domains.page.tabsLabel")} workflows={workflows} descriptions={descriptions} panels={panels} selected={workflow} onSelect={setWorkflow} />
+      <WorkflowTabs label={t("domains.page.tabsLabel")} workflows={workflows} descriptions={descriptions} panels={panels} selected={workflow === "processes" && !further ? "info" : workflow} onSelect={setWorkflow} />
     </>
   );
 }

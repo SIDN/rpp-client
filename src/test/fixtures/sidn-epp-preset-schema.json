@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "rpp:preset": {
+    "id": "nl.sidn.rpp.preset.sidn-epp-compatible",
+    "version": "1.0"
+  },
+  "$defs": {
+    "domainName.create": {
+      "allOf": [
+        { "$ref": "#/$defs/ext.sidn-epp.object.create" }
+      ]
+    },
+    "domainName.read": {
+      "allOf": [
+        { "$ref": "#/$defs/ext.sidn-epp.object.read" }
+      ]
+    },
+    "domainName.update": {
+      "allOf": [
+        { "$ref": "#/$defs/ext.sidn-epp.object.update" }
+      ]
+    },
+    "contact.create": {
+      "allOf": [
+        { "$ref": "#/$defs/ext.sidn-epp.object.create" }
+      ]
+    },
+    "contact.read": {
+      "allOf": [
+        { "$ref": "#/$defs/ext.sidn-epp.object.read" }
+      ]
+    },
+    "contact.update": {
+      "allOf": [
+        { "$ref": "#/$defs/ext.sidn-epp.object.update" }
+      ]
+    },
+    "host.create": {
+      "allOf": [
+        { "$ref": "#/$defs/ext.sidn-epp.object.create" }
+      ]
+    },
+    "host.read": {
+      "allOf": [
+        { "$ref": "#/$defs/ext.sidn-epp.object.read" }
+      ]
+    },
+    "host.update": {
+      "allOf": [
+        { "$ref": "#/$defs/ext.sidn-epp.object.update" }
+      ]
+    },
+    "properties": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "ext.sidn-epp.object.create": {
+      "type": "object",
+      "properties": {
+        "properties": { "$ref": "#/$defs/properties" }
+      }
+    },
+    "ext.sidn-epp.object.read": {
+      "type": "object",
+      "properties": {
+        "properties": { "$ref": "#/$defs/properties" }
+      }
+    },
+    "ext.sidn-epp.object.update": {
+      "type": "object",
+      "properties": {
+        "properties": { "$ref": "#/$defs/properties" }
+      }
+    }
+  }
+}

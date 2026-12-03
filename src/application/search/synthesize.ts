@@ -4,6 +4,7 @@ import { isCondition, type QueryCondition, type QueryExpression, type QueryObjec
 import { INCLUDABLE_ELEMENTS, searchableElement, type SearchableElement, type SearchableObjectType } from "@/rpp/query/searchable";
 import { SYNTHETIC_PREFIX } from "../messages/synthesize";
 import { matches, sortKeyCompare } from "./evaluate";
+import { isJsonObject as isRecord } from "@/rpp/core/types/json";
 
 export { SYNTHETIC_PREFIX };
 
@@ -28,7 +29,6 @@ const NUMBER_RANGE = 9999;
 
 type Json = Record<string, unknown>;
 
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
 const pad = (value: number) => String(value).padStart(4, "0");
 
 interface Context {

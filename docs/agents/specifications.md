@@ -41,6 +41,7 @@ Rendered versions are on the [IETF datatracker](https://datatracker.ietf.org/wg/
 | Extension | Version | Definition | Schema |
 |---|---|---|---|
 | `de.denic.rpp.rri` (DENIC RRI) | 0.2.0 | [rri-extension.md](https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/docs/rri/rri-extension.md) (draft-kowalik-rpp-denic-rri-00) | [rri-extension.schema.json](https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/rri-extension.schema.json) |
+| `nl.sidn.rpp.epp` (RPP SIDN EPP; CIRA Fury-2.1 properties) | 0.1.0 | [sidn-epp-extension.md](https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/docs/extensions/sidn-epp-extension.md) | [sidn-epp-extension.schema.json](https://github.com/pawel-kow/ietf-rpp-api-epp-proxy-python/blob/main/.spec/sidn-epp-extension.schema.json) |
 
 ## Other working group material
 

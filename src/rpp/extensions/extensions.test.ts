@@ -39,7 +39,7 @@ function snapshotOf(overrides: Record<string, unknown> = {}) {
 describe("extension activation", () => {
   it("bundles the DENIC RRI module under its protocol identifier", () => {
     expect(findExtensionModule("de.denic.rpp.rri")).toBe(DENIC_RRI);
-    expect(BUNDLED_EXTENSIONS.map((module) => module.id)).toEqual(["de.denic.rpp.rri"]);
+    expect(BUNDLED_EXTENSIONS.map((module) => module.id)).toEqual(["de.denic.rpp.rri", "nl.sidn.rpp.epp"]);
     expect(findExtensionModule("rri")).toBeUndefined();
   });
 

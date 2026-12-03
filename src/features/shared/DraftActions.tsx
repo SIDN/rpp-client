@@ -1,38 +1,51 @@
-import { RotateCcw } from "lucide-react";
+import { Plus, RotateCcw } from "lucide-react";
 import { useWatch, type FieldValues } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Callout } from "@/components/ui/callout";
-import { t } from "@/i18n";
-import { sameValues, type DraftForm, type PrefillSource } from "./drafts";
+import { sameValues, type DraftForm } from "./drafts";
 
-/** Puts the form back to `to`: empty for a new object, the object as loaded for a change. Disabled while it is so already. */
-export function ResetButton<T extends FieldValues>({ draft, to, children }: { draft: DraftForm<T>; to: T; children: string }) {
+/**
+ * Puts the form back to `to`: empty for a new object, the object as loaded for a change. Disabled while it is so already.
+ * `dirty` and `onReset` cover what lives outside the form (the identifier typed, the outcome shown).
+ */
+export function ResetButton<T extends FieldValues>({
+  draft,
+  to,
+  dirty = false,
+  onReset,
+  children,
+}: {
+  draft: DraftForm<T>;
+  to: T;
+  dirty?: boolean;
+  onReset?: () => void;
+  children: string;
+}) {
   // Watched only so that the button follows what is typed.
   useWatch({ control: draft.form.control });
-  const unchanged = sameValues(draft.form.getValues(), to) && draft.source === undefined;
+  const unchanged = sameValues(draft.form.getValues(), to) && draft.source === undefined && !dirty;
   return (
-    <Button variant="ghost" disabled={unchanged} onClick={() => draft.resetTo(to)}>
+    <Button
+      variant="ghost"
+      disabled={unchanged}
+      onClick={() => {
+        draft.resetTo(to);
+        onReset?.();
+      }}
+    >
       <RotateCcw aria-hidden />
       {children}
     </Button>
   );
 }
 
-/** Says what a new object's form was filled in from, or offers to fill it in from the object last loaded. */
-export function PrefillNote<T extends FieldValues>({ draft, source }: { draft: DraftForm<T>; source: PrefillSource<T> | undefined }) {
-  if (draft.source !== undefined) {
-    return (
-      <Callout tone="info" title={t("shared.prefill.filledFrom", { id: draft.source })}>
-        {t("shared.prefill.filledFromHint")}
-      </Callout>
-    );
-  }
-  if (!source) return null;
+/** Offered under a form that created its object: starts over with an empty form and no outcome. */
+export function AnotherButton({ onClick, children }: { onClick: () => void; children: string }) {
   return (
-    <Callout tone="info" title={t("shared.prefill.available", { id: source.id })}>
-      <Button variant="secondary" size="sm" className="mt-2" onClick={() => draft.resetTo(source.values, source.id)}>
-        {t("shared.prefill.fill", { id: source.id })}
+    <div>
+      <Button variant="secondary" onClick={onClick}>
+        <Plus aria-hidden />
+        {children}
       </Button>
-    </Callout>
+    </div>
   );
 }

@@ -17,11 +17,11 @@ export function RequestContactDetails({ contact }: { contact: RequestContact }) 
         <code>{contact.id}</code>
       </h3>
       <DefinitionList>
-        <DefinitionRow term={t("requestContacts.template.label")}>
+        <DefinitionRow term={t("extensions.denicRri.requestContacts.template.label")}>
           {template === undefined ? <code>{JSON.stringify(contact.uriTemplate)}</code> : <code className="break-all">{template}</code>}
         </DefinitionRow>
         {template !== undefined && (
-          <DefinitionRow term={t("requestContacts.preview.title")}>
+          <DefinitionRow term={t("extensions.denicRri.requestContacts.preview.title")}>
             <TemplatePreview template={template} />
           </DefinitionRow>
         )}
@@ -32,7 +32,7 @@ export function RequestContactDetails({ contact }: { contact: RequestContact }) 
         )}
         <MemberRows type={"requestContact"} members={others} />
       </DefinitionList>
-      <JsonView label={t("requestContacts.details.asReceived")} value={contact} />
+      <JsonView label={t("extensions.denicRri.requestContacts.details.asReceived")} value={contact} />
     </div>
   );
 }

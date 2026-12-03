@@ -5,6 +5,8 @@ import { DefinitionList, DefinitionRow, Nothing } from "@/components/common/defi
 import { StatusLabel } from "@/components/protocol/protocol-badges";
 import type { Contact } from "@/rpp/core/types/objects";
 import { Provisioning, Secret, Timestamp } from "../shared/objectParts";
+import { ExtensionDetailRows, ExtensionFieldsStatus } from "../shared/ExtensionFields";
+import { usePresetObjectExtensionFields } from "../shared/usePresetObjectExtensionFields";
 
 const MODELLED = new Set(["@type", "id", "provMetadata", "status", "contactInfo", "disclose", "authInfo", "processes"]);
 
@@ -29,7 +31,9 @@ export function ContactDetails({ contact }: { contact: Contact }) {
   const mode = postalModeOfContact(contact);
   const data = dataOf(contact, mode);
   const processes = contact.processes ? Object.entries(contact.processes).filter(([key]) => key !== "@type") : [];
-  const others = Object.entries(contact).filter(([key]) => !MODELLED.has(key));
+  const extensionFields = usePresetObjectExtensionFields("contact", "read");
+  const shownBySchema = new Set(extensionFields.groups.flatMap((group) => group.fields.map((field) => field.name)));
+  const others = Object.entries(contact).filter(([key]) => !MODELLED.has(key) && !shownBySchema.has(key));
   const authInfo = contact.authInfo;
   const localized = localizedAddressesOf(contact);
 
@@ -116,7 +120,9 @@ export function ContactDetails({ contact }: { contact: Contact }) {
           )}
         </DefinitionRow>
         <MemberRows type={"contact"} members={others} />
+        <ExtensionDetailRows groups={extensionFields.groups} object={contact} />
       </DefinitionList>
+      <ExtensionFieldsStatus status={extensionFields.status} note={extensionFields.note} />
 
       <details className="rounded-md border border-border">
         <summary className="cursor-pointer px-3 py-2 font-medium">{t("contacts.details.showJson")}</summary>

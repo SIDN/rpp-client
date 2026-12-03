@@ -176,7 +176,7 @@ export function RestorePanel({ name, onNameChange }: PanelProps) {
               <SubmitButton pending={restore.pending} disabled={action === "request" && requested}>
                 {action === "request" ? t("domains.restore.submitRequest") : action === "report" ? t("domains.restore.submitReport") : t("domains.restore.submitStatus")}
               </SubmitButton>
-              <ResetButton draft={draft} to={DEFAULTS}>
+              <ResetButton draft={draft} to={DEFAULTS} dirty={name !== ""} onReset={() => { onNameChange(""); restore.reset(); }}>
                 {t("shared.form.clear")}
               </ResetButton>
             </div>

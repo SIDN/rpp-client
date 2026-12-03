@@ -162,7 +162,7 @@ describe("hosts screen", () => {
 });
 
 describe("check and create", () => {
-  it("checks the name and moves on to creating", async () => {
+  it("checks the name and moves on to a prefilled Create form", async () => {
     const { calls } = renderPage(() => answer({ "@type": "hostAvailability", available: true }));
     openTab("Check");
     typeName("ns2.example.test");
@@ -213,6 +213,31 @@ describe("check and create", () => {
     });
   });
 
+  it("shows the created host read-only and starts over with an empty form on request", async () => {
+    renderPage(() => answer(HOST, { status: 201 }));
+    openTab("Create");
+    typeName("ns1.example.test");
+    press("Create host");
+    await waitFor(() => expect(panel().getByText("Created ns1.example.test")).toBeInTheDocument());
+    expect(panel().getByLabelText("Host name")).toBeDisabled();
+    expect(panel().queryByRole("button", { name: "Create host" })).toBeNull();
+
+    press("Create another host?");
+    expect(panel().getByLabelText("Host name")).toBeEnabled();
+    expect(panel().getByLabelText("Host name")).toHaveValue("");
+    expect(panel().queryByText("Created ns1.example.test")).toBeNull();
+  });
+
+  it("clears the name and the outcome with Clear form", async () => {
+    renderPage(() => answer(HOST, { status: 201 }));
+    openTab("Create");
+    typeName("ns1.example.test");
+    press("Add an IP address");
+    press("Clear form");
+    expect(panel().getByLabelText("Host name")).toHaveValue("");
+    expect(panel().queryByLabelText("IP address 1")).toBeNull();
+  });
+
   it("creates a host without addresses, and drops an address that was added and removed", async () => {
     const { calls } = renderPage(() => answer(HOST, { status: 201 }));
     openTab("Create");
@@ -247,7 +272,7 @@ describe("check and create", () => {
 describe("change", () => {
   const RENAMED = { ...HOST, hostName: "ns9.example.test" };
 
-  it("fills a new host in from the host loaded in Change, and clears it on request", async () => {
+  it("leaves a new host empty after a host was loaded in Change", async () => {
     renderPage(() => answer(HOST));
     openTab("Change");
     typeName("ns1.example.test");
@@ -255,13 +280,8 @@ describe("change", () => {
     await waitFor(() => expect(panel().getByLabelText("IP address 1")).toHaveValue("192.0.2.1"));
 
     openTab("Create");
-    expect(panel().getByText("Filled in from ns1.example.test")).toBeInTheDocument();
-    expect(panel().getByLabelText("IP address 1")).toHaveValue("192.0.2.1");
-    expect(panel().getByLabelText("IP address 2")).toHaveValue("2001:db8::1");
-
-    press("Clear form");
     expect(panel().queryByLabelText("IP address 1")).toBeNull();
-    expect(panel().getByRole("button", { name: "Fill in from ns1.example.test" })).toBeInTheDocument();
+    expect(panel().queryByText(/Filled in from|was loaded in Info/)).toBeNull();
   });
 
   it("loads the host, shows what will be sent and sends only that", async () => {

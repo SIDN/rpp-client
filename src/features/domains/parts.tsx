@@ -95,8 +95,8 @@ function ContactFields() {
   const { contactRoles, rri } = useDomainExtensions();
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm font-medium">{rri ? t("rri.domain.otherHolders") : t("domains.contacts.other")}</legend>
-      {rri && <p className="text-sm text-muted-foreground">{t("rri.domain.otherHoldersHint")}</p>}
+      <legend className="mb-1 text-sm font-medium">{rri ? t("extensions.denicRri.domain.otherHolders") : t("domains.contacts.other")}</legend>
+      {rri && <p className="text-sm text-muted-foreground">{t("extensions.denicRri.domain.otherHoldersHint")}</p>}
       {fields.length === 0 && <p className="text-sm text-muted-foreground">{t("domains.contacts.none")}</p>}
       {fields.map((field, index) => {
         const problem = errors.contacts?.[index]?.label?.message ?? errors.contacts?.[index]?.id?.message;

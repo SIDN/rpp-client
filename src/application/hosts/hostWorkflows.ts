@@ -1,4 +1,3 @@
-import { withExtensionMembers, type ExtensionMembers } from "../domains/domainWorkflows";
 import { type ObjectUpdate, fullUpdateOptions } from "@/application/updates/objectUpdate";
 import { isAscii, toALabel } from "@/rpp/core/idn";
 import { t } from "@/i18n";
@@ -8,6 +7,7 @@ import { invalidRequest } from "@/rpp/operations/paths";
 import type { RppClient } from "@/rpp/operations/RppClient";
 import type { AvailabilityResult, OperationSuccess } from "@/rpp/operations/types";
 import { cleanAddresses, ipVersionOf, addressRecordOf, nsRecordOf } from "./hostData";
+import { withExtensionMembers, type ExtensionMembers } from "../extensions/extensionMembers";
 
 /** A host name as typed and as a URL needs it (core §16.3). */
 export interface HostRef {

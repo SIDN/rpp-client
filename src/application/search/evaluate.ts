@@ -1,8 +1,7 @@
 import { isCondition, type QueryCondition, type QueryExpression, type QueryScalar } from "@/rpp/query/queryObject";
 import { SEARCHABLE_ELEMENTS, type SearchableObjectType, type SearchValueType } from "@/rpp/query/searchable";
+import { isJsonObject as isRecord } from "@/rpp/core/types/json";
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**
  * Every value at a dotted path. Arrays on the way are flattened, so an element is multi-valued when any member on its

@@ -34,6 +34,8 @@ export function HostsPage() {
   // Kept for the connection, so that the screen is as it was left; a link that names a tab or a name wins.
   const [workflow, setWorkflow] = useDraftState<string>("hosts/workflow", "info", tabOf(params.get("tab")));
   const [name, setName] = useDraftState("hosts/name", "", params.get("name") ?? undefined);
+  // The name to create is its own: it is never taken from what the other screens work on.
+  const [createName, setCreateName] = useDraftState("hosts/create.name", "");
   const [clone, setClone] = useDraftState<CreateClone | undefined>("hosts/clone", undefined);
   const [lookUpAtOnce] = useState(() => params.get("run") === "1");
   const further = useFurtherProcesses(RESOURCES.host, HANDLED_PROCESSES);
@@ -93,13 +95,16 @@ export function HostsPage() {
         startNow={lookUpAtOnce}
         onClone={(host, values) => {
           setClone({ serial: (clone?.serial ?? 0) + 1, from: host.hostName, values });
-          setName("");
+          setCreateName("");
           setWorkflow("create");
         }}
       />
     ),
-    check: <CheckPanel {...panelProps} onCreate={() => setWorkflow("create")} />,
-    create: <CreatePanel {...panelProps} clone={clone} />,
+    check: <CheckPanel {...panelProps} onCreate={() => {
+      setCreateName(name);
+      setWorkflow("create");
+    }} />,
+    create: <CreatePanel name={createName} onNameChange={setCreateName} clone={clone} onClearClone={() => setClone(undefined)} />,
     change: <ChangePanel {...panelProps} />,
     delete: <DeletePanel {...panelProps} />,
   };

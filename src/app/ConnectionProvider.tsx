@@ -18,6 +18,7 @@ import { DiscoveryError } from "@/rpp/errors/DiscoveryError";
 import { ConnectionContext, type ConnectionApi } from "./connection-context";
 import { DiscoveryContext } from "./discovery-context";
 import { useDraftStore } from "./draft-context";
+import { clearResumable, loadResumable, markResumableUsed, resumableLastUsed, saveResumable } from "@/config/resumeVault";
 import { KEPT_OBJECT_ROOTS } from "@/features/shared/seenObjects";
 
 const DISCOVERY_KEY = "discovery";
@@ -38,11 +39,22 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     timeoutSeconds.current = settings.requestTimeoutSeconds;
   }, [settings.requestTimeoutSeconds]);
   const timeoutMs = useCallback(() => timeoutSeconds.current * 1000, []);
+  const idleMs = useRef(settings.sessionIdleMinutes * 60_000);
+  useEffect(() => {
+    idleMs.current = settings.sessionIdleMinutes * 60_000;
+  }, [settings.sessionIdleMinutes]);
+  // Throttled, as every request counts as use.
+  const lastUsed = useRef(Date.now());
+  const onUsed = useCallback(() => {
+    const now = Date.now();
+    if (now - lastUsed.current > 5000 && resumableLastUsed() !== undefined) markResumableUsed(now);
+    lastUsed.current = now;
+  }, []);
   // A default bookmark without a password can be connected to when the client starts, if that is chosen.
   const [startup] = useState(() => {
     const profile = autoConnectProfile(loadSettings());
     try {
-      return profile && { profile, session: createSession(profile, undefined, { timeoutMs }) };
+      return profile && { profile, session: createSession(profile, undefined, { timeoutMs, onUsed }) };
     } catch {
       return undefined;
     }
@@ -54,6 +66,40 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     return startup && stored?.baseUrl === startup.profile.baseUrl ? { ...startup.profile, preset: stored.preset } : (startup?.profile ?? stored);
   });
   const [presetSettings, setPresetSettings] = useState<PresetSettings>(() => lastProfile?.preset ?? DEFAULT_PRESET_SETTINGS);
+
+  // After a reload, a connection kept in this tab is picked up again, unless it has been idle for too long.
+  useEffect(() => {
+    let cancelled = false;
+    void loadResumable(idleMs.current).then((kept) => {
+      if (cancelled || !kept) return;
+      const stored = loadProfile();
+      const profile = stored?.baseUrl === kept.profile.baseUrl ? { ...kept.profile, preset: stored.preset } : kept.profile;
+      try {
+        const resumed = createSession(profile, kept.password === undefined ? undefined : { password: kept.password }, { timeoutMs, onUsed });
+        setSession((current) => current ?? resumed);
+        markResumableUsed();
+      } catch {
+        void clearResumable();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [timeoutMs, onUsed]);
+
+  // An open connection that has not been used for the maximum idle time is closed, and its password forgotten.
+  useEffect(() => {
+    if (!session) return;
+    const timer = setInterval(() => {
+      if (Date.now() - lastUsed.current > idleMs.current) {
+        session.authentication.clearSession();
+        queryClient.removeQueries({ queryKey: [DISCOVERY_KEY] });
+        setSession(undefined);
+        void clearResumable();
+      }
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [session, queryClient]);
 
   // The key holds no address and no credential, only the number of the connection.
   const discovery = useQuery({
@@ -95,12 +141,14 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
       presetSettings,
       resolvedPreset,
       connect(profile: ConnectionProfile, credentials: Credentials | undefined) {
-        const next = createSession(profile, credentials, { timeoutMs });
+        const next = createSession(profile, credentials, { timeoutMs, onUsed });
+        lastUsed.current = Date.now();
         session?.authentication.clearSession();
         saveProfile(profile);
         setLastProfile(profile);
         setPresetSettings(profile.preset);
         setSession(next);
+        void saveResumable({ profile, password: credentials?.password });
       },
       updatePresetSettings(settings: PresetSettings) {
         setPresetSettings(settings);
@@ -115,6 +163,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
         session?.authentication.clearSession();
         queryClient.removeQueries({ queryKey: [DISCOVERY_KEY] });
         setSession(undefined);
+        void clearResumable();
       },
     }),
     [session, lastProfile, presetSettings, resolvedPreset, queryClient, timeoutMs],

@@ -22,16 +22,24 @@ import { useOperation, type Operation } from "../shared/useOperation";
 import { UpdatePreview } from "../shared/UpdatePreview";
 import { useObjectUpdate } from "../shared/useObjectUpdate";
 import type { ObjectUpdate } from "@/application/updates/objectUpdate";
+import {
+  buildExtensionFieldPatch,
+  extensionFormValuesOf,
+  type ExtensionFormValues,
+  type ExtensionObjectFieldGroup,
+} from "@/rpp/extensions/extensionObjectFields";
+import { ExtensionFields, ExtensionFieldsStatus } from "../shared/ExtensionFields";
+import { usePresetObjectExtensionFields } from "../shared/usePresetObjectExtensionFields";
 import { buildRriDomainPatch, describeRriPatchOperation, rriEditOf } from "@/application/extensions/denicRri/rriDomain";
 import { RequestContactFields } from "../extensions/denicRri/RequestContactFields";
 import type { RequestContactValues } from "../extensions/denicRri/formValues";
 import { useDomainExtensions } from "./useDomainExtensions";
-import { describeMemberOperation, useOtherMembers } from "../dynamic/OtherMembers";
+import { describeMemberOperation, useHandledMembers, useOtherMembers } from "../dynamic/OtherMembers";
 
 /** The members of `domainName.update` this screen has fields for; the schema's others are offered as generated fields. */
 const HANDLED_MEMBERS = ["name", "uName", "lgr", "dns", "registrant", "contacts", "nameservers", "authInfo", "status", "processes"] as const;
 
-interface ChangeValues extends DomainDataValues, DnssecValues, DnsRecordValues, RequestContactValues {
+interface ChangeValues extends DomainDataValues, DnssecValues, DnsRecordValues, RequestContactValues, ExtensionFormValues {
   clientStatuses: string[];
   authAction: "keep" | "set" | "remove";
   authValue: string;
@@ -42,7 +50,7 @@ interface Change {
   update: ObjectUpdate;
 }
 
-const toValues = (domain: DomainName): ChangeValues => {
+const toValues = (domain: DomainName, extensionGroups: readonly ExtensionObjectFieldGroup[]): ChangeValues => {
   const edit = editOf(domain);
   const dnssec = dnssecEditOf(domain);
   return {
@@ -57,6 +65,7 @@ const toValues = (domain: DomainName): ChangeValues => {
     keyRecords: dnssec.keys as unknown as DnssecValues["keyRecords"],
     maxSigLife: dnssec.maxSigLife,
     ...rriEditOf(domain),
+    ...extensionFormValuesOf(domain, extensionGroups),
   };
 };
 
@@ -87,16 +96,32 @@ const describe = (operation: PatchOperation, others: readonly PatchOperation[]) 
 
 
 /** `version` names the domain as loaded: what was typed for another name or state of it is not given back. */
-function ChangeForm({ domain, version, change }: { domain: DomainName; version: string; change: Operation<Change, DomainName> }) {
-  const loaded = toValues(domain);
+function ChangeForm({
+  domain,
+  version,
+  change,
+  extensionGroups,
+  extensionStatus,
+  extensionNote,
+}: {
+  domain: DomainName;
+  version: string;
+  change: Operation<Change, DomainName>;
+  extensionGroups: readonly ExtensionObjectFieldGroup[];
+  extensionStatus: "ready" | "failed";
+  extensionNote: string | undefined;
+}) {
+  const loaded = toValues(domain, extensionGroups);
   const draft = useDraftForm<ChangeValues>("domains/change", loaded, version);
   const { form } = draft;
   const values = useWatch({ control: form.control });
   const { rri } = useDomainExtensions();
-  const other = useOtherMembers({ draftKey: "domains/change.other", type: "domainName", definition: "domainName.update", handled: HANDLED_MEMBERS, current: domain });
+  const handled = useHandledMembers(HANDLED_MEMBERS, extensionGroups);
+  const other = useOtherMembers({ draftKey: "domains/change.other", type: "domainName", definition: "domainName.update", handled, current: domain });
   const operations = [
     ...buildDomainPatch(domain, editOfValues(values)),
     ...(rri ? buildRriDomainPatch(domain, { generalRequest: values.generalRequest ?? "", abuse: values.abuse ?? "" }) : []),
+    ...buildExtensionFieldPatch(domain, extensionGroups, values),
     ...other.operations,
   ];
   const plan = useObjectUpdate("domainName.update", domain, operations);
@@ -134,6 +159,9 @@ function ChangeForm({ domain, version, change }: { domain: DomainName; version: 
           )}
         </fieldset>
 
+        <ExtensionFieldsStatus status={extensionStatus} note={extensionNote} />
+        <ExtensionFields groups={extensionGroups} disabled={values.extensionDisabled ?? []} current={domain} />
+
         <section aria-label={t("domains.change.sendLabel")} className="flex flex-col gap-2 rounded-md border border-border p-4">
           <h4 className="font-semibold">{t("domains.change.sendLabel")}</h4>
           {operations.length === 0 ? (
@@ -164,12 +192,13 @@ function ChangeForm({ domain, version, change }: { domain: DomainName; version: 
   );
 }
 
-const version = (domain: DomainName) => JSON.stringify([domain.name, editOf(domain), rriEditOf(domain)]);
+const version = (domain: DomainName, extensionSignature: string) => JSON.stringify([domain.name, editOf(domain), rriEditOf(domain), extensionSignature]);
 
 export function ChangePanel({ name, onNameChange }: PanelProps) {
   const workflows = useDomainWorkflows();
   const store = useDomainStore();
   const domain = useCachedDomain(name);
+  const extensionFields = usePresetObjectExtensionFields("domainName", "update");
   const { setLoaded } = useLoadedDomain();
 
   const load = useOperation(
@@ -213,7 +242,18 @@ export function ChangePanel({ name, onNameChange }: PanelProps) {
           {t("domains.change.loadHint")}
         </Callout>
       )}
-      {domain && <ChangeForm key={version(domain)} version={version(domain)} domain={domain} change={change} />}
+      {domain && extensionFields.status === "loading" && <ExtensionFieldsStatus status="loading" note={undefined} />}
+      {domain && extensionFields.status !== "loading" && (
+        <ChangeForm
+          key={version(domain, extensionFields.signature)}
+          version={version(domain, extensionFields.signature)}
+          domain={domain}
+          change={change}
+          extensionGroups={extensionFields.groups}
+          extensionStatus={extensionFields.status}
+          extensionNote={extensionFields.note}
+        />
+      )}
       <OperationOutcome among={[load, change]} operation={change} success={t("domains.change.success", { name: change.variables?.name ?? t("domains.name.generic") })}>
         {(changed) => <DomainDetails domain={changed} />}
       </OperationOutcome>

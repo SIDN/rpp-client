@@ -3,9 +3,10 @@ import { advertisedExtensions, defaultPreset, findPreset } from "../discovery/ca
 import { bestImplementedVersion, compareVersions, type VersionMatch } from "../discovery/versioning";
 import type { RppExtensionModule } from "./ExtensionModule";
 import { DENIC_RRI } from "./modules/denicRri/module";
+import { SIDN_EPP } from "./modules/sidnEpp/module";
 
 /** The extension modules compiled into this client. Being listed here makes none of them active. */
-export const BUNDLED_EXTENSIONS: readonly RppExtensionModule[] = [DENIC_RRI];
+export const BUNDLED_EXTENSIONS: readonly RppExtensionModule[] = [DENIC_RRI, SIDN_EPP];
 
 export function findExtensionModule(id: string, modules: readonly RppExtensionModule[] = BUNDLED_EXTENSIONS): RppExtensionModule | undefined {
   return modules.find((module) => module.id === id);

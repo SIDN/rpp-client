@@ -130,7 +130,7 @@ const answer = (body: unknown, status = 200, type = "application/rpp+json") =>
 
 type Call = { method: string; path: string; body: unknown };
 
-function renderPage(entry = "/hosts?tab=create&name=ns1.example.test", respond?: (call: Call) => Response) {
+function renderPage(entry = "/hosts?tab=create", respond?: (call: Call) => Response) {
   const calls: { method: string; path: string; body: unknown }[] = [];
   const session = createSession(PROFILE, undefined, {
     fetch: async (input, init) => {
@@ -177,6 +177,8 @@ describe("members a screen has no fields for", () => {
     const { calls } = renderPage();
     const section = within(await screen.findByRole("region", { name: "Further data elements" }));
     expect(section.queryByLabelText(/^Host name/)).toBeNull();
+    // The name to create is never taken from a link (or the other tabs); it is typed.
+    fireEvent.change(within(screen.getByRole("tabpanel")).getByLabelText("Host name"), { target: { value: "ns1.example.test" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Create host" }));
     const summary = within(

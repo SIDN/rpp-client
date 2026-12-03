@@ -25,7 +25,7 @@ export interface PanelProps {
 
 export function HandleField({ id, onIdChange }: PanelProps) {
   return (
-    <Field label={t("requestContacts.form.handle")} hint={t("requestContacts.form.handleHint")}>
+    <Field label={t("extensions.denicRri.requestContacts.form.handle")} hint={t("extensions.denicRri.requestContacts.form.handleHint")}>
       {(control) => (
         <Input
           {...control}
@@ -71,10 +71,10 @@ export function InfoPanel({ id, onIdChange, startNow = false }: PanelProps & { s
       >
         <HandleField id={id} onIdChange={onIdChange} />
         <div>
-          <SubmitButton pending={info.pending}>{t("requestContacts.info.submit")}</SubmitButton>
+          <SubmitButton pending={info.pending}>{t("extensions.denicRri.requestContacts.info.submit")}</SubmitButton>
         </div>
       </form>
-      <OperationOutcome operation={info} success={t("requestContacts.info.success", { id: info.variables?.trim() ?? "" })}>
+      <OperationOutcome operation={info} success={t("extensions.denicRri.requestContacts.info.success", { id: info.variables?.trim() ?? "" })}>
         {(contact) => <RequestContactDetails contact={contact} />}
       </OperationOutcome>
     </div>
@@ -98,24 +98,24 @@ export function CheckPanel({ id, onIdChange, onCreate }: PanelProps & { onCreate
         className="flex max-w-xl flex-col gap-5"
       >
         <HandleField id={id} onIdChange={onIdChange} />
-        <p className="text-sm text-muted-foreground">{t("requestContacts.check.sharedNamespace")}</p>
+        <p className="text-sm text-muted-foreground">{t("extensions.denicRri.requestContacts.check.sharedNamespace")}</p>
         <div>
-          <SubmitButton pending={check.pending}>{t("requestContacts.check.submit")}</SubmitButton>
+          <SubmitButton pending={check.pending}>{t("extensions.denicRri.requestContacts.check.submit")}</SubmitButton>
         </div>
       </form>
-      <OperationOutcome operation={check} success={t("requestContacts.check.success")}>
+      <OperationOutcome operation={check} success={t("extensions.denicRri.requestContacts.check.success")}>
         {({ available, reason }) => (
           <div className="flex flex-col items-start gap-3">
             <p className="flex flex-wrap items-center gap-3 text-lg">
               <code>{check.variables?.trim()}</code>
               <Badge tone={available ? "success" : "danger"} dot>
-                {available ? t("requestContacts.check.available") : t("requestContacts.check.notAvailable")}
+                {available ? t("extensions.denicRri.requestContacts.check.available") : t("extensions.denicRri.requestContacts.check.notAvailable")}
               </Badge>
             </p>
             {reason && <p className="max-w-[62ch]">{reason}</p>}
             {available && (
               <Button variant="secondary" onClick={onCreate}>
-                {t("requestContacts.check.createThis")}
+                {t("extensions.denicRri.requestContacts.check.createThis")}
               </Button>
             )}
           </div>
@@ -142,13 +142,13 @@ export function CreatePanel({ id, onIdChange }: PanelProps) {
         <form onSubmit={form.handleSubmit((values) => create.start({ id, uriTemplate: values.uriTemplate }))} noValidate className="flex max-w-xl flex-col gap-6">
           <HandleField id={id} onIdChange={onIdChange} />
           <UriTemplateField />
-          <p className="text-sm text-muted-foreground">{t("requestContacts.create.privacy")}</p>
+          <p className="text-sm text-muted-foreground">{t("extensions.denicRri.requestContacts.create.privacy")}</p>
           <div>
-            <SubmitButton pending={create.pending}>{t("requestContacts.create.submit")}</SubmitButton>
+            <SubmitButton pending={create.pending}>{t("extensions.denicRri.requestContacts.create.submit")}</SubmitButton>
           </div>
         </form>
       </FormProvider>
-      <OperationOutcome operation={create} success={t("requestContacts.create.success", { id: create.variables?.id.trim() ?? "" })}>
+      <OperationOutcome operation={create} success={t("extensions.denicRri.requestContacts.create.success", { id: create.variables?.id.trim() ?? "" })}>
         {(contact) => <RequestContactDetails contact={contact} />}
       </OperationOutcome>
     </div>
@@ -177,20 +177,20 @@ function ChangeForm({ contact, change }: { contact: RequestContact; change: Oper
         className="flex max-w-xl flex-col gap-6"
       >
         <h3>
-          {t("requestContacts.change.heading")} <code>{contact.id}</code>
+          {t("extensions.denicRri.requestContacts.change.heading")} <code>{contact.id}</code>
         </h3>
         <UriTemplateField />
-        <section aria-label={t("requestContacts.change.sendLabel")} className="flex flex-col gap-2 rounded-md border border-border p-4">
-          <h4 className="font-semibold">{t("requestContacts.change.sendLabel")}</h4>
+        <section aria-label={t("extensions.denicRri.requestContacts.change.sendLabel")} className="flex flex-col gap-2 rounded-md border border-border p-4">
+          <h4 className="font-semibold">{t("extensions.denicRri.requestContacts.change.sendLabel")}</h4>
           {operations.length === 0 ? (
-            <p className="text-muted-foreground">{t("requestContacts.change.nothingChanged")}</p>
+            <p className="text-muted-foreground">{t("extensions.denicRri.requestContacts.change.nothingChanged")}</p>
           ) : (
-            <p>{t("requestContacts.change.replaceTemplate")}</p>
+            <p>{t("extensions.denicRri.requestContacts.change.replaceTemplate")}</p>
           )}
           <UpdatePreview plan={plan} />
         </section>
         <div>
-          <SubmitButton pending={change.pending} disabled={!plan.update}>{t("requestContacts.change.save")}</SubmitButton>
+          <SubmitButton pending={change.pending} disabled={!plan.update}>{t("extensions.denicRri.requestContacts.change.save")}</SubmitButton>
         </div>
       </form>
     </FormProvider>
@@ -227,17 +227,17 @@ export function ChangePanel({ id, onIdChange }: PanelProps) {
       >
         <HandleField id={id} onIdChange={onIdChange} />
         <div>
-          <SubmitButton pending={load.pending}>{contact ? t("requestContacts.change.loadAgain") : t("requestContacts.change.load")}</SubmitButton>
+          <SubmitButton pending={load.pending}>{contact ? t("extensions.denicRri.requestContacts.change.loadAgain") : t("extensions.denicRri.requestContacts.change.load")}</SubmitButton>
         </div>
       </form>
-      <OperationOutcome among={[load, change]} operation={load} success={t("requestContacts.change.loaded")} />
+      <OperationOutcome among={[load, change]} operation={load} success={t("extensions.denicRri.requestContacts.change.loaded")} />
       {!contact && !load.pending && !load.failure && !load.cancelled && !load.result && (
-        <Callout tone="info" title={t("requestContacts.change.loadFirst")}>
-          {t("requestContacts.change.loadFirstHint")}
+        <Callout tone="info" title={t("extensions.denicRri.requestContacts.change.loadFirst")}>
+          {t("extensions.denicRri.requestContacts.change.loadFirstHint")}
         </Callout>
       )}
       {contact && <ChangeForm key={`${contact.id}${contact.uriTemplate}`} contact={contact} change={change} />}
-      <OperationOutcome among={[load, change]} operation={change} success={t("requestContacts.change.success", { id: change.variables?.id ?? "" })}>
+      <OperationOutcome among={[load, change]} operation={change} success={t("extensions.denicRri.requestContacts.change.success", { id: change.variables?.id ?? "" })}>
         {(changed) => <RequestContactDetails contact={changed} />}
       </OperationOutcome>
     </div>

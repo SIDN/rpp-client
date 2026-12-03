@@ -1,4 +1,3 @@
-import { withExtensionMembers, type ExtensionMembers } from "../domains/domainWorkflows";
 import { type ObjectUpdate, fullUpdateOptions } from "@/application/updates/objectUpdate";
 import type { Availability, Contact, ContactCreate, ContactUpdate, TransferProcess } from "@/rpp/core/types/objects";
 import { t } from "@/i18n";
@@ -7,6 +6,7 @@ import { invalidRequest } from "@/rpp/operations/paths";
 import type { RppClient } from "@/rpp/operations/RppClient";
 import type { AvailabilityResult, OperationSuccess } from "@/rpp/operations/types";
 import { cardOf, type ContactData, type PostalMode } from "./contactCard";
+import { withExtensionMembers, type ExtensionMembers } from "../extensions/extensionMembers";
 
 /** Whitespace around the identifier is dropped; nothing else is changed. */
 export function parseContactId(input: string): string {

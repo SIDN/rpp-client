@@ -35,6 +35,18 @@ describe("app settings", () => {
     for (const bad of [0, 301, 2.5, "9"]) expect(loadSettings(storageWith(JSON.stringify({ requestTimeoutSeconds: bad }))).requestTimeoutSeconds).toBe(5);
   });
 
+  it("drops an idle connection after an hour unless told otherwise, and takes whole minutes from 1 to 1440", () => {
+    expect(DEFAULT_SETTINGS.sessionIdleMinutes).toBe(60);
+    expect(loadSettings(storageWith(JSON.stringify({ sessionIdleMinutes: 15 }))).sessionIdleMinutes).toBe(15);
+    for (const bad of [0, 1441, 1.5, "9"]) expect(loadSettings(storageWith(JSON.stringify({ sessionIdleMinutes: bad }))).sessionIdleMinutes).toBe(60);
+  });
+
+  it("keeps 20 saved searches unless told otherwise, and takes whole numbers from 1 to 100", () => {
+    expect(DEFAULT_SETTINGS.savedSearchLimit).toBe(20);
+    expect(loadSettings(storageWith(JSON.stringify({ savedSearchLimit: 100 }))).savedSearchLimit).toBe(100);
+    for (const bad of [0, 101, 2.5, "9"]) expect(loadSettings(storageWith(JSON.stringify({ savedSearchLimit: bad }))).savedSearchLimit).toBe(20);
+  });
+
   it("saves them, and survives storage that cannot", () => {
     let stored = "";
     saveSettings({ ...DEFAULT_SETTINGS, synthesizeData: true }, { setItem: (_key, value) => { stored = value; } });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { DiscoveryContext } from "@/app/discovery-context";
@@ -156,5 +156,28 @@ describe("unmodelledMembers", () => {
   it("names what the document has besides what is interpreted", () => {
     expect(unmodelledMembers({ "@type": "discovery", tlds: [], links: [], idnLgr: {} })).toEqual(["links", "idnLgr"]);
     expect(unmodelledMembers("nope")).toEqual([]);
+  });
+  it("shows the JSON of a preset, an extension and a profile on request, as received", () => {
+    const document = {
+      ...DOCUMENT,
+      profiles: [{ id: "eu", version: "1.0", future: "kept" }, { id: "eu", version: "2.0" }],
+      presets: [{ id: "planets", version: "1.0", defaultPreset: true, extensions: [EXTENSION], vendor: { x: 1 } }],
+    };
+    renderPage({ status: "ready", snapshot: undefined as never }, document);
+
+    expect(screen.getByLabelText("JSON of preset planets 1.0").closest("details")).not.toHaveAttribute("open");
+    const preset = screen.getByRole("article", { name: "Preset planets 1.0" });
+    fireEvent.click(within(preset).getByText("Show the JSON"));
+    expect(preset.querySelector("details")).toHaveAttribute("open");
+    expect(JSON.parse(screen.getByLabelText("JSON of preset planets 1.0").textContent ?? "")).toEqual(document.presets[0]);
+
+    const extension = screen.getByRole("article", { name: "Extension secDNS 1.0" });
+    fireEvent.click(within(extension).getByText("Show the JSON"));
+    expect(JSON.parse(screen.getByLabelText("JSON of extension secDNS 1.0").textContent ?? "")).toEqual(EXTENSION);
+
+    const server = screen.getByRole("region", { name: "Server" });
+    fireEvent.click(within(server).getAllByText("Show the JSON")[0]!);
+    expect(JSON.parse(screen.getByLabelText("JSON of profile eu 1.0").textContent ?? "")).toEqual(document.profiles[0]);
+    expect(screen.getByLabelText("JSON of profile eu 2.0").textContent).toContain('"2.0"');
   });
 });

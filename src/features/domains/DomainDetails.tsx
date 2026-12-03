@@ -9,6 +9,8 @@ import { Provisioning, Secret, Timestamp } from "../shared/objectParts";
 import { RriDomainRows } from "../extensions/denicRri/RriDomainRows";
 import { rriMembersShown } from "../extensions/denicRri/formValues";
 import { useDomainExtensions } from "./useDomainExtensions";
+import { ExtensionDetailRows, ExtensionFieldsStatus } from "../shared/ExtensionFields";
+import { usePresetObjectExtensionFields } from "../shared/usePresetObjectExtensionFields";
 
 const MODELLED = new Set([
   "@type", "name", "uName", "lgr", "provMetadata", "status", "registrant", "contacts", "nameservers", "dns",
@@ -53,8 +55,10 @@ export function DomainDetails({ domain }: { domain: DomainName }) {
   const records = domain.dns?.records ?? [];
   const processes = domain.processes ? Object.entries(domain.processes).filter(([key]) => key !== "@type") : [];
   const { rri } = useDomainExtensions();
+  const extensionFields = usePresetObjectExtensionFields("domainName", "read");
   const shownByExtensions = new Set(rri ? rriMembersShown(domain) : []);
-  const others = Object.entries(domain).filter(([key]) => !MODELLED.has(key) && !shownByExtensions.has(key));
+  const shownBySchema = new Set(extensionFields.groups.flatMap((group) => group.fields.map((field) => field.name)));
+  const others = Object.entries(domain).filter(([key]) => !MODELLED.has(key) && !shownByExtensions.has(key) && !shownBySchema.has(key));
   const authInfo = domain.authInfo;
 
   return (
@@ -165,7 +169,9 @@ export function DomainDetails({ domain }: { domain: DomainName }) {
           )}
         </DefinitionRow>
         <MemberRows type={"domainName"} members={others} />
+        <ExtensionDetailRows groups={extensionFields.groups} object={domain} />
       </DefinitionList>
+      <ExtensionFieldsStatus status={extensionFields.status} note={extensionFields.note} />
 
       <details className="rounded-md border border-border">
         <summary className="cursor-pointer px-3 py-2 font-medium">{t("domains.domainDetails.showJson")}</summary>

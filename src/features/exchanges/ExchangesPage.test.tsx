@@ -19,10 +19,10 @@ function newSession(respond: (url: string) => Response | Promise<Response>) {
   return createSession(PROFILE, { password: "hunter2" }, { fetch: async (input) => respond(String(input)) });
 }
 
-function renderPage(session: Session | undefined) {
+function renderPage(session: Session | undefined, entry = "/developer/exchanges") {
   const api = { session } as ConnectionApi;
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[entry]}>
       <ConnectionContext.Provider value={api}>
         <ExchangesPage />
       </ConnectionContext.Provider>
@@ -80,6 +80,20 @@ describe("exchanges screen", () => {
     expect(screen.getByRole("heading", { level: 2, name: /GET/ })).toBeInTheDocument();
     expect(screen.getByText("The request has no body.")).toBeInTheDocument();
     expect(screen.getAllByText("S-9").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("selects the exchange a link names, and says so when it is no longer kept", async () => {
+    const session = newSession(() => rpp({}));
+    await session.transport.send({ method: "GET", target: "domainNames/a" });
+    await session.transport.send({ method: "GET", target: "hosts/b" });
+    const first = session.exchanges.entries().find((record) => record.request.url.endsWith("/domainNames/a"));
+    const view = renderPage(session, `/developer/exchanges?exchange=${first?.id}`);
+    expect(screen.getByRole("heading", { level: 2, name: /domainNames\/a/ })).toBeInTheDocument();
+    view.unmount();
+
+    renderPage(session, "/developer/exchanges?exchange=gone-1");
+    expect(screen.getByText("Exchange gone-1 is no longer kept")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /hosts\/b/ })).toBeInTheDocument();
   });
 
   it("shows why there was no response", async () => {

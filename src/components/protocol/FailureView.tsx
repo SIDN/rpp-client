@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Callout } from "@/components/ui/callout";
+import { ExchangeLinks } from "@/components/protocol/ExchangeLinks";
 import { ResultCodeChip } from "@/components/protocol/protocol-badges";
 import type { RppFailure } from "@/rpp/errors/RppError";
 import { t } from "@/i18n";
@@ -37,20 +38,24 @@ function hint(failure: RppFailure): string | undefined {
   }
 }
 
-function Reference({ failure }: { failure: RppFailure }) {
-  if (!("exchangeId" in failure) || failure.exchangeId === undefined) return null;
+/** The exchange the failure itself names, when it has one. */
+function failureExchangeId(failure: RppFailure): string | undefined {
+  return "exchangeId" in failure ? failure.exchangeId : undefined;
+}
+
+function Reference({ failure, exchangeIds }: { failure: RppFailure; exchangeIds: readonly string[] }) {
+  const resultCode = "resultCode" in failure ? failure.resultCode : undefined;
   const correlation = "correlation" in failure ? failure.correlation : undefined;
+  if (exchangeIds.length === 0 && !resultCode && !correlation?.serverTransactionId) return null;
   return (
     <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-      {"resultCode" in failure && failure.resultCode && <ResultCodeChip code={failure.resultCode.raw} />}
+      {resultCode && <ResultCodeChip code={resultCode.raw} />}
       {correlation?.serverTransactionId && (
         <span>
           RPP-Svtrid <code>{correlation.serverTransactionId}</code>
         </span>
       )}
-      <span>
-        {t("protocol.exchange.label")} <code>{failure.exchangeId}</code>
-      </span>
+      <ExchangeLinks ids={exchangeIds} />
     </p>
   );
 }
@@ -99,8 +104,13 @@ function Details({ failure }: { failure: RppFailure }): ReactNode {
   return null;
 }
 
-/** What went wrong in words, with the result code, the problem's own reasons and where to find the exchange. */
-export function FailureView({ failure }: { failure: RppFailure }) {
+/**
+ * What went wrong in words, with the result code, the problem's own reasons and links to the exchanges. `exchangeIds`
+ * names every exchange of the action; without it, the one the failure names is linked.
+ */
+export function FailureView({ failure, exchangeIds }: { failure: RppFailure; exchangeIds?: readonly string[] }) {
+  const id = failureExchangeId(failure);
+  const ids = exchangeIds ?? (id === undefined ? [] : [id]);
   const advice = hint(failure);
   const title = titleFor(failure);
   return (
@@ -108,7 +118,7 @@ export function FailureView({ failure }: { failure: RppFailure }) {
       <p>{failure.message}</p>
       <Details failure={failure} />
       {advice && <p className="mt-2">{advice}</p>}
-      <Reference failure={failure} />
+      <Reference failure={failure} exchangeIds={ids} />
     </Callout>
   );
 }

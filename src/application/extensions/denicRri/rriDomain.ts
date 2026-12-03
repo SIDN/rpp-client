@@ -55,7 +55,7 @@ export function buildRriDomainPatch(current: DomainName, edit: RriDomainEdit): P
 /** One of the operations of `buildRriDomainPatch` as a line to read before sending; undefined for any other operation. */
 export function describeRriPatchOperation(operation: PatchOperation): string | undefined {
   const subject =
-    operation.path === "/generalRequest" ? t("rri.patch.generalRequest") : operation.path === "/abuse" ? t("rri.patch.abuse") : undefined;
+    operation.path === "/generalRequest" ? t("extensions.denicRri.patch.generalRequest") : operation.path === "/abuse" ? t("extensions.denicRri.patch.abuse") : undefined;
   if (subject === undefined) return undefined;
   if (operation.op === "remove") return t("domains.patch.remove", { subject, detail: "" }).trim();
   const id = isJsonObject(operation.value) && typeof operation.value.id === "string" ? operation.value.id : "";
@@ -84,7 +84,7 @@ export interface RriTransferInput {
  */
 export function rriTransferMembers(domain: string, input: RriTransferInput): RriTransferMembers {
   const registrant = input.registrant.trim();
-  if (registrant === "") throw invalidRequest(t("rri.transfer.registrantRequired"));
+  if (registrant === "") throw invalidRequest(t("extensions.denicRri.transfer.registrantRequired"));
   const holders = input.holders.map((id) => id.trim()).filter(Boolean);
   // The record types are those §Create (Transfer Request) allows: ns, a, aaaa, mx and dnskey. Each record is checked
   // as for a registration and refused before sending when it has a problem.

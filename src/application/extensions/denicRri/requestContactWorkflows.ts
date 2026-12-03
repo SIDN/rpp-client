@@ -15,22 +15,22 @@ import {
 /** Whitespace around the handle is dropped; nothing else is changed. */
 export function parseRequestContactId(input: string): string {
   const id = input.trim();
-  if (id === "") throw invalidRequest(t("requestContacts.errors.enterHandle"));
+  if (id === "") throw invalidRequest(t("extensions.denicRri.requestContacts.errors.enterHandle"));
   return id;
 }
 
 /** One issue of a URI Template, as a registrar reads it. */
 export function describeUriTemplateIssue(issue: UriTemplateIssue): string {
   switch (issue.code) {
-    case "too-short": return t("requestContacts.template.tooShort", { min: issue.min });
-    case "too-long": return t("requestContacts.template.tooLong", { max: issue.max });
-    case "not-ascii": return t("requestContacts.template.notAscii");
-    case "scheme": return t("requestContacts.template.scheme");
-    case "unclosed-expression": return t("requestContacts.template.unclosed");
-    case "stray-brace": return t("requestContacts.template.strayBrace");
-    case "not-level-1": return t("requestContacts.template.notLevel1", { expression: `{${issue.expression}}` });
-    case "unknown-variable": return t("requestContacts.template.unknownVariable", { variable: `{${issue.variable}}` });
-    case "invalid-literal": return t("requestContacts.template.invalidLiteral", { character: issue.character === " " ? "␠" : issue.character });
+    case "too-short": return t("extensions.denicRri.requestContacts.template.tooShort", { min: issue.min });
+    case "too-long": return t("extensions.denicRri.requestContacts.template.tooLong", { max: issue.max });
+    case "not-ascii": return t("extensions.denicRri.requestContacts.template.notAscii");
+    case "scheme": return t("extensions.denicRri.requestContacts.template.scheme");
+    case "unclosed-expression": return t("extensions.denicRri.requestContacts.template.unclosed");
+    case "stray-brace": return t("extensions.denicRri.requestContacts.template.strayBrace");
+    case "not-level-1": return t("extensions.denicRri.requestContacts.template.notLevel1", { expression: `{${issue.expression}}` });
+    case "unknown-variable": return t("extensions.denicRri.requestContacts.template.unknownVariable", { variable: `{${issue.variable}}` });
+    case "invalid-literal": return t("extensions.denicRri.requestContacts.template.invalidLiteral", { character: issue.character === " " ? "␠" : issue.character });
   }
 }
 

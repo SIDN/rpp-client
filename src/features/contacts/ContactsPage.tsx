@@ -35,6 +35,8 @@ export function ContactsPage() {
   // Kept for the connection, so that the screen is as it was left; a link that names a tab or an identifier wins.
   const [workflow, setWorkflow] = useDraftState<string>("contacts/workflow", "info", tabOf(params.get("tab")));
   const [id, setId] = useDraftState("contacts/id", "", params.get("name") ?? undefined);
+  // The identifier to create is its own: it is never taken from what the other screens work on.
+  const [createId, setCreateId] = useDraftState("contacts/create.id", "");
   const [clone, setClone] = useDraftState<CreateClone | undefined>("contacts/clone", undefined);
   const [lookUpAtOnce] = useState(() => params.get("run") === "1");
   const further = useFurtherProcesses(RESOURCES.contact, HANDLED_PROCESSES);
@@ -96,13 +98,16 @@ export function ContactsPage() {
         startNow={lookUpAtOnce}
         onClone={(contact, values) => {
           setClone({ serial: (clone?.serial ?? 0) + 1, from: contact.id, values });
-          setId("");
+          setCreateId("");
           setWorkflow("create");
         }}
       />
     ),
-    check: <CheckPanel {...panelProps} onCreate={() => setWorkflow("create")} />,
-    create: <CreatePanel {...panelProps} clone={clone} />,
+    check: <CheckPanel {...panelProps} onCreate={() => {
+      setCreateId(id);
+      setWorkflow("create");
+    }} />,
+    create: <CreatePanel id={createId} onIdChange={setCreateId} clone={clone} onClearClone={() => setClone(undefined)} />,
     change: <ChangePanel {...panelProps} />,
     transfer: <TransferPanel {...panelProps} />,
     delete: <DeletePanel {...panelProps} />,

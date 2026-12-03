@@ -16,12 +16,12 @@ function HolderFields() {
   const { fields, append, remove } = useFieldArray({ control, name: "rriHolders" });
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm font-medium">{t("rri.transfer.holders")}</legend>
-      {fields.length === 0 && <p className="text-sm text-muted-foreground">{t("rri.transfer.noHolders")}</p>}
+      <legend className="mb-1 text-sm font-medium">{t("extensions.denicRri.transfer.holders")}</legend>
+      {fields.length === 0 && <p className="text-sm text-muted-foreground">{t("extensions.denicRri.transfer.noHolders")}</p>}
       {fields.map((field, index) => (
         <div key={field.id} className="flex items-center gap-2">
-          <Input aria-label={t("rri.transfer.holderAria", { number: index + 1 })} spellCheck={false} className="max-w-64 font-mono" {...register(`rriHolders.${index}.id`)} />
-          <Button variant="ghost" size="icon" aria-label={t("rri.transfer.removeHolder", { number: index + 1 })} onClick={() => remove(index)}>
+          <Input aria-label={t("extensions.denicRri.transfer.holderAria", { number: index + 1 })} spellCheck={false} className="max-w-64 font-mono" {...register(`rriHolders.${index}.id`)} />
+          <Button variant="ghost" size="icon" aria-label={t("extensions.denicRri.transfer.removeHolder", { number: index + 1 })} onClick={() => remove(index)}>
             <X aria-hidden />
           </Button>
         </div>
@@ -29,7 +29,7 @@ function HolderFields() {
       <div>
         <Button variant="secondary" size="sm" onClick={() => append({ id: "" })}>
           <Plus aria-hidden />
-          {t("rri.transfer.addHolder")}
+          {t("extensions.denicRri.transfer.addHolder")}
         </Button>
       </div>
     </fieldset>
@@ -47,13 +47,13 @@ export function RriTransferFields({ domain }: { domain: string }) {
     formState: { errors },
   } = useFormContext<RriTransferValues>();
   return (
-    <section aria-label={t("rri.transfer.sectionLabel")} className="flex flex-col gap-5">
+    <section aria-label={t("extensions.denicRri.transfer.sectionLabel")} className="flex flex-col gap-5">
       <h4 className="flex flex-wrap items-center gap-2 font-semibold">
-        <span>{t("rri.transfer.sectionLabel")}</span>
+        <span>{t("extensions.denicRri.transfer.sectionLabel")}</span>
         <ExtensionBadge module={DENIC_RRI} />
       </h4>
-      <p className="text-sm text-muted-foreground">{t("rri.transfer.explanation")}</p>
-      <Field label={t("domains.contacts.registrant")} hint={t("rri.transfer.registrantHint")} error={errors.rriRegistrant?.message}>
+      <p className="text-sm text-muted-foreground">{t("extensions.denicRri.transfer.explanation")}</p>
+      <Field label={t("domains.contacts.registrant")} hint={t("extensions.denicRri.transfer.registrantHint")} error={errors.rriRegistrant?.message}>
         {(control) => (
           <div className="flex flex-wrap items-center gap-2">
             <Input {...control} spellCheck={false} className="max-w-64 font-mono" {...register("rriRegistrant")} />

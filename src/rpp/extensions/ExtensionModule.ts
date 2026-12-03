@@ -15,6 +15,8 @@ export interface RppExtensionModule extends LocalExtensionSupport {
   readonly objects: readonly string[];
   /** The members the extension adds to base objects, by the identifier of the base object. */
   readonly addedMembers: Readonly<Record<string, readonly string[]>>;
+  /** Extension-owned Preset Schema definitions used to shape generic object fields. */
+  readonly schemaDefinitions?: Readonly<Record<string, Partial<Record<"create" | "read" | "update", string>>>>;
   /** The document that defines the extension. */
   readonly specification: string;
   /** The `$id` of the extension's JSON Schema. */

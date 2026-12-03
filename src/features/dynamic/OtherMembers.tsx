@@ -144,3 +144,11 @@ export function useOtherMembers(options: { draftKey: string; type: string; defin
     },
   };
 }
+
+/**
+ * The members a screen handles together with those the generic extension fields of the screen fill in
+ * (`usePresetObjectExtensionFields`), so that the generated fields do not offer them a second time.
+ */
+export function useHandledMembers(handled: readonly string[], groups: readonly { fields: readonly { name: string }[] }[]): readonly string[] {
+  return useMemo(() => [...handled, ...groups.flatMap((group) => group.fields.map((field) => field.name))], [handled, groups]);
+}

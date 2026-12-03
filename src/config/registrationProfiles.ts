@@ -1,5 +1,6 @@
 import { sameName } from "./bookmarks";
 import { t } from "@/i18n";
+import { isJsonObject as isRecord } from "@/rpp/core/types/json";
 
 /**
  * Preferred settings for new domain names, kept in this browser: the contacts, the name servers
@@ -23,7 +24,6 @@ export const PROFILE_NAME_MAX = 60;
 
 const STORAGE_KEY = "rpp-client.registration-profiles";
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** What is wrong with a name, or undefined when it is fine. */
 export function profileNameProblem(name: string): string | undefined {

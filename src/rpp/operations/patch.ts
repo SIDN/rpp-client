@@ -1,4 +1,5 @@
 import { invalidRequest } from "./paths";
+import { isJsonObject as isObject } from "../core/types/json";
 
 /** A JSON Patch operation (RFC 6902) as json §5.2 restricts and extends it. */
 export type PatchOperation =
@@ -6,8 +7,6 @@ export type PatchOperation =
   | { op: "replace"; path: string; value: unknown; match?: Record<string, unknown> }
   | { op: "remove"; path: string; match?: Record<string, unknown> };
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Checks what json §5.2.2 lets a server refuse outright, so that a broken patch is not sent. */
 export function assertPatch(operations: readonly PatchOperation[]): void {

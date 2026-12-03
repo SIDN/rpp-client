@@ -1,5 +1,9 @@
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { t } from "@/i18n";
+import { cn } from "@/lib/utils";
 import type { UpdatePlan } from "./useObjectUpdate";
 
 /**
@@ -56,13 +60,44 @@ export function UpdatePreview({ plan }: { plan: UpdatePlan }) {
   );
 }
 
+const COPIED_FOR_MS = 2000;
+
 function BodyDetails({ summary, label, body }: { summary: string; label: string; body: unknown }) {
+  const text = JSON.stringify(redacted(body), null, 2);
+  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const copyText = async () => {
+    clearTimeout(timer.current);
+    try {
+      // Unavailable outside a secure context, and the browser may refuse permission.
+      if (!navigator.clipboard) throw new Error("Clipboard API unavailable");
+      await navigator.clipboard.writeText(text);
+      setCopy("copied");
+      timer.current = setTimeout(() => setCopy("idle"), COPIED_FOR_MS);
+    } catch {
+      setCopy("failed");
+    }
+  };
+
   return (
     <details className="rounded-md border border-border text-sm">
       <summary className="cursor-pointer px-3 py-2 font-medium">{summary}</summary>
-      <pre tabIndex={0} aria-label={label} className="max-h-[28rem] overflow-auto border-t border-border p-3 font-mono text-xs">
-        {JSON.stringify(redacted(body), null, 2)}
-      </pre>
+      <div className="flex items-start gap-2 border-t border-border">
+        <pre tabIndex={0} aria-label={label} className="max-h-[28rem] min-w-0 flex-1 overflow-auto p-3 font-mono text-xs">
+          {text}
+        </pre>
+        <div className="flex shrink-0 flex-col items-end gap-1 p-2">
+          <Button type="button" variant="secondary" size="sm" onClick={() => void copyText()}>
+            {copy === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
+            {t("updates.copy.button")}
+          </Button>
+          <p aria-live="polite" className={cn("max-w-48 text-right text-xs", copy === "failed" ? "text-destructive" : "text-muted-foreground")}>
+            {copy === "copied" ? t("updates.copy.copied") : copy === "failed" ? t("updates.copy.failed") : ""}
+          </p>
+        </div>
+      </div>
     </details>
   );
 }

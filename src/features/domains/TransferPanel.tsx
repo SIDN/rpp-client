@@ -16,7 +16,7 @@ import { useDomainWorkflows } from "./useDomainWorkflows";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation } from "../shared/useOperation";
 import { Callout } from "@/components/ui/callout";
-import type { ExtensionMembers } from "@/application/domains/domainWorkflows";
+import type { ExtensionMembers } from "@/application/extensions/extensionMembers";
 import { rriTransferMembers } from "@/application/extensions/denicRri/rriDomain";
 import { RriTransferFields } from "../extensions/denicRri/RriTransferFields";
 import { RRI_TRANSFER_DEFAULTS, rriTransferInputOf, type RriTransferValues } from "../extensions/denicRri/formValues";
@@ -92,7 +92,7 @@ export function TransferPanel({ name, onNameChange }: PanelProps) {
   const submit = form.handleSubmit((values) => {
     if (rri || values.action === "request") {
       if (values.authInfo === "") return form.setError("authInfo", { message: t("domains.validation.transferPassword") });
-      if (rri && values.rriRegistrant.trim() === "") return form.setError("rriRegistrant", { message: t("rri.transfer.registrantRequired") });
+      if (rri && values.rriRegistrant.trim() === "") return form.setError("rriRegistrant", { message: t("extensions.denicRri.transfer.registrantRequired") });
       return transfer.start({
         kind: "request",
         name,
@@ -110,9 +110,9 @@ export function TransferPanel({ name, onNameChange }: PanelProps) {
         <form onSubmit={submit} noValidate className="flex max-w-xl flex-col gap-6">
           <NameField name={name} onNameChange={onNameChange} />
           {rri ? (
-            <Callout tone="info" title={t("rri.transfer.immediateTitle")}>
+            <Callout tone="info" title={t("extensions.denicRri.transfer.immediateTitle")}>
               <span className="flex flex-col items-start gap-2">
-                <span>{t("rri.transfer.immediate")}</span>
+                <span>{t("extensions.denicRri.transfer.immediate")}</span>
                 <ExtensionBadge module={DENIC_RRI} />
               </span>
             </Callout>
@@ -151,7 +151,7 @@ export function TransferPanel({ name, onNameChange }: PanelProps) {
             {(action === "request" || action === "status") && (
               <SubmitButton pending={transfer.pending}>{action === "request" ? t("domains.transfer.submitRequest") : t("domains.transfer.submitStatus")}</SubmitButton>
             )}
-            <ResetButton draft={draft} to={TRANSFER_DEFAULTS}>
+            <ResetButton draft={draft} to={TRANSFER_DEFAULTS} dirty={name !== ""} onReset={() => { onNameChange(""); transfer.reset(); }}>
               {t("shared.form.clear")}
             </ResetButton>
           </div>

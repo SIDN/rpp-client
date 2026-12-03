@@ -2,7 +2,7 @@
 import type { ReactElement } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ConnectionContext, type ConnectionApi } from "@/app/connection-context";
 import { DiscoveryContext } from "@/app/discovery-context";
 import { Providers } from "@/app/providers";
@@ -366,6 +366,17 @@ describe("domain names under DENIC RRI", () => {
     expect(body).toHaveTextContent('"path": "/authInfo"');
     expect(body).not.toHaveTextContent("Abc2345678");
     expect(panel().queryByLabelText("Body of the full update")).not.toBeInTheDocument();
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    try {
+      fireEvent.click(panel().getByRole("button", { name: "Copy JSON" }));
+      expect(await panel().findByText(/Copied\. Hidden values stay hidden\./)).toBeInTheDocument();
+      expect(writeText).toHaveBeenCalledWith(body.textContent);
+      expect(writeText.mock.calls[0]?.[0]).not.toContain("Abc2345678");
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
   });
 
   it("sends a full update without the password, and without includeElements, when the form leaves it alone", async () => {

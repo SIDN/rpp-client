@@ -65,7 +65,12 @@ describe("check, lookup and create", () => {
 
   it("creates with POST and what was filled in", async () => {
     const { workflows, last } = setup(CONTACT, 201);
-    await workflows.create({ id: "C-1", data: { ...EMPTY_CONTACT, name: "John", email: "j@example.test" }, authInfo: "pw" });
+    await workflows.create({
+      id: "C-1",
+      data: { ...EMPTY_CONTACT, name: "John", email: "j@example.test" },
+      authInfo: "pw",
+      extensionMembers: { properties: { category: "premium" } },
+    });
     expect(last()).toMatchObject({
       method: "POST",
       path: "/rpp/contacts?includeElements=authInfo",
@@ -74,6 +79,7 @@ describe("check, lookup and create", () => {
         id: "C-1",
         contactInfo: { "@type": "Card", version: "2.0", name: { full: "John" }, emails: { email: { address: "j@example.test" } } },
         authInfo: { "@type": "authInfo", method: "authinfo", authdata: "pw" },
+        properties: { category: "premium" },
       },
     });
     expect(createBody({ id: "C-2", data: EMPTY_CONTACT })).toEqual({ "@type": "contact", id: "C-2", contactInfo: { "@type": "Card", version: "2.0" } });

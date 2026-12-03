@@ -16,7 +16,7 @@ export function TemplatePreview({ template }: { template: string }) {
   const ref = tryParseDomainName(domain);
   return (
     <div className="flex flex-col gap-2">
-      <Field label={t("requestContacts.preview.domain")} hint={t("requestContacts.preview.hint")}>
+      <Field label={t("extensions.denicRri.requestContacts.preview.domain")} hint={t("extensions.denicRri.requestContacts.preview.hint")}>
         {(control) => (
           <Input
             {...control}
@@ -31,7 +31,7 @@ export function TemplatePreview({ template }: { template: string }) {
       </Field>
       {ref && template !== "" && (
         <p className="flex flex-col gap-1 text-sm">
-          <span className="text-muted-foreground">{t("requestContacts.preview.result")}</span>
+          <span className="text-muted-foreground">{t("extensions.denicRri.requestContacts.preview.result")}</span>
           <code className="break-all">{expandUriTemplate(template, { Alabel: ref.name, Ulabel: ref.unicode ?? ref.name })}</code>
         </p>
       )}
@@ -53,7 +53,7 @@ export function UriTemplateField() {
   const problems = template === "" ? [] : uriTemplateProblems(template);
   return (
     <div className="flex flex-col gap-4">
-      <Field label={t("requestContacts.template.label")} hint={t("requestContacts.template.hint")} error={errors.uriTemplate?.message}>
+      <Field label={t("extensions.denicRri.requestContacts.template.label")} hint={t("extensions.denicRri.requestContacts.template.hint")} error={errors.uriTemplate?.message}>
         {(controlProps) => (
           <Input
             {...controlProps}
@@ -62,13 +62,13 @@ export function UriTemplateField() {
             spellCheck={false}
             placeholder="https://www.example.com/contact?domain={Alabel}"
             className="font-mono"
-            {...register("uriTemplate", { validate: (value) => value.trim() !== "" || t("requestContacts.template.required") })}
+            {...register("uriTemplate", { validate: (value) => value.trim() !== "" || t("extensions.denicRri.requestContacts.template.required") })}
           />
         )}
       </Field>
       {problems.length > 0 && (
         <div role="status" className="flex flex-col gap-1 rounded-md border-l-4 border-warning bg-warning-soft px-4 py-3 text-sm">
-          <p className="font-medium text-warning-ink">{t("requestContacts.template.clientCheck")}</p>
+          <p className="font-medium text-warning-ink">{t("extensions.denicRri.requestContacts.template.clientCheck")}</p>
           <ul className="list-disc pl-5">
             {problems.map((problem) => (
               <li key={problem}>{problem}</li>

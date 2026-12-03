@@ -1,4 +1,4 @@
-import { DEFAULT_DOH_ENDPOINT } from "./lookupPort";
+import { queryDoh, type DohOptions } from "./doh";
 
 const DNSKEY_RR_TYPE = 48;
 /** RFC 4034 section 2.1.1: bit 15 of the flags marks a secure entry point (a KSK). */
@@ -80,23 +80,12 @@ export async function lookupDnskeys(
 
 async function query(
   domain: string,
-  options: { fetch?: typeof fetch; endpoint?: string; signal?: AbortSignal },
+  options: DohOptions,
   trace: DnskeyTrace,
 ): Promise<DnskeyLookupResult> {
-  const doFetch = options.fetch ?? fetch;
-  const url = new URL(options.endpoint ?? DEFAULT_DOH_ENDPOINT);
-  url.searchParams.set("name", domain.replace(/\.$/, ""));
-  url.searchParams.set("type", "DNSKEY");
-
-  trace.url = url.toString();
-  const response = await doFetch(url, { headers: { Accept: "application/dns-json" }, credentials: "omit", signal: options.signal });
-  trace.httpStatus = response.status;
-  if (!response.ok) throw new Error(`The DNS lookup answered with HTTP status ${response.status}`);
-  const body: unknown = await response.json();
-  if (typeof body !== "object" || body === null) throw new Error("The DNS lookup did not return a usable answer");
-  const { Status: status, Answer: answers, AD: ad } = body as { Status?: unknown; Answer?: unknown; AD?: unknown };
+  const { status, answers, authenticated } = await queryDoh(domain, "DNSKEY", options, (info) => Object.assign(trace, info));
   trace.rcode = status;
-  trace.authenticated = ad === true;
+  trace.authenticated = authenticated;
   trace.answers = answers;
   if (status !== 0 && status !== 3) throw new Error(`The DNS lookup failed with response code ${String(status)}`);
 
@@ -106,5 +95,5 @@ async function query(
     .filter((key): key is DnskeyRecord => key !== undefined);
   if (all.length === 0) throw new Error("NO_DNSKEY");
   const entry = all.filter((key) => (Number(key.flags) & SEP_FLAG) !== 0);
-  return { keys: entry.length > 0 ? entry : all, authenticated: ad === true, allKeys: entry.length === 0 };
+  return { keys: entry.length > 0 ? entry : all, authenticated, allKeys: entry.length === 0 };
 }

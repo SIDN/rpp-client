@@ -75,6 +75,12 @@ describe("check and lookup", () => {
 describe("register", () => {
   it("sends what was entered and nothing else", () => {
     expect(registerBody({ name: "example.test" })).toEqual({ "@type": "domainName", name: "example.test" });
+    expect(registerBody({ name: "example.test", extensionMembers: { properties: { class: "premium" } } })).toEqual({
+      "@type": "domainName",
+      name: "example.test",
+      properties: { class: "premium" },
+    });
+    expect(() => registerBody({ name: "example.test", extensionMembers: { name: "other.test" } })).toThrow("object already has");
     expect(
       registerBody({
         name: "example.test",

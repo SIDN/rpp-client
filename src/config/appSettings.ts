@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DEFAULT_DOH_ENDPOINT } from "@/rpp/discovery/lookupPort";
+import { DEFAULT_DOH_ENDPOINT } from "@/rpp/discovery/doh";
 
 export type TimeDisplay = "local" | "utc";
 
@@ -21,11 +21,14 @@ export interface AppSettings {
   dohEndpoint: string;
   /** Seconds to wait for the answer to any request to the RPP server. */
   requestTimeoutSeconds: number;
+  /** Minutes without any request after which the kept connection, and its password, is dropped. */
+  sessionIdleMinutes: number;
   /** Record what the client does besides requests to the RPP server (such as DNS lookups) in the console at the bottom. */
   debugMode: boolean;
 }
 
 export const TIMEOUT_SECONDS = { min: 1, max: 300 } as const;
+export const SESSION_IDLE_MINUTES = { min: 1, max: 1440 } as const;
 
 export const DEFAULT_SETTINGS: AppSettings = {
   // On, as the server cannot search or list yet.
@@ -37,6 +40,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   timeDisplay: "local",
   dohEndpoint: DEFAULT_DOH_ENDPOINT,
   requestTimeoutSeconds: 5,
+  sessionIdleMinutes: 60,
   debugMode: false,
 };
 
@@ -51,6 +55,7 @@ const storedSettingsSchema = z.object({
   timeDisplay: z.enum(["local", "utc"]).catch(DEFAULT_SETTINGS.timeDisplay),
   dohEndpoint: z.url({ protocol: /^https$/ }).catch(DEFAULT_SETTINGS.dohEndpoint),
   requestTimeoutSeconds: z.number().int().min(TIMEOUT_SECONDS.min).max(TIMEOUT_SECONDS.max).catch(DEFAULT_SETTINGS.requestTimeoutSeconds),
+  sessionIdleMinutes: z.number().int().min(SESSION_IDLE_MINUTES.min).max(SESSION_IDLE_MINUTES.max).catch(DEFAULT_SETTINGS.sessionIdleMinutes),
   debugMode: z.boolean().catch(DEFAULT_SETTINGS.debugMode),
 });
 

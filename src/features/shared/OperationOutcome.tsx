@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ExchangeLinks } from "@/components/protocol/ExchangeLinks";
 import { FailureView } from "@/components/protocol/FailureView";
 import { ResultCodeChip } from "@/components/protocol/protocol-badges";
 import { RequestProgress } from "@/components/protocol/RequestProgress";
@@ -8,7 +9,7 @@ import type { ResponseMeta } from "@/rpp/operations/types";
 import type { Operation } from "./useOperation";
 import { t } from "@/i18n";
 
-function Meta({ meta }: { meta: ResponseMeta }) {
+function Meta({ meta, exchangeIds }: { meta: ResponseMeta; exchangeIds: readonly string[] }) {
   const invalid = meta.validation.response?.status === "invalid" ? meta.validation.response : undefined;
   const pending = meta.status === 202 || meta.resultCode?.raw === "01001";
   return (
@@ -21,9 +22,7 @@ function Meta({ meta }: { meta: ResponseMeta }) {
             RPP-Svtrid <code>{meta.correlation.serverTransactionId}</code>
           </span>
         )}
-        <span>
-          {t("protocol.exchange.label")} <code>{meta.exchangeId}</code>
-        </span>
+        <ExchangeLinks ids={exchangeIds} />
         {meta.queueSize !== undefined && <span>{t("shared.outcome.queue", { count: meta.queueSize })}</span>}
       </p>
       {pending && (
@@ -82,6 +81,9 @@ export function OperationOutcome<Variables, Data>({
 }) {
   const { activity, pending, failure, cancelled, result } = operation;
   if (!pending && !activity && !failure && !cancelled && !result) return null;
+  // The exchange the answer names is always linked, also when the activity log no longer holds it.
+  const named = result?.meta.exchangeId ?? (failure && "exchangeId" in failure ? failure.exchangeId : undefined);
+  const exchangeIds = named === undefined || operation.exchangeIds.includes(named) ? operation.exchangeIds : [...operation.exchangeIds, named];
 
   return (
     <div className="flex flex-col gap-4">
@@ -89,13 +91,18 @@ export function OperationOutcome<Variables, Data>({
       {cancelled && (
         <Callout tone="info" title={t("shared.outcome.stoppedWaiting")}>
           {t("shared.outcome.stoppedWaitingHelp")}
+          {exchangeIds.length > 0 && (
+            <p className="mt-2 text-xs">
+              <ExchangeLinks ids={exchangeIds} />
+            </p>
+          )}
         </Callout>
       )}
-      {failure && <FailureView failure={failure} />}
+      {failure && <FailureView failure={failure} exchangeIds={exchangeIds} />}
       {result && !pending && !failure && (
         <>
           <Callout tone="success" title={success} />
-          <Meta meta={result.meta} />
+          <Meta meta={result.meta} exchangeIds={exchangeIds} />
           {result.data !== undefined && children?.(result.data)}
         </>
       )}

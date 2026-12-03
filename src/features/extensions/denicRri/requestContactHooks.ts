@@ -23,7 +23,7 @@ const trimmed = (input: string): string | undefined => {
 export function useRequestContactWorkflows(): RequestContactWorkflows {
   const { session } = useConnection();
   return useMemo(() => {
-    if (!session) throw new Error(t("requestContacts.errors.connectionRequired"));
+    if (!session) throw new Error(t("extensions.denicRri.requestContacts.errors.connectionRequired"));
     return createRequestContactWorkflows(session.client);
   }, [session]);
 }

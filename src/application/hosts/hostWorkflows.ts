@@ -7,6 +7,7 @@ import { invalidRequest } from "@/rpp/operations/paths";
 import type { RppClient } from "@/rpp/operations/RppClient";
 import type { AvailabilityResult, OperationSuccess } from "@/rpp/operations/types";
 import { cleanAddresses, ipVersionOf, addressRecordOf, nsRecordOf } from "./hostData";
+import { withExtensionMembers, type ExtensionMembers } from "../extensions/extensionMembers";
 
 /** A host name as typed and as a URL needs it (core §16.3). */
 export interface HostRef {
@@ -38,6 +39,8 @@ export interface CreateHostInput {
   name: string;
   /** IPv4 and IPv6 addresses, glue for a host below a domain of this registry; none for a host elsewhere. */
   addresses?: readonly string[];
+  /** Members active extensions add to the host. */
+  extensionMembers?: ExtensionMembers;
 }
 
 /** A host as a create request has it: its own `ns` record and one record for each address. */
@@ -47,11 +50,11 @@ export function createBody(input: CreateHostInput): HostCreate {
   for (const address of addresses) {
     if (ipVersionOf(address) === undefined) throw invalidRequest(t("hosts.errors.invalidAddress", { address }));
   }
-  return {
+  return withExtensionMembers<HostCreate>({
     "@type": "host",
     hostName: ref.name,
     dns: { "@type": "dnsData", records: [nsRecordOf(ref.name), ...addresses.map((address) => addressRecordOf(ref.name, address))] },
-  };
+  }, input.extensionMembers);
 }
 
 export interface Signal {

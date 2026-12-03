@@ -6,6 +6,7 @@ import { invalidRequest } from "@/rpp/operations/paths";
 import type { RppClient } from "@/rpp/operations/RppClient";
 import type { AvailabilityResult, OperationSuccess } from "@/rpp/operations/types";
 import { cardOf, type ContactData, type PostalMode } from "./contactCard";
+import { withExtensionMembers, type ExtensionMembers } from "../extensions/extensionMembers";
 
 /** Whitespace around the identifier is dropped; nothing else is changed. */
 export function parseContactId(input: string): string {
@@ -21,15 +22,17 @@ export interface CreateContactInput {
   authInfo?: string;
   /** Where the registry keeps the name, organisation and address; default the Card and its localization. */
   mode?: PostalMode;
+  /** Members active extensions add to the contact. */
+  extensionMembers?: ExtensionMembers;
 }
 
 export function createBody(input: CreateContactInput): ContactCreate {
-  return {
+  return withExtensionMembers<ContactCreate>({
     "@type": "contact",
     id: parseContactId(input.id),
     contactInfo: cardOf(input.data, input.mode),
     ...(input.authInfo && { authInfo: { "@type": "authInfo", method: "authinfo", authdata: input.authInfo } }),
-  };
+  }, input.extensionMembers);
 }
 
 export interface Signal {

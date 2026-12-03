@@ -70,6 +70,18 @@ describe("contact data", () => {
     expect(dataOf(contact({ name: "x", addresses: { addr: { components: "no" } }, localizations: "no" }))).toEqual(EMPTY_CONTACT);
   });
 
+  it("uses a localized name when the Card has none and edits it in the localization", () => {
+    const current = contact({
+      "@type": "Card",
+      version: "2.0",
+      localizations: { und: { name: { full: "Jan Jansen" } } },
+    });
+    expect(dataOf(current, "both").name).toBe("Jan Jansen");
+    expect(buildContactPatch(current, { ...editOf(current, "both"), name: "Jan de Vries" }, "both")).toEqual([
+      { op: "replace", path: "/contactInfo/localizations/und/name/full", value: "Jan de Vries" },
+    ]);
+  });
+
   it("builds the Card of a new contact from what was filled in, the localized address in the localization", () => {
     expect(cardOf(EMPTY_CONTACT)).toEqual({ "@type": "Card", version: "2.0" });
     expect(
@@ -109,6 +121,10 @@ describe("contact patch", () => {
   it("asks for nothing when nothing was edited", () => {
     expect(buildContactPatch(FULL, edit())).toEqual([]);
     expect(buildContactPatch(WITH_LOCALIZATION, editOf(WITH_LOCALIZATION))).toEqual([]);
+  });
+
+  it("describes top-level extension members without treating them as Card members", () => {
+    expect(describeContactOperation({ op: "replace", path: "/properties", value: { tier: "premium" } })).toBe("replace /properties");
   });
 
   it("replaces, adds and removes the name, the organisation and the email", () => {

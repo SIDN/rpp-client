@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Check, Copy, RotateCw, Terminal, Trash2 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useConnection } from "@/app/connection-context";
 import { EmptyState, PageHeader, Section } from "@/components/common/layout";
 import { NotConnected } from "@/components/common/NotConnected";
@@ -12,6 +12,7 @@ import { Callout } from "@/components/ui/callout";
 import { Field, Input } from "@/components/ui/field";
 import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { SHOW_EXCHANGE_PARAM } from "@/components/protocol/exchangeHref";
 import { REDACTED } from "@/rpp/client/redaction";
 import type { ExchangeLog, ExchangeRecord } from "@/rpp/client/diagnostics";
 import { formFromRequest, FROM_EXCHANGE_PARAM } from "@/application/developer/rawRequest";
@@ -36,7 +37,9 @@ export function ExchangesPage() {
   const { session } = useConnection();
   const records = useExchanges(session?.exchanges);
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string>();
+  const [searchParams] = useSearchParams();
+  const linkedId = searchParams.get(SHOW_EXCHANGE_PARAM) ?? undefined;
+  const [selectedId, setSelectedId] = useState<string | undefined>(linkedId);
   const [replaying, setReplaying] = useState<ExchangeRecord>();
 
   if (!session) {
@@ -50,6 +53,7 @@ export function ExchangesPage() {
 
   const visible = filterExchanges(records, query);
   const selected = visible.find((record) => record.id === selectedId) ?? visible[0];
+  const linkedGone = linkedId !== undefined && selectedId === linkedId && !records.some((record) => record.id === linkedId);
 
   return (
     <>
@@ -63,6 +67,12 @@ export function ExchangesPage() {
           </Button>
         }
       />
+
+      {linkedGone && (
+        <Callout tone="info" title={t("exchanges.linked.goneTitle", { id: linkedId })} className="mb-6">
+          {t("exchanges.linked.gone")}
+        </Callout>
+      )}
 
       {records.length === 0 ? (
         <EmptyState title={t("exchanges.empty.title")}>

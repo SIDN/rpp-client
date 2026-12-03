@@ -14,7 +14,9 @@ import type { CapabilitySnapshot, PresetCapability, VersionedReference } from "@
 import { advertisedExtensions } from "@/rpp/discovery/capabilities";
 import { detectExtensions, type ExtensionAvailability } from "@/rpp/discovery/extensionDetection";
 import { activationOf, BUNDLED_EXTENSIONS, findExtensionModule } from "@/rpp/extensions/ExtensionRegistry";
-import { originOf, referenceLabel, unmodelledMembers } from "./capabilityView";
+import { EntryJson } from "./EntryJson";
+import { originOf } from "@/lib/origin";
+import { referenceLabel, unmodelledMembers } from "./capabilityView";
 
 const Row = DefinitionRow;
 const Rows = DefinitionList;
@@ -137,7 +139,18 @@ function Document({ snapshot, warnings }: { snapshot: CapabilitySnapshot; warnin
           </Row>
           <Row term={t("capabilities.server.tlds")}>{snapshot.tlds.length === 0 ? <None /> : snapshot.tlds.join(", ")}</Row>
           <Row term={t("capabilities.server.profiles")}>
-            <References items={snapshot.profiles} />
+            {snapshot.profiles.length === 0 ? (
+              <None />
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {snapshot.profiles.map((profile) => (
+                  <li key={referenceLabel(profile)} className="flex flex-col gap-1">
+                    <code>{referenceLabel(profile)}</code>
+                    <EntryJson raw={snapshot.raw} kind="profile" reference={profile} />
+                  </li>
+                ))}
+              </ul>
+            )}
           </Row>
         </Rows>
       </Section>
@@ -165,6 +178,7 @@ function Document({ snapshot, warnings }: { snapshot: CapabilitySnapshot; warnin
               <PresetEntry
                 key={referenceLabel(preset)}
                 preset={preset}
+                raw={snapshot.raw}
                 inUse={resolvedPreset.preset !== undefined && resolvedPreset.chosen === preset}
               />
             ))}
@@ -287,6 +301,7 @@ function ExtensionEntry({
         <Row term={t("capabilities.extensions.address")}>{advertised.url ? <code className="break-all">{advertised.url}</code> : <None>{t("capabilities.notGiven")}</None>}</Row>
         <Row term={t("capabilities.extensions.inPresets")}>{presetsUsing(snapshot, advertised).join(", ") || <None>{t("capabilities.extensions.noneInPresets")}</None>}</Row>
       </Rows>
+      <EntryJson raw={snapshot.raw} kind="extension" reference={advertised} />
     </article>
   );
 }
@@ -297,7 +312,7 @@ function presetsUsing(snapshot: CapabilitySnapshot, extension: VersionedReferenc
     .map(referenceLabel);
 }
 
-function PresetEntry({ preset, inUse }: { preset: PresetCapability; inUse: boolean }) {
+function PresetEntry({ preset, raw, inUse }: { preset: PresetCapability; raw: unknown; inUse: boolean }) {
   return (
     <article aria-label={t("capabilities.preset.ariaLabel", { reference: referenceLabel(preset) })} className="flex flex-col gap-2">
       <h3 className="flex flex-wrap items-center gap-2">
@@ -327,6 +342,7 @@ function PresetEntry({ preset, inUse }: { preset: PresetCapability; inUse: boole
           <References items={preset.boundProfiles} />
         </Row>
       </Rows>
+      <EntryJson raw={raw} kind="preset" reference={preset} />
     </article>
   );
 }

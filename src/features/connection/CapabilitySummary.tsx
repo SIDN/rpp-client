@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Callout } from "@/components/ui/callout";
 import type { CapabilitySnapshot } from "@/rpp/discovery/capability-types";
 import { advertisedExtensions } from "@/rpp/discovery/capabilities";
+import { originOf } from "@/lib/origin";
 import { t } from "@/i18n";
 
 function Row({ term, children }: { term: string; children: ReactNode }) {
@@ -13,14 +14,6 @@ function Row({ term, children }: { term: string; children: ReactNode }) {
     </div>
   );
 }
-
-const originOf = (url: string): string | undefined => {
-  try {
-    return new URL(url).origin;
-  } catch {
-    return undefined;
-  }
-};
 
 /** What the server said about itself. Its advertised addresses are shown, not followed. */
 export function CapabilitySummary({

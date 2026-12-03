@@ -15,13 +15,13 @@ export function RequestContactFields({ legend, badge = true }: { legend?: string
   return (
     <fieldset className="flex flex-col gap-4">
       <legend className="mb-1 flex flex-wrap items-center gap-2 text-sm font-medium">
-        <span>{legend ?? t("rri.domain.legend")}</span>
+        <span>{legend ?? t("extensions.denicRri.domain.legend")}</span>
         {badge && <ExtensionBadge module={DENIC_RRI} />}
       </legend>
-      <Field label={t("rri.domain.generalRequest")} hint={t("rri.domain.generalRequestHint")}>
+      <Field label={t("extensions.denicRri.domain.generalRequest")} hint={t("extensions.denicRri.domain.generalRequestHint")}>
         {(control) => <Input {...control} spellCheck={false} autoComplete="off" className="max-w-64 font-mono" {...register("generalRequest")} />}
       </Field>
-      <Field label={t("rri.domain.abuse")} hint={t("rri.domain.abuseHint")}>
+      <Field label={t("extensions.denicRri.domain.abuse")} hint={t("extensions.denicRri.domain.abuseHint")}>
         {(control) => <Input {...control} spellCheck={false} autoComplete="off" className="max-w-64 font-mono" {...register("abuse")} />}
       </Field>
     </fieldset>

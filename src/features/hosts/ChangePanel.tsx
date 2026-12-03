@@ -17,8 +17,16 @@ import type { ObjectUpdate } from "@/application/updates/objectUpdate";
 import { useCachedHost, useHostStore, useHostWorkflows, useLoadedHost } from "./hostHooks";
 import { HostDetails } from "./HostDetails";
 import { AddressFields, NameField, type AddressValues, type PanelProps } from "./parts";
+import {
+  buildExtensionFieldPatch,
+  extensionFormValuesOf,
+  type ExtensionFormValues,
+  type ExtensionObjectFieldGroup,
+} from "@/rpp/extensions/extensionObjectFields";
+import { ExtensionFields, ExtensionFieldsStatus } from "../shared/ExtensionFields";
+import { usePresetObjectExtensionFields } from "../shared/usePresetObjectExtensionFields";
 
-interface ChangeValues extends AddressValues {
+interface ChangeValues extends AddressValues, ExtensionFormValues {
   newName: string;
   clientStatuses: string[];
 }
@@ -28,9 +36,14 @@ interface Change {
   update: ObjectUpdate;
 }
 
-const toValues = (host: Host): ChangeValues => {
+const toValues = (host: Host, extensionGroups: readonly ExtensionObjectFieldGroup[]): ChangeValues => {
   const edit = editOf(host);
-  return { newName: "", addresses: edit.addresses.map((value) => ({ value })), clientStatuses: edit.clientStatuses };
+  return {
+    newName: "",
+    addresses: edit.addresses.map((value) => ({ value })),
+    clientStatuses: edit.clientStatuses,
+    ...extensionFormValuesOf(host, extensionGroups),
+  };
 };
 
 const editOfValues = (values: Partial<ChangeValues>): HostEdit => ({
@@ -40,12 +53,29 @@ const editOfValues = (values: Partial<ChangeValues>): HostEdit => ({
 });
 
 /** `version` names the host as loaded: what was typed for another name or state of it is not given back. */
-function ChangeForm({ host, version, change }: { host: Host; version: string; change: Operation<Change, Host> }) {
-  const loaded = toValues(host);
+function ChangeForm({
+  host,
+  version,
+  change,
+  extensionGroups,
+  extensionStatus,
+  extensionNote,
+}: {
+  host: Host;
+  version: string;
+  change: Operation<Change, Host>;
+  extensionGroups: readonly ExtensionObjectFieldGroup[];
+  extensionStatus: "ready" | "failed";
+  extensionNote: string | undefined;
+}) {
+  const loaded = toValues(host, extensionGroups);
   const draft = useDraftForm<ChangeValues>("hosts/change", loaded, version);
   const { form } = draft;
   const values = useWatch({ control: form.control });
-  const operations = buildHostPatch(host, editOfValues(values as Partial<ChangeValues>));
+  const operations = [
+    ...buildHostPatch(host, editOfValues(values as Partial<ChangeValues>)),
+    ...buildExtensionFieldPatch(host, extensionGroups, values),
+  ];
   const plan = useObjectUpdate("host.update", host, operations);
 
   return (
@@ -84,6 +114,9 @@ function ChangeForm({ host, version, change }: { host: Host; version: string; ch
           <p className="text-sm text-muted-foreground">{t("hosts.change.locksDescription")}</p>
         </fieldset>
 
+        <ExtensionFieldsStatus status={extensionStatus} note={extensionNote} />
+        <ExtensionFields groups={extensionGroups} disabled={values.extensionDisabled ?? []} current={host} />
+
         <section aria-label={t("hosts.change.changesLabel")} className="flex flex-col gap-2 rounded-md border border-border p-4">
           <h4 className="font-semibold">{t("hosts.change.changesTitle")}</h4>
           {operations.length === 0 ? (
@@ -118,6 +151,7 @@ export function ChangePanel({ name, onNameChange }: PanelProps) {
   const workflows = useHostWorkflows();
   const store = useHostStore();
   const host = useCachedHost(name);
+  const extensionFields = usePresetObjectExtensionFields("host", "update");
   const { setLoaded } = useLoadedHost();
 
   const load = useOperation(
@@ -166,7 +200,18 @@ export function ChangePanel({ name, onNameChange }: PanelProps) {
           {t("hosts.change.loadPromptDescription")}
         </Callout>
       )}
-      {host && <ChangeForm key={JSON.stringify([host.hostName, editOf(host)])} version={JSON.stringify([host.hostName, editOf(host)])} host={host} change={change} />}
+      {host && extensionFields.status === "loading" && <ExtensionFieldsStatus status="loading" note={undefined} />}
+      {host && extensionFields.status !== "loading" && (
+        <ChangeForm
+          key={JSON.stringify([host.hostName, editOf(host), extensionFields.signature])}
+          version={JSON.stringify([host.hostName, editOf(host), extensionFields.signature])}
+          host={host}
+          change={change}
+          extensionGroups={extensionFields.groups}
+          extensionStatus={extensionFields.status}
+          extensionNote={extensionFields.note}
+        />
+      )}
       <OperationOutcome operation={change} success={t("hosts.change.success", { host: change.variables?.name ?? "the host" })}>
         {(changed) => <HostDetails host={changed} />}
       </OperationOutcome>

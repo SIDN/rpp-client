@@ -76,7 +76,7 @@ export const NAVIGATION: readonly NavGroup[] = [
       { to: "/hosts", labelKey: "nav.hosts.label", icon: Server, requires: "host", purposeKey: "nav.hosts.purpose" },
       {
         to: "/request-contacts",
-        labelKey: "nav.requestContacts.label",
+        labelKey: "extensions.denicRri.nav.requestContacts",
         icon: Megaphone,
         purposeKey: "nav.requestContacts.purpose",
         extension: { module: DENIC_RRI, object: "requestContact" },

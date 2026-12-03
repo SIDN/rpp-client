@@ -1,8 +1,7 @@
 import { useEffect } from "react";
 import { FormProvider } from "react-hook-form";
-import { editOf } from "@/application/hosts/hostData";
-import { useDraftForm, useDraftState, usePrefill } from "../shared/drafts";
-import { PrefillNote, ResetButton } from "../shared/DraftActions";
+import { useDraftForm, useDraftState } from "../shared/drafts";
+import { AnotherButton, ResetButton } from "../shared/DraftActions";
 import type { CloneSource } from "../domains/formValues";
 import { t } from "@/i18n";
 import { Callout } from "@/components/ui/callout";
@@ -10,24 +9,60 @@ import { OperationOutcome } from "../shared/OperationOutcome";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation } from "../shared/useOperation";
 import type { CreateHostInput } from "@/application/hosts/hostWorkflows";
-import { useHostStore, useHostWorkflows, useLoadedHost } from "./hostHooks";
+import { useHostStore, useHostWorkflows } from "./hostHooks";
 import { HostDetails } from "./HostDetails";
 import { AddressFields, NameField, type AddressValues, type PanelProps } from "./parts";
+import {
+  extensionCreateMembers,
+  extensionFormValuesOf,
+  type ExtensionFormValues,
+  type ExtensionObjectFieldGroup,
+} from "@/rpp/extensions/extensionObjectFields";
+import { ExtensionFields, ExtensionFieldsStatus } from "../shared/ExtensionFields";
+import { usePresetObjectExtensionFields } from "../shared/usePresetObjectExtensionFields";
 
-const EMPTY: AddressValues = { addresses: [] };
+type CreateValues = AddressValues & ExtensionFormValues;
+
+const EMPTY: CreateValues = { addresses: [], ...extensionFormValuesOf({}, []) };
 
 export type CreateClone = CloneSource<AddressValues>;
 
-export function CreatePanel({ name, onNameChange, clone }: PanelProps & { clone?: CreateClone }) {
+export function CreatePanel(props: PanelProps & { onClearClone?: () => void; clone?: CreateClone }) {
+  const extensionFields = usePresetObjectExtensionFields("host", "create");
+  if (extensionFields.status === "loading") return <ExtensionFieldsStatus status="loading" note={undefined} />;
+  return (
+    <CreateForm
+      {...props}
+      extensionGroups={extensionFields.groups}
+      extensionStatus={extensionFields.status}
+      extensionNote={extensionFields.note}
+      extensionSignature={extensionFields.signature}
+    />
+  );
+}
+
+function CreateForm({
+  name,
+  onNameChange,
+  onClearClone,
+  clone,
+  extensionGroups,
+  extensionStatus,
+  extensionNote,
+  extensionSignature,
+}: PanelProps & {
+  onClearClone?: () => void;
+  clone?: CreateClone;
+  extensionGroups: readonly ExtensionObjectFieldGroup[];
+  extensionStatus: "ready" | "failed";
+  extensionNote: string | undefined;
+  extensionSignature: string;
+}) {
   const workflows = useHostWorkflows();
   const store = useHostStore();
-  const draft = useDraftForm<AddressValues>("hosts/create", EMPTY);
+  const empty: CreateValues = { ...EMPTY, ...extensionFormValuesOf({}, extensionGroups) };
+  const draft = useDraftForm<CreateValues>("hosts/create", empty, extensionSignature);
   const { form } = draft;
-
-  // A host loaded in Info or Change fills in the addresses.
-  const loaded = useLoadedHost().host;
-  const source = loaded && { id: loaded.hostName, values: { addresses: editOf(loaded).addresses.map((value) => ({ value })) } };
-  usePrefill(draft, source);
 
   // A clone is taken in once; coming back to the screen must not undo what was typed since.
   const [applied, setApplied] = useDraftState("hosts/clone.applied", 0);
@@ -36,7 +71,7 @@ export function CreatePanel({ name, onNameChange, clone }: PanelProps & { clone?
   useEffect(() => {
     if (!clone || clone.serial === applied) return;
     setApplied(clone.serial);
-    resetTo(clone.values);
+    resetTo({ ...empty, ...clone.values });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serial]);
 
@@ -48,31 +83,52 @@ export function CreatePanel({ name, onNameChange, clone }: PanelProps & { clone?
     { keep: "hosts/create.create" },
   );
 
-  const submit = form.handleSubmit((values) => create.start({ name, addresses: values.addresses.map((entry) => entry.value) }));
+  // Once the object exists the form is shown as it was sent, until the person starts another.
+  const done = create.result !== undefined;
+  const startOver = () => {
+    create.reset();
+    onNameChange("");
+    onClearClone?.();
+  };
+
+  const submit = form.handleSubmit((values) => {
+    const extensionMembers = extensionCreateMembers(extensionGroups, values);
+    create.start({
+      name,
+      addresses: values.addresses.map((entry) => entry.value),
+      ...(Object.keys(extensionMembers).length > 0 && { extensionMembers }),
+    });
+  });
 
   return (
     <div className="flex flex-col gap-6">
       <FormProvider {...form}>
         <form onSubmit={submit} noValidate className="flex max-w-xl flex-col gap-8">
-          {clone && (
-            <Callout tone="info" title={t("hosts.create.cloned", { name: clone.from })}>
-              {t("hosts.create.clonedDetail")}
-            </Callout>
-          )}
-          <NameField name={name} onNameChange={onNameChange} />
-          <PrefillNote draft={draft} source={source} />
-          <AddressFields hint={t("hosts.create.addressesHint")} />
-          <div className="flex flex-wrap gap-2">
-            <SubmitButton pending={create.pending}>{t("hosts.create.submit")}</SubmitButton>
-            <ResetButton draft={draft} to={EMPTY}>
-              {t("shared.form.clear")}
-            </ResetButton>
-          </div>
+          <fieldset disabled={done} className="m-0 flex min-w-0 flex-col gap-8 border-0 p-0">
+            {clone && (
+              <Callout tone="info" title={t("hosts.create.cloned", { name: clone.from })}>
+                {t("hosts.create.clonedDetail")}
+              </Callout>
+            )}
+            <NameField name={name} onNameChange={onNameChange} />
+            <AddressFields hint={t("hosts.create.addressesHint")} />
+            <ExtensionFieldsStatus status={extensionStatus} note={extensionNote} />
+            <ExtensionFields groups={extensionGroups} disabled={form.getValues("extensionDisabled")} current={{}} />
+            {!done && (
+            <div className="flex flex-wrap gap-2">
+              <SubmitButton pending={create.pending}>{t("hosts.create.submit")}</SubmitButton>
+              <ResetButton draft={draft} to={empty} dirty={name !== ""} onReset={startOver}>
+                {t("shared.form.clear")}
+              </ResetButton>
+            </div>
+            )}
+          </fieldset>
         </form>
       </FormProvider>
       <OperationOutcome operation={create} success={t("hosts.create.success", { host: create.variables?.name.trim() || "the host" })}>
         {(host) => <HostDetails host={host} />}
       </OperationOutcome>
+      {done && <AnotherButton onClick={() => { draft.resetTo(empty); startOver(); }}>{t("hosts.create.another")}</AnotherButton>}
     </div>
   );
 }

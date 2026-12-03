@@ -90,6 +90,8 @@ export function useContactForm(): ContactForm {
           }
         : skipToken,
     staleTime: Infinity,
+    // The form stays as it is while the schema of another preset of the same connection is read.
+    placeholderData: (previous, previousQuery) => (session && previousQuery?.queryKey[1] === session.id ? previous : undefined),
   });
 
   if (!preset) return { status: "ready", mode: "both", authInfo: true, note: t("contacts.form.noPreset") };

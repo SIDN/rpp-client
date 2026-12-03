@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SAVED_SEARCH_LIMIT } from "@/application/search/savedSearches";
 import { DEFAULT_DOH_ENDPOINT } from "@/rpp/discovery/doh";
 
 export type TimeDisplay = "local" | "utc";
@@ -25,6 +26,8 @@ export interface AppSettings {
   sessionIdleMinutes: number;
   /** Record what the client does besides requests to the RPP server (such as DNS lookups) in the console at the bottom. */
   debugMode: boolean;
+  /** How many searches the Search screen keeps; the oldest are dropped beyond it. */
+  savedSearchLimit: number;
 }
 
 export const TIMEOUT_SECONDS = { min: 1, max: 300 } as const;
@@ -42,6 +45,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   requestTimeoutSeconds: 5,
   sessionIdleMinutes: 60,
   debugMode: false,
+  savedSearchLimit: SAVED_SEARCH_LIMIT.default,
 };
 
 const count = (fallback: number) => z.number().int().min(1).max(1000).catch(fallback);
@@ -57,6 +61,7 @@ const storedSettingsSchema = z.object({
   requestTimeoutSeconds: z.number().int().min(TIMEOUT_SECONDS.min).max(TIMEOUT_SECONDS.max).catch(DEFAULT_SETTINGS.requestTimeoutSeconds),
   sessionIdleMinutes: z.number().int().min(SESSION_IDLE_MINUTES.min).max(SESSION_IDLE_MINUTES.max).catch(DEFAULT_SETTINGS.sessionIdleMinutes),
   debugMode: z.boolean().catch(DEFAULT_SETTINGS.debugMode),
+  savedSearchLimit: z.number().int().min(SAVED_SEARCH_LIMIT.min).max(SAVED_SEARCH_LIMIT.max).catch(DEFAULT_SETTINGS.savedSearchLimit),
 });
 
 const STORAGE_KEY = "rpp-client.settings";

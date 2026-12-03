@@ -167,4 +167,34 @@ describe("SearchPage", () => {
     change("Search in", "contact");
     await waitFor(() => expect(screen.queryByLabelText("Element of condition 1")).toBeNull());
   });
+
+  it("saves a search under a generated name, finds it, runs it from the Saved searches tab and deletes it", async () => {
+    localStorage.clear();
+    const { calls } = renderPage(() => answer({ results: [] }));
+    fireEvent.click(screen.getByRole("button", { name: "Add condition" }));
+    change("Element of condition 1", "name");
+    change("Operator of condition 1", "sw");
+    change("Value of condition 1", "exa");
+    fireEvent.click(screen.getByRole("button", { name: "Save search" }));
+    expect(screen.getByLabelText("Name of the saved search")).toHaveValue("domainName: name sw exa");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText(/Saved as/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Saved searches" }));
+    change("Find a saved search", "nomatch");
+    expect(screen.getByText(/No saved search matches/)).toBeTruthy();
+    change("Find a saved search", "EXA name");
+    expect(screen.getByText("1 of 1 saved searches")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Run domainName: name sw exa" }));
+    await screen.findByText("Synthesized results, not from the server");
+    expect(calls).toEqual([{ method: "QUERY", path: "/domainNames", body: { filter: { element: "name", op: "sw", value: "exa" }, limit: 25 } }]);
+    expect(screen.getByRole("tab", { name: "Search" })).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Saved searches" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete domainName: name sw exa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByText(/No saved searches yet/)).toBeTruthy();
+    expect(localStorage.getItem("rpp-client.saved-searches")).toBe("[]");
+  });
 });

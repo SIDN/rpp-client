@@ -173,6 +173,19 @@ function renderPage(entry = "/hosts?tab=create", respond?: (call: Call) => Respo
 }
 
 describe("members a screen has no fields for", () => {
+  it("are emptied with the screen's Clear form", async () => {
+    renderPage();
+    const section = within(await screen.findByRole("region", { name: "Further data elements" }));
+    const clear = within(screen.getByRole("tabpanel")).getByRole("button", { name: "Clear form" });
+    expect(clear).toBeDisabled();
+    fireEvent.change(section.getByLabelText(/^Rack/), { target: { value: "R12" } });
+    // Only the generated fields hold anything, and that is enough to clear the form.
+    expect(clear).toBeEnabled();
+    fireEvent.click(clear);
+    await waitFor(() => expect(section.getByLabelText(/^Rack/)).toHaveValue(""));
+    expect(clear).toBeDisabled();
+  });
+
   it("are offered as a generated form, checked before sending and sent with the request", async () => {
     const { calls } = renderPage();
     const section = within(await screen.findByRole("region", { name: "Further data elements" }));

@@ -146,9 +146,10 @@ function ChangeForm({
           <SubmitButton pending={change.pending} disabled={!plan.update}>
             {t("hosts.change.submit")}
           </SubmitButton>
-          <ResetButton draft={draft} to={loaded}>
+          <ResetButton draft={draft} to={loaded} dirty={other.dirty} onReset={other.reset}>
             {t("shared.form.discard")}
           </ResetButton>
+          {other.removeUnknown}
         </div>
       </form>
     </FormProvider>

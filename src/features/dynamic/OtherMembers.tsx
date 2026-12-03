@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { createFormValidator } from "@/application/dynamic/dynamicObjects";
 import { memberPatch } from "@/application/dynamic/memberPatch";
+import { RemoveUnknownButton, UnknownDataNotice } from "./FormDataTools";
 import type { PatchOperation } from "@/rpp/operations/patch";
 import { projectToDefinition } from "@/rpp/schemas/projection";
 import { humanizeIdentifier } from "@/lib/humanize";
@@ -21,6 +22,12 @@ export interface OtherMembers {
   submit(): { ok: true; members: Record<string, unknown> | undefined } | { ok: false };
   /** With `current`: the patch operations that the fields come to, against the object as loaded. */
   operations: readonly PatchOperation[];
+  /** Whether the fields hold anything but what they started with (empty, or the object as loaded). */
+  dirty: boolean;
+  /** Puts the fields back to what they started with; for the screen's Clear form. */
+  reset(): void;
+  /** For next to the screen's Clear form: removes what the schema in use does not declare, shown only while there is any. */
+  removeUnknown: ReactNode;
 }
 
 /** The members of a base object that the bundled extension modules handle on their own screens' fields. */
@@ -113,6 +120,7 @@ export function useOtherMembers(options: { draftKey: string; type: string; defin
           {t("dynamic.other.description")} <code>{definition}</code>
         </p>
       </div>
+      <UnknownDataNotice form={form} />
       {form.attempted && <IssueSummary issues={form.issues} idPrefix={idPrefix} focusKey={form.attempt} />}
       <SchemaForm
         embedded
@@ -129,9 +137,14 @@ export function useOtherMembers(options: { draftKey: string; type: string; defin
     </section>
   ) : null;
 
+  const dirty = schema !== undefined && JSON.stringify(form.value ?? {}) !== JSON.stringify(loaded ?? {});
+
   return {
     section,
     operations,
+    dirty,
+    reset: () => form.reset(),
+    removeUnknown: schema ? <RemoveUnknownButton form={form} /> : null,
     submit() {
       if (!schema) return { ok: true, members: undefined };
       const result = form.submit();

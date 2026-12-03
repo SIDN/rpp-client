@@ -142,6 +142,7 @@ function RegisterForm({
   const done = register.result !== undefined;
   const startOver = () => {
     register.reset();
+    other.reset();
     onNameChange("");
     onClearClone?.();
   };
@@ -215,9 +216,15 @@ function RegisterForm({
             {!done && (
             <div className="flex flex-wrap gap-2">
               <SubmitButton pending={register.pending}>{t("domains.register.submit")}</SubmitButton>
-              <ResetButton draft={draft} to={empty} dirty={name !== ""} onReset={startOver}>
+              <ResetButton
+                draft={draft}
+                to={empty}
+                dirty={name !== "" || other.dirty}
+                onReset={startOver}
+              >
                 {t("shared.form.clear")}
               </ResetButton>
+              {other.removeUnknown}
             </div>
             )}
           </fieldset>

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { FormValidator } from "@/application/dynamic/dynamicObjects";
 import { completeMembers, completeValue } from "@/rpp/schemas/formSchema";
+import { withoutUndeclared } from "@/rpp/schemas/projection";
 import type { ValidationResult } from "@/rpp/schemas/validation";
 import { useDraftState } from "../shared/drafts";
 import { formIssuesOf, type FormIssue } from "./formIssues";
@@ -17,6 +18,13 @@ export interface SchemaFormState {
   attempted: boolean;
   /** Counts the attempts to send. */
   attempt: number;
+  /**
+   * JSON Pointers of what the form holds that the definition does not declare, such as data typed under another
+   * preset, or typed into the JSON by hand. It is pointed out and `removeUnknown` takes it out; whether it stops the
+   * request is for the schema check and the server, so that a deliberate addition can still be sent.
+   */
+  unknown: readonly string[];
+  removeUnknown(): void;
   /** Records an attempt to send, and returns the value to send when nothing stands in the way. */
   submit(): { ok: true; value: unknown } | { ok: false };
   reset(value?: unknown): void;
@@ -56,6 +64,7 @@ export function useSchemaForm(options: {
     });
     return own.length > 0 ? { status: "invalid", issues: own } : { status: "valid" };
   }, [validator, definition, written, members]);
+  const undeclared = useMemo(() => withoutUndeclared(document, definition, value, members), [document, definition, value, members]);
   const issues = useMemo(
     () => (validation.status === "invalid" ? formIssuesOf(document, definition, validation.issues, rootLabel) : []),
     [document, definition, validation, rootLabel],
@@ -69,6 +78,10 @@ export function useSchemaForm(options: {
     issues,
     attempted: attempt > 0,
     attempt,
+    unknown: undeclared.dropped,
+    removeUnknown() {
+      setValue(undeclared.value);
+    },
     submit() {
       setAttempt(attempt + 1);
       return validation.status === "invalid" ? { ok: false } : { ok: true, value: written };

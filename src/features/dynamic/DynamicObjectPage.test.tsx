@@ -169,6 +169,55 @@ describe("generic screen of an object type the client does not know", () => {
     expect(await panel().findByText("The satellite was created.")).toBeInTheDocument();
   });
 
+  it("takes JSON edited by hand into the form, and refuses what is not a JSON object", async () => {
+    const { calls } = renderPage("/objects/satellite?tab=create", (call) => answer({ ...(call.body as object) }, 201));
+    await screen.findByRole("tabpanel");
+    await waitFor(() => expect(document.getElementById("objects-satellite-create__id")).not.toBeNull());
+    const json = panel().getByLabelText("The request body");
+
+    fireEvent.change(json, { target: { value: "{ not json" } });
+    fireEvent.click(panel().getByRole("button", { name: "Apply to the form" }));
+    expect(panel().getByText(/This is not valid JSON/)).toBeInTheDocument();
+    fireEvent.change(json, { target: { value: "[1]" } });
+    fireEvent.click(panel().getByRole("button", { name: "Apply to the form" }));
+    expect(panel().getByText("The request body must be a JSON object.")).toBeInTheDocument();
+
+    fireEvent.change(json, { target: { value: JSON.stringify({ id: "moon", planet: { id: "earth" }, orbitalPeriod: 27 }) } });
+    fireEvent.click(panel().getByRole("button", { name: "Apply to the form" }));
+    expect(document.getElementById("objects-satellite-create__id")).toHaveValue("moon");
+    expect(panel().queryByRole("button", { name: "Apply to the form" })).toBeNull();
+
+    fireEvent.click(panel().getByRole("button", { name: "Create satellite" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]?.body).toEqual({ "@type": "satellite", id: "moon", planet: { "@type": "planet", id: "earth" }, orbitalPeriod: 27 });
+  });
+
+  it("points out data the schema does not define, and removes it next to Clear form", async () => {
+    const { calls } = renderPage("/objects/satellite?tab=create", (call) => answer({ ...(call.body as object) }, 201));
+    await screen.findByRole("tabpanel");
+    await waitFor(() => expect(document.getElementById("objects-satellite-create__id")).not.toBeNull());
+    // As a draft typed under another preset would hold it.
+    fireEvent.change(panel().getByLabelText("The request body"), {
+      target: { value: JSON.stringify({ id: "moon", planet: { id: "earth", colour: "blue" }, rings: 3 }) },
+    });
+    fireEvent.click(panel().getByRole("button", { name: "Apply to the form" }));
+
+    const notice = await panel().findByText("The form holds data the schema does not define");
+    expect(within(panel().getByRole("list", { name: "Elements the schema does not define" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "/planet/colour",
+      "/rings",
+    ]);
+    const remove = panel().getByRole("button", { name: "Remove 2 unknown elements" });
+    expect(remove.parentElement).toBe(panel().getByRole("button", { name: "Clear form" }).parentElement);
+
+    fireEvent.click(remove);
+    expect(notice).not.toBeInTheDocument();
+    expect(panel().queryByRole("button", { name: /unknown element/ })).toBeNull();
+    fireEvent.click(panel().getByRole("button", { name: "Create satellite" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]?.body).toEqual({ "@type": "satellite", id: "moon", planet: { "@type": "planet", id: "earth" } });
+  });
+
   it("reads at once from a link and leads from a referenced object to its own screen", async () => {
     const { calls } = renderPage("/objects/satellite?name=moon&tab=info&run=1", (call) =>
       call.path === "/satellites/moon"

@@ -94,6 +94,7 @@ function CreateForm({
   const done = create.result !== undefined;
   const startOver = () => {
     create.reset();
+    other.reset();
     onNameChange("");
     onClearClone?.();
   };
@@ -127,9 +128,15 @@ function CreateForm({
             {!done && (
             <div className="flex flex-wrap gap-2">
               <SubmitButton pending={create.pending}>{t("hosts.create.submit")}</SubmitButton>
-              <ResetButton draft={draft} to={empty} dirty={name !== ""} onReset={startOver}>
+              <ResetButton
+                draft={draft}
+                to={empty}
+                dirty={name !== "" || other.dirty}
+                onReset={startOver}
+              >
                 {t("shared.form.clear")}
               </ResetButton>
+              {other.removeUnknown}
             </div>
             )}
           </fieldset>

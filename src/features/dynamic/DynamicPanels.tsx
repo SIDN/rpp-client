@@ -10,11 +10,11 @@ import { projectToDefinition } from "@/rpp/schemas/projection";
 import { t } from "@/i18n";
 import { ConfirmAction } from "../shared/ConfirmAction";
 import { useDraftState } from "../shared/drafts";
-import { JsonView } from "../shared/objectParts";
 import { OperationOutcome } from "../shared/OperationOutcome";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation } from "../shared/useOperation";
 import { useDynamicObject } from "./dynamicHooks";
+import { EditableJson, RemoveUnknownButton, UnknownDataNotice } from "./FormDataTools";
 import { ObjectView } from "./ObjectView";
 import { SchemaForm } from "./SchemaForm";
 import { originUiSchema } from "./uiSchema";
@@ -105,12 +105,14 @@ export function DefinitionForm({
           if (result.ok) onSend(result.value);
         }}
       >
+        <UnknownDataNotice form={form} />
         <div className="flex flex-wrap gap-2">
           <SubmitButton pending={pending}>{submitLabel}</SubmitButton>
           {extraActions}
+          <RemoveUnknownButton form={form} disabled={pending} />
         </div>
       </SchemaForm>
-      <JsonView label={t("dynamic.form.requestBody")} value={form.written} />
+      <EditableJson form={form} label={t("dynamic.form.requestBody")} disabled={pending} />
     </div>
   );
 }

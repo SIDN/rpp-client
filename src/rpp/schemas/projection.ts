@@ -184,3 +184,17 @@ export function definitionPropertySchemas(document: unknown, definition: string)
   if (!hasDefinition(document, definition)) return new Map();
   return collected(document as Schema, [definitionRef(definition)]).properties;
 }
+
+/**
+ * The value without what the definition does not let it hold (see `Projection`): data a form kept from another schema,
+ * such as one of a preset that is no longer in use. With `members`, the value holds only those members of the
+ * definition, as a form for part of an object does, and any other top-level member is left out as well.
+ */
+export function withoutUndeclared(document: unknown, definition: string, value: unknown, members?: readonly string[]): Projection {
+  if (!hasDefinition(document, definition)) return { value, dropped: [] };
+  const projection = projectToDefinition(document, definition, value);
+  if (!members || !isJsonObject(projection.value)) return projection;
+  const kept = Object.entries(projection.value).filter(([key]) => members.includes(key));
+  const others = Object.keys(projection.value).filter((key) => !members.includes(key)).map((key) => `/${pointerToken(key)}`);
+  return { value: Object.fromEntries(kept), dropped: [...projection.dropped, ...others] };
+}

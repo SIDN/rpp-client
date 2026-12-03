@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import presetSchema from "@/test/fixtures/rri-preset-schema.json";
-import { definitionMembers, isArrayMember, projectToDefinition } from "./projection";
+import { definitionMembers, isArrayMember, projectToDefinition, withoutUndeclared } from "./projection";
 
 const DOMAIN_READ = {
   "@type": "domainName",
@@ -83,5 +83,32 @@ describe("array members by the schema (json §5.2.2 steps 2 and 3)", () => {
     expect(isArrayMember(presetSchema, "domainName.update", "/nothing")).toBe(false);
     expect(isArrayMember(presetSchema, "nothing.update", "/contacts")).toBe(false);
     expect(isArrayMember(presetSchema, "domainName.update", "")).toBe(false);
+  });
+});
+
+describe("data a definition does not declare", () => {
+  const document = {
+    $defs: {
+      "planet.create": {
+        type: "object",
+        properties: { name: { type: "string" }, moons: { type: "array", items: { type: "object", properties: { name: { type: "string" } }, additionalProperties: false } } },
+        additionalProperties: false,
+      },
+    },
+  };
+
+  it("lists and leaves out undeclared members, nested ones included", () => {
+    expect(withoutUndeclared(document, "planet.create", { name: "Mars", rings: 0, moons: [{ name: "Phobos", size: 1 }] })).toEqual({
+      value: { name: "Mars", moons: [{ name: "Phobos" }] },
+      dropped: ["/rings", "/moons/0/size"],
+    });
+  });
+
+  it("with members, also leaves out declared members the form does not hold", () => {
+    expect(withoutUndeclared(document, "planet.create", { name: "Mars", moons: [] }, ["moons"])).toEqual({ value: { moons: [] }, dropped: ["/name"] });
+  });
+
+  it("changes nothing without the definition", () => {
+    expect(withoutUndeclared(document, "nothing.create", { a: 1 })).toEqual({ value: { a: 1 }, dropped: [] });
   });
 });

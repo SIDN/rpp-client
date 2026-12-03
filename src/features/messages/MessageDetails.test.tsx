@@ -94,6 +94,7 @@ describe("a message of a type the client has no view for", () => {
     // The extension's members are marked with the definition they come from, like on the generated forms.
     expect(row("holders")).toHaveTextContent("ext.verification.domainStatusMessage.read");
     expect(screen.queryByText("Other members")).toBeNull();
+    expect(screen.getByTitle("Defined by an extension, in the schema definition ext.verification.domainStatusMessage.read")).toBeInTheDocument();
     const holders = within(row("holders"));
     expect(holders.getByText("Object id")).toBeInTheDocument();
     expect(holders.getByText("DENIC-54321")).toBeInTheDocument();

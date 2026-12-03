@@ -10,7 +10,8 @@ import type { Message } from "@/rpp/core/types/objects";
 import { ConfirmAction } from "../shared/ConfirmAction";
 import { JsonView, Timestamp } from "../shared/objectParts";
 import { MessageProcess } from "./MessageProcess";
-import { readDefinitionOf } from "@/rpp/dynamic/objectModel";
+import { extensionDefinitionOf, readDefinitionOf } from "@/rpp/dynamic/objectModel";
+import { OriginBadge } from "@/components/common/OriginBadge";
 import { usePresetSchema } from "../shared/presetSchema";
 
 /** Everything the server sent of a message, by the fields of its type; what this client does not know is shown as received. */
@@ -26,7 +27,7 @@ export function MessageDetails({
   const view = viewOf(message);
   const processView = processViewOf(view.process);
   const synthetic = isSynthetic(message);
-  const { query } = usePresetSchema(!view.known);
+  const { query } = usePresetSchema();
   // A type the client has no view for may still be described by the server's schema, such as an extension's message.
   const described = view.known ? undefined : readDefinitionOf(query.data?.document, view.type);
 
@@ -36,7 +37,8 @@ export function MessageDetails({
         <h3 className="text-xl">
           <code>{view.id}</code>
         </h3>
-        <Badge tone={view.known ? "neutral" : "warning"}>{view.typeLabel}</Badge>
+        <Badge tone={view.known || described ? "neutral" : "warning"}>{view.typeLabel}</Badge>
+        <OriginBadge compact member={false} origin={extensionDefinitionOf(query.data?.document, view.type)} />
         {synthetic && <Badge tone="warning">{t("messages.synthetic.example")}</Badge>}
       </header>
 

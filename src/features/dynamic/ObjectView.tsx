@@ -6,7 +6,7 @@ import { isJsonObject } from "@/rpp/core/types/json";
 import { resolveNode, shapeOf, definitionRef } from "@/rpp/schemas/schemaWalk";
 import { readDefinitionOf } from "@/rpp/dynamic/objectModel";
 import { memberOrigins } from "@/rpp/schemas/formSchema";
-import { OriginBadge } from "./OriginBadge";
+import { OriginBadge } from "@/components/common/OriginBadge";
 import { usePresetSchema } from "../shared/presetSchema";
 import { humanizeIdentifier } from "@/lib/humanize";
 import { Badge } from "@/components/ui/badge";

@@ -285,7 +285,7 @@ export function ChangePanel({ id, onIdChange, definition }: IdentifierProps & { 
           </SubmitButton>
         </div>
       </form>
-      <OperationOutcome operation={load} success={t("dynamic.change.loaded", { type, id: load.variables ?? "" })} />
+      <OperationOutcome among={[load, replace]} operation={load} success={t("dynamic.change.loaded", { type, id: load.variables ?? "" })} />
       {loadedId !== undefined && (
         <>
           <Callout tone="info" title={t("dynamic.change.editing", { type, id: loadedId })}>
@@ -309,7 +309,7 @@ export function ChangePanel({ id, onIdChange, definition }: IdentifierProps & { 
             pending={replace.pending}
             onSend={(body) => replace.start({ id: loadedId, body })}
           />
-          <OperationOutcome
+          <OperationOutcome among={[load, replace]}
             operation={replace}
             success={t("dynamic.change.success", {
               type,

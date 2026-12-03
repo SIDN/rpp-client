@@ -1,3 +1,4 @@
+import { humanizeIdentifier } from "@/lib/humanize";
 import type { CapabilitySnapshot } from "@/rpp/discovery/capability-types";
 import { isResourceType } from "@/rpp/core/types/resources";
 import { BUNDLED_EXTENSIONS } from "@/rpp/extensions/ExtensionRegistry";
@@ -59,6 +60,16 @@ export function furtherProcessWorkflows(
   const scoped: DynamicObjectModel = { ...model, collection: resource.collection, processes };
   const operations = client.objects({ ...resource, dynamicProcesses: resourceDefinitionOf(scoped).dynamicProcesses });
   return { model: scoped, operations, process: (element) => operations.dynamicProcesses[element] };
+}
+
+/** A display label for a process, from its element: `releaseProcess` → "Release", `authInfoIssueProcess` → "Auth info issue". */
+export function processLabelOf(element: string): string {
+  return humanizeIdentifier(element.replace(/(?<=.)Process$/, ""));
+}
+
+/** The schema prefix of a process an extension defines (such as `ext.release.releaseProcess`); undefined for the core's. */
+export function processOriginOf(process: DynamicProcessModel): string | undefined {
+  return process.schemaPrefix.startsWith("ext.") ? process.schemaPrefix : undefined;
 }
 
 /** The process models whose definitions a form can be built from, and every other one. */

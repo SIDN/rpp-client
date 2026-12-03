@@ -176,7 +176,7 @@ export function ChangePanel({ id, onIdChange }: PanelProps) {
           <SubmitButton pending={load.pending}>{contact ? t("contacts.change.loadAgain") : t("contacts.change.loadContact")}</SubmitButton>
         </div>
       </form>
-      <OperationOutcome operation={load} success={t("contacts.change.loadedSuccess")} />
+      <OperationOutcome among={[load, change]} operation={load} success={t("contacts.change.loadedSuccess")} />
 
       {!contact && !load.pending && !load.failure && !load.cancelled && !load.result && (
         <Callout tone="info" title={t("contacts.change.loadPromptTitle")}>
@@ -195,7 +195,7 @@ export function ChangePanel({ id, onIdChange }: PanelProps) {
           note={shape.note}
         />
       )}
-      <OperationOutcome operation={change} success={t("contacts.change.success", { contact: change.variables?.id ?? "the contact" })}>
+      <OperationOutcome among={[load, change]} operation={change} success={t("contacts.change.success", { contact: change.variables?.id ?? "the contact" })}>
         {(changed) => <ContactDetails contact={changed} />}
       </OperationOutcome>
     </div>

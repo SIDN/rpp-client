@@ -1,6 +1,7 @@
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
+import { OriginBadge } from "./OriginBadge";
 
 /** Tabs that each hold a workflow. Every panel stays mounted, so a form and its result survive a visit to another tab. */
 export function WorkflowTabs<Id extends string>({
@@ -12,7 +13,8 @@ export function WorkflowTabs<Id extends string>({
   onSelect,
 }: {
   label: string;
-  workflows: readonly { id: Id; label: string }[];
+  /** `origin`: the schema definition of an extension the workflow comes from, marked on the tab. */
+  workflows: readonly { id: Id; label: string; origin?: string }[];
   descriptions: Record<Id, string>;
   panels: Record<Id, ReactNode>;
   selected: Id;
@@ -56,7 +58,10 @@ export function WorkflowTabs<Id extends string>({
                 active ? "border-accent text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
-              {t(item.label)}
+              <span className="inline-flex items-center gap-1.5">
+                {t(item.label)}
+                <OriginBadge compact member={false} origin={item.origin} />
+              </span>
             </button>
           );
         })}

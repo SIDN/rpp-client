@@ -98,13 +98,16 @@ function identifierMemberOf(document: unknown, reference: string | undefined): s
   return candidates.length === 1 ? candidates[0] : undefined;
 }
 
-/** The process object types an element of `processes.read` refers to, such as `transferProcess` and `domainTransferProcess`. */
-function referencedProcessTypes(document: unknown, schemas: readonly unknown[]): string[] {
+/**
+ * The definition prefixes the schemas refer to with a view, such as `transferProcess` and `domainTransferProcess` for
+ * the `.reference` views an element of `processes.read` names.
+ */
+function referencedProcessTypes(document: unknown, schemas: readonly unknown[], view = ".reference"): string[] {
   const found: string[] = [];
   const visit = (node: unknown) => {
     const name = referencedDefinition(node);
     if (name !== undefined) {
-      const type = name.endsWith(".reference") ? name.slice(0, -".reference".length) : undefined;
+      const type = name.endsWith(view) ? name.slice(0, -view.length) : undefined;
       if (type && !found.includes(type)) found.push(type);
       return;
     }
@@ -177,11 +180,27 @@ export function describeObjectType(
   };
 }
 
+/**
+ * The message types the schema allows as the `data` of a message (`message.read`), such as `domainStatusMessage` of
+ * an extension, by the `@type` of their read views.
+ */
+export function messageTypesOf(document: unknown): string[] {
+  if (!has(document, "message.read")) return [];
+  const data = shapeOf(document, [{ $ref: "#/$defs/message.read" }]).properties.get("data") ?? [];
+  return referencedProcessTypes(document, data, ".read").map(typeOfSchemaPrefix);
+}
+
 /** The read view of a type in the schema, such as `contact.read` or `ext.verification.domainStatusMessage.read`. */
 export function readDefinitionOf(document: unknown, type: string | undefined): string | undefined {
   if (document === undefined || type === undefined || type === "") return undefined;
   const name = `${schemaPrefixOf(document, type)}.read`;
   return Object.hasOwn(definitionsOf(document), name) ? name : undefined;
+}
+
+/** The read view of a type when an extension defines the type (`ext.{extension}.{type}.read`); undefined otherwise. */
+export function extensionDefinitionOf(document: unknown, type: string | undefined): string | undefined {
+  const definition = readDefinitionOf(document, type);
+  return definition?.startsWith("ext.") ? definition : undefined;
 }
 
 /** A model for an object type when no schema is available: only what the identifier gives (Rule 1 and 2). */

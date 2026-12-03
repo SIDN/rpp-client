@@ -23,12 +23,31 @@ export interface Operation<Variables, Data> {
   cancelled: boolean;
   /** The latest request this operation has made since it was started, from its first stage to the answer; earlier ones are not kept. */
   activity: RequestActivity | undefined;
+  /** Rises with every start of any operation; undefined before this one was started (see `latestOf`). */
+  order: number | undefined;
+}
+
+/** Orders the starts of all operations, so that a screen can tell which of its operations ran last. */
+let starts = 0;
+
+/**
+ * The operation of a screen that was started last, if any was. A screen shows the outcome of that one only, so that
+ * the results of two of its commands are never on it at once.
+ */
+export function latestOf(...operations: readonly { order: number | undefined }[]): { order: number | undefined } | undefined {
+  let latest: { order: number | undefined } | undefined;
+  for (const operation of operations) {
+    if (operation.order !== undefined && (latest?.order === undefined || operation.order > latest.order)) latest = operation;
+  }
+  return latest;
 }
 
 /** One start of an operation, from the request to its outcome. */
 type Run<Variables, Data> = {
   /** The sequence number the session's activity log had when it started. */
   mark: number;
+  /** Its place among the starts of all operations. */
+  order: number;
   variables: Variables;
   controller: AbortController;
 } & ({ status: "pending" } | { status: "success"; result: OperationSuccess<Data> } | { status: "error"; error: unknown });
@@ -76,7 +95,7 @@ export function useOperation<Variables, Data>(
     start(variables) {
       const current = store.get(key) as Run<Variables, Data> | undefined;
       if (current?.status === "pending" || !log) return;
-      const started: Run<Variables, Data> = { mark: log.sequence(), variables, controller: new AbortController(), status: "pending" };
+      const started: Run<Variables, Data> = { mark: log.sequence(), order: ++starts, variables, controller: new AbortController(), status: "pending" };
       store.set(key, started);
       // Only the run still shown takes the outcome: a reset or a newer start replaces it.
       const settle = (outcome: Run<Variables, Data>) => {
@@ -103,5 +122,6 @@ export function useOperation<Variables, Data>(
     failure: cancelled ? undefined : failure,
     cancelled,
     activity: run === undefined ? undefined : entries.findLast((entry) => entry.seq > run.mark),
+    order: run?.order,
   };
 }

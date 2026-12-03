@@ -98,20 +98,20 @@ export function LiveUsers({ organisationId }: { organisationId: string }) {
           {selection.mode === "create" && (
             <>
               <UserCreateForm pending={create.pending} existing={links.map((link) => link.id)} onCreate={(input) => create.start({ organisationId, input })} onCancel={() => choose(undefined)} />
-              <OperationOutcome operation={create} success={t("organisations.outcome.userCreated", { user: create.variables?.input.id ?? "", organisation: organisationId })} />
+              <OperationOutcome among={[read, change, create, remove]} operation={create} success={t("organisations.outcome.userCreated", { user: create.variables?.input.id ?? "", organisation: organisationId })} />
             </>
           )}
           {selection.mode === "view" && (
             <>
-              <OperationOutcome operation={change} success={t("organisations.outcome.userChanged", { user: selection.id, organisation: organisationId })} />
-              <OperationOutcome operation={create} success={t("organisations.outcome.userCreated", { user: selection.id, organisation: organisationId })} />
-              <OperationOutcome operation={read} success={t("organisations.outcome.userLoaded", { user: selection.id })} />
+              <OperationOutcome among={[read, change, create, remove]} operation={change} success={t("organisations.outcome.userChanged", { user: selection.id, organisation: organisationId })} />
+              <OperationOutcome among={[read, change, create, remove]} operation={create} success={t("organisations.outcome.userCreated", { user: selection.id, organisation: organisationId })} />
+              <OperationOutcome among={[read, change, create, remove]} operation={read} success={t("organisations.outcome.userLoaded", { user: selection.id })} />
               {chosen && !read.pending && <UserDetails user={chosen} />}
             </>
           )}
           {selection.mode === "edit" && (
             <>
-              <OperationOutcome operation={read} success={t("organisations.outcome.userLoaded", { user: selection.id })} />
+              <OperationOutcome among={[read, change, create, remove]} operation={read} success={t("organisations.outcome.userLoaded", { user: selection.id })} />
               {chosen && !read.pending && (
                 <UserEditForm
                   key={selection.id}
@@ -121,7 +121,7 @@ export function LiveUsers({ organisationId }: { organisationId: string }) {
                   onCancel={() => choose(undefined)}
                 />
               )}
-              <OperationOutcome operation={change} success={t("organisations.outcome.userChanged", { user: selection.id, organisation: organisationId })} />
+              <OperationOutcome among={[read, change, create, remove]} operation={change} success={t("organisations.outcome.userChanged", { user: selection.id, organisation: organisationId })} />
             </>
           )}
           {selection.mode === "delete" && (

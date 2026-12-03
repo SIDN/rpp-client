@@ -13,7 +13,7 @@ import {
 import { createElement, type ReactNode } from "react";
 import { MEMBER_KEYWORD } from "@/rpp/schemas/formSchema";
 import { ORIGIN_OPTION } from "./uiSchema";
-import { OriginBadge } from "./OriginBadge";
+import { OriginBadge } from "@/components/common/OriginBadge";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 

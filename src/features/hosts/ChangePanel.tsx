@@ -166,7 +166,7 @@ export function ChangePanel({ name, onNameChange }: PanelProps) {
           <SubmitButton pending={load.pending}>{host ? t("hosts.change.loadAgain") : t("hosts.change.loadHost")}</SubmitButton>
         </div>
       </form>
-      <OperationOutcome operation={load} success={t("hosts.change.loadedSuccess")} />
+      <OperationOutcome among={[load, change]} operation={load} success={t("hosts.change.loadedSuccess")} />
 
       {!host && !load.pending && !load.failure && !load.cancelled && !load.result && (
         <Callout tone="info" title={t("hosts.change.loadPromptTitle")}>
@@ -174,7 +174,7 @@ export function ChangePanel({ name, onNameChange }: PanelProps) {
         </Callout>
       )}
       {host && <ChangeForm key={JSON.stringify([host.hostName, editOf(host)])} version={JSON.stringify([host.hostName, editOf(host)])} host={host} change={change} />}
-      <OperationOutcome operation={change} success={t("hosts.change.success", { host: change.variables?.name ?? "the host" })}>
+      <OperationOutcome among={[load, change]} operation={change} success={t("hosts.change.success", { host: change.variables?.name ?? "the host" })}>
         {(changed) => <HostDetails host={changed} />}
       </OperationOutcome>
     </div>

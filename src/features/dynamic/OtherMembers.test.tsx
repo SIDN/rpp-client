@@ -230,11 +230,18 @@ describe("members a Change screen has no fields for", () => {
 });
 
 describe("processes a screen made for the object has no workflow for", () => {
-  it("are offered on a tab of their own and started at the object's collection", async () => {
-    const { calls } = renderPage("/hosts?tab=processes&name=ns1.example.test", () => answer({ "@type": "rackMoveProcess", processId: "M-1" }, 201));
-    fireEvent.click(await screen.findByRole("tab", { name: "Further processes" }));
+  it("each have a tab of their own, whose Start opens the form that is then sent", async () => {
+    const { calls } = renderPage("/hosts?tab=process.rackMoveProcess&name=ns1.example.test", () => answer({ "@type": "rackMoveProcess", processId: "M-1" }, 201));
+    const tab = await screen.findByRole("tab", { name: /^Rack move/ });
+    expect(tab).toHaveAttribute("aria-selected", "true");
+    // The process comes from an extension: the tab says so with a small mark, its tooltip naming the definition.
+    expect(tab.querySelector("[title]")).toHaveAttribute("title", "Defined by an extension, in the schema definition ext.dc.rackMoveProcess");
     const panel = within(screen.getByRole("tabpanel"));
-    expect(panel.getByRole("combobox", { name: /Process/ })).toHaveValue("rackMoveProcess");
+    const commands = within(panel.getByRole("group", { name: "Commands for rackMoveProcess" }));
+    expect(commands.getAllByRole("button").map((button) => button.textContent)).toEqual(["Start…", "Read the latest", "List all", "Other operation…", "Cancel the latest"]);
+    expect(panel.queryByLabelText(/^To rack/)).toBeNull();
+
+    fireEvent.click(commands.getByRole("button", { name: "Start…" }));
     fireEvent.change(panel.getByLabelText(/^To rack/), { target: { value: "R9" } });
     fireEvent.click(panel.getByRole("button", { name: "Start rackMoveProcess" }));
     await waitFor(() => expect(calls).toHaveLength(1));
@@ -243,5 +250,16 @@ describe("processes a screen made for the object has no workflow for", () => {
       path: "/hosts/ns1.example.test/processes/rackMoveProcesses",
       body: { "@type": "rackMoveProcess", toRack: "R9" },
     });
+    // Once started, the form closes; the outcome stays.
+    expect(await panel.findByText("The rackMoveProcess of ns1.example.test was started.")).toBeInTheDocument();
+    expect(panel.queryByLabelText(/^To rack/)).toBeNull();
+    expect(commands.getByRole("button", { name: "Start…" })).toHaveAttribute("aria-expanded", "false");
+
+    // Only the result of the latest command is shown.
+    fireEvent.click(commands.getByRole("button", { name: "Cancel the latest" }));
+    fireEvent.click(within(panel.getByRole("group", { name: /Cancel the latest rackMoveProcess/ })).getByRole("button", { name: "Cancel the latest" }));
+    expect(await panel.findByText("The latest rackMoveProcess was cancelled.")).toBeInTheDocument();
+    expect(panel.queryByText("The rackMoveProcess of ns1.example.test was started.")).toBeNull();
+    expect(panel.getAllByRole("region", { name: "Request progress" })).toHaveLength(1);
   });
 });

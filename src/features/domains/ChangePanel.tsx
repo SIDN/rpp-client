@@ -206,7 +206,7 @@ export function ChangePanel({ name, onNameChange }: PanelProps) {
           <SubmitButton pending={load.pending}>{domain ? t("domains.change.loadAgain") : t("domains.change.loadDomain")}</SubmitButton>
         </div>
       </form>
-      <OperationOutcome operation={load} success={t("domains.change.loaded")} />
+      <OperationOutcome among={[load, change]} operation={load} success={t("domains.change.loaded")} />
 
       {!domain && !load.pending && !load.failure && !load.cancelled && !load.result && (
         <Callout tone="info" title={t("domains.change.loadCallout")}>
@@ -214,7 +214,7 @@ export function ChangePanel({ name, onNameChange }: PanelProps) {
         </Callout>
       )}
       {domain && <ChangeForm key={version(domain)} version={version(domain)} domain={domain} change={change} />}
-      <OperationOutcome operation={change} success={t("domains.change.success", { name: change.variables?.name ?? t("domains.name.generic") })}>
+      <OperationOutcome among={[load, change]} operation={change} success={t("domains.change.success", { name: change.variables?.name ?? t("domains.name.generic") })}>
         {(changed) => <DomainDetails domain={changed} />}
       </OperationOutcome>
     </div>

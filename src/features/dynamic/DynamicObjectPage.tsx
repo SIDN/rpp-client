@@ -12,9 +12,12 @@ import { useDraftState } from "../shared/drafts";
 import { DynamicObjectContext, useDynamicObjectState, type DynamicObjectContextValue } from "./dynamicHooks";
 import { ChangePanel, CheckPanel, CreatePanel, DeletePanel, InfoPanel } from "./DynamicPanels";
 import { ProcessPanel } from "./ProcessPanel";
+import { PROCESS_TAB_PREFIX } from "./FurtherProcesses";
+import { processLabelOf, processOriginOf } from "@/application/dynamic/dynamicObjects";
 
-type WorkflowId = "info" | "check" | "create" | "change" | "delete" | "processes";
-const WORKFLOW_IDS: readonly WorkflowId[] = ["info", "check", "create", "change", "delete", "processes"];
+/** A workflow, or the tab of one process (`process.{element}`). */
+type WorkflowId = string;
+const WORKFLOW_IDS: readonly string[] = ["info", "check", "create", "change", "delete"];
 
 function Workflows({ context }: { context: DynamicObjectContextValue }) {
   const { type, workflows, document } = context;
@@ -23,7 +26,7 @@ function Workflows({ context }: { context: DynamicObjectContextValue }) {
   const [workflow, setWorkflow] = useDraftState<WorkflowId>(
     `objects/${type}/workflow`,
     "info",
-    WORKFLOW_IDS.find((id) => id === params.get("tab")),
+    WORKFLOW_IDS.find((id) => id === params.get("tab")) ?? (params.get("tab")?.startsWith(PROCESS_TAB_PREFIX) ? (params.get("tab") ?? undefined) : undefined),
   );
   // A link names the object as the other screens' links do (`name`), and asks for it at once with `run=1`.
   const [id, setId] = useDraftState(`objects/${type}/id`, "", params.get("name") ?? params.get("id") ?? undefined);
@@ -33,6 +36,7 @@ function Workflows({ context }: { context: DynamicObjectContextValue }) {
   const available: {
     id: WorkflowId;
     label: string;
+    origin?: string;
     description: string;
     panel: ReactNode;
   }[] = [
@@ -73,12 +77,14 @@ function Workflows({ context }: { context: DynamicObjectContextValue }) {
     description: t("dynamic.tabs.deleteDescription"),
     panel: <DeletePanel {...identifier} />,
   });
-  if (model.processes.length > 0) {
+  // Each process has a tab of its own, as on the screens made for an object type.
+  for (const process of model.processes) {
     available.push({
-      id: "processes",
-      label: t("dynamic.tabs.processes"),
-      description: t("dynamic.tabs.processesDescription"),
-      panel: <ProcessPanel {...identifier} />,
+      id: `${PROCESS_TAB_PREFIX}${process.element}`,
+      label: processLabelOf(process.element),
+      origin: processOriginOf(process),
+      description: t("dynamic.tabs.processDescription", { process: process.element }),
+      panel: <ProcessPanel {...identifier} element={process.element} />,
     });
   }
 
@@ -95,7 +101,7 @@ function Workflows({ context }: { context: DynamicObjectContextValue }) {
       )}
       <WorkflowTabs
         label={t("dynamic.tabs.label", { type })}
-        workflows={available.map(({ id: key, label }) => ({ id: key, label }))}
+        workflows={available.map(({ id: key, label, origin }) => ({ id: key, label, origin }))}
         descriptions={descriptions}
         panels={panels}
         selected={selected}

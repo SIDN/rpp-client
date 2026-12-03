@@ -7,6 +7,7 @@ import { useDiscoveryState } from "@/app/discovery-context";
 import { useSettings } from "@/app/settings-context";
 import {
   ALL_TYPES,
+  isKnownType,
   asMessages,
   DEFAULT_MESSAGE_LIMIT,
   MESSAGE_LIMITS,
@@ -27,6 +28,9 @@ import { Field, Select } from "@/components/ui/field";
 import type { Message } from "@/rpp/core/types/objects";
 import { formatDateTime } from "@/lib/dateTime";
 import { OperationOutcome } from "../shared/OperationOutcome";
+import { usePresetSchema } from "../shared/presetSchema";
+import { extensionDefinitionOf, messageTypesOf } from "@/rpp/dynamic/objectModel";
+import { OriginBadge } from "@/components/common/OriginBadge";
 import { SubmitButton } from "../shared/SubmitButton";
 import { useOperation } from "../shared/useOperation";
 import { MessageDetails } from "./MessageDetails";
@@ -133,7 +137,13 @@ function Workspace({ synthetic }: { synthetic: boolean }) {
     setRemoved(id);
   };
 
-  const options = [...MESSAGE_TYPES, ...otherTypesIn(messages).map((id) => ({ id, label: id }))];
+  // Besides the draft's types, those the server's schema allows (such as an extension's) and those it sent.
+  const { query: schema } = usePresetSchema();
+  const document = schema.data?.document;
+  const others = [...new Set([...(document === undefined ? [] : messageTypesOf(document)), ...otherTypesIn(messages)])].filter((id) => !isKnownType(id));
+  const options = [...MESSAGE_TYPES.map((entry) => entry.id), ...others];
+  // Types the client has no view for but the server's schema defines are not unknown: the details show them by it.
+  const described = new Set(document === undefined ? [] : messageTypesOf(document));
   const shown = messages.slice(0, limit);
   const chosen = messages.find((message) => message.id === selected);
   const strays = applied === ALL_TYPES ? 0 : messages.filter((message) => messageTypeOf(message) !== applied).length;
@@ -157,9 +167,10 @@ function Workspace({ synthetic }: { synthetic: boolean }) {
           {(control) => (
             <Select {...control} value={type} onChange={(event) => setType(event.target.value)}>
               <option value={ALL_TYPES}>{t("messages.filter.allTypes")}</option>
-              {options.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {typeLabel(entry.id)}
+              {options.map((id) => (
+                // An option cannot hold a mark; its tooltip names the extension's definition.
+                <option key={id} value={id} title={extensionDefinitionOf(document, id) && t("dynamic.form.originDefined", { definition: extensionDefinitionOf(document, id) ?? "" })}>
+                  {typeLabel(id)}
                 </option>
               ))}
             </Select>
@@ -184,8 +195,8 @@ function Workspace({ synthetic }: { synthetic: boolean }) {
         </p>
       )}
 
-      <OperationOutcome operation={retrieve} success={t("messages.outcome.retrieved", { count: retrieve.result?.data.length ?? 0 })} />
-      <OperationOutcome operation={acknowledge} success={t("messages.outcome.acknowledged", { id: acknowledge.variables ?? t("messages.noun.message") })} />
+      <OperationOutcome among={[retrieve, acknowledge]} operation={retrieve} success={t("messages.outcome.retrieved", { count: retrieve.result?.data.length ?? 0 })} />
+      <OperationOutcome among={[retrieve, acknowledge]} operation={acknowledge} success={t("messages.outcome.acknowledged", { id: acknowledge.variables ?? t("messages.noun.message") })} />
       {removed && (
         <Callout tone="success" title={t("messages.synthetic.removed", { id: removed })}>
           {t("messages.synthetic.removedDescription")}
@@ -224,6 +235,7 @@ function Workspace({ synthetic }: { synthetic: boolean }) {
               <tbody className="divide-y divide-border">
                 {shown.map((message) => {
                   const view = viewOf(message);
+                  const bySchema = !view.known && described.has(view.type);
                   return (
                     <tr
                       key={view.id}
@@ -251,7 +263,10 @@ function Workspace({ synthetic }: { synthetic: boolean }) {
                         )}
                       </td>
                       <td className="px-3 py-2">
-                        <Badge tone={view.known ? "neutral" : "warning"}>{view.typeLabel}</Badge>
+                        <span className="inline-flex items-center gap-1.5">
+                          <Badge tone={view.known || bySchema ? "neutral" : "warning"}>{view.typeLabel}</Badge>
+                          <OriginBadge compact member={false} origin={extensionDefinitionOf(document, view.type)} />
+                        </span>
                       </td>
                       <td className="px-3 py-2">
                         {view.objectId ? (
@@ -265,7 +280,7 @@ function Workspace({ synthetic }: { synthetic: boolean }) {
                       </td>
                       <td className="px-3 py-2">{view.createdAt ? <time dateTime={view.createdAt} title={view.createdAt}>{formatDateTime(view.createdAt, settings.timeDisplay)}</time> : <Nothing>–</Nothing>}</td>
                       <td className="px-3 py-2">{view.status ? <code>{view.status}</code> : <Nothing>–</Nothing>}</td>
-                      <td className="px-3 py-2">{view.summary}</td>
+                      <td className="px-3 py-2">{bySchema ? <Nothing>{t("messages.summary.schemaType")}</Nothing> : view.summary}</td>
                     </tr>
                   );
                 })}

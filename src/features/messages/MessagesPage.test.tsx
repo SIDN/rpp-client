@@ -60,6 +60,8 @@ function renderPage(
     ? createSession(PROFILE, undefined, {
         fetch: async (input, init) => {
           const url = input as URL;
+          // The Preset Schema, which the screen reads for the message types it allows, is not one of the calls tested here.
+          if (url.pathname.includes("/presets/")) return new Response(null, { status: 404, headers: { "RPP-Code": "02001" } });
           const call = { method: init?.method ?? "GET", path: `${url.pathname}${url.search}`.replace("/rpp", "") };
           calls.push(call);
           return responder(call);
@@ -213,7 +215,7 @@ describe("retrieving messages", () => {
     renderPage(() => answer([messageOf(1, "somethingNewMessage", { detail: "x" })]));
     show();
     await screen.findByRole("table", { name: "Messages" });
-    expect(within(screen.getByLabelText("Message type")).getByRole("option", { name: "somethingNewMessage" })).toBeInTheDocument();
+    expect(within(screen.getByLabelText("Message type")).getByRole("option", { name: "Something new message" })).toBeInTheDocument();
   });
 
   it("says so when the queue is empty, for a type or for all", async () => {

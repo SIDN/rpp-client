@@ -230,14 +230,14 @@ export function ChangePanel({ id, onIdChange }: PanelProps) {
           <SubmitButton pending={load.pending}>{contact ? t("requestContacts.change.loadAgain") : t("requestContacts.change.load")}</SubmitButton>
         </div>
       </form>
-      <OperationOutcome operation={load} success={t("requestContacts.change.loaded")} />
+      <OperationOutcome among={[load, change]} operation={load} success={t("requestContacts.change.loaded")} />
       {!contact && !load.pending && !load.failure && !load.cancelled && !load.result && (
         <Callout tone="info" title={t("requestContacts.change.loadFirst")}>
           {t("requestContacts.change.loadFirstHint")}
         </Callout>
       )}
       {contact && <ChangeForm key={`${contact.id}${contact.uriTemplate}`} contact={contact} change={change} />}
-      <OperationOutcome operation={change} success={t("requestContacts.change.success", { id: change.variables?.id ?? "" })}>
+      <OperationOutcome among={[load, change]} operation={change} success={t("requestContacts.change.success", { id: change.variables?.id ?? "" })}>
         {(changed) => <RequestContactDetails contact={changed} />}
       </OperationOutcome>
     </div>

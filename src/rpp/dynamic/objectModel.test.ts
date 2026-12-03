@@ -5,7 +5,7 @@ import { createFetchTransport } from "../client/FetchTransport";
 import { RppError } from "../errors/RppError";
 import { createRppClient } from "../operations/RppClient";
 import { createSchemaRegistry } from "../schemas/SchemaRegistry";
-import { bareObjectModel, describeObjectType, pluralOf, resourceDefinitionOf, schemaPrefixOf } from "./objectModel";
+import { bareObjectModel, describeObjectType, messageTypesOf, pluralOf, readDefinitionOf, resourceDefinitionOf, schemaPrefixOf } from "./objectModel";
 
 // The Preset Schema of the planets demo of ietf-rpp-api-epp-proxy-python (preset org.example.rpp.preset.planets-complete
 // 1.0), as that server sent it: two object types this client has no code for, each with an extension's members.
@@ -108,6 +108,15 @@ describe("objects and processes an extension defines", () => {
       schemaPrefix: "ext.rri.requestContact",
       definitions: { create: "ext.rri.requestContact.create", read: "ext.rri.requestContact.read", reference: "ext.rri.requestContact.reference" },
     });
+  });
+
+  it("lists the message types the schema allows as the data of a message, those of extensions included", () => {
+    const types = messageTypesOf(rri);
+    expect(types).toContain("transferRequestMessage");
+    expect(types).toContain("domainStatusMessage");
+    expect(types).not.toContain("baseMessage");
+    expect(readDefinitionOf(rri, "domainStatusMessage")).toBe("ext.verification.domainStatusMessage.read");
+    expect(messageTypesOf({ $defs: {} })).toEqual([]);
   });
 
   it("starts an extension's process at its collection and checks the body against the extension's definition", async () => {

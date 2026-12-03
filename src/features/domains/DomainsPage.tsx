@@ -6,7 +6,6 @@ import { useConnection } from "@/app/connection-context";
 import { useDiscoveryState } from "@/app/discovery-context";
 import { PageHeader } from "@/components/common/layout";
 import { NotConnected } from "@/components/common/NotConnected";
-import { WorkflowTabs } from "@/components/common/WorkflowTabs";
 import { Callout } from "@/components/ui/callout";
 import { ChangePanel } from "./ChangePanel";
 import { CheckPanel } from "./CheckPanel";
@@ -18,13 +17,16 @@ import { RenewPanel } from "./RenewPanel";
 import { RestorePanel } from "./RestorePanel";
 import { TransferPanel } from "./TransferPanel";
 import { useDraftState } from "../shared/drafts";
-import { FurtherProcessesPanel } from "../dynamic/FurtherProcesses";
+import { PROCESS_TAB_PREFIX, WorkflowTabsWithProcesses } from "../dynamic/FurtherProcesses";
 import { useFurtherProcesses } from "../dynamic/dynamicHooks";
 import { RESOURCES } from "@/rpp/operations/definitions";
 
-const WORKFLOWS = ["info", "check", "register", "change", "renew", "restore", "transfer", "delete", "processes"] as const;
+const WORKFLOWS = ["info", "check", "register", "change", "renew", "restore", "transfer", "delete"] as const;
 
 type WorkflowId = (typeof WORKFLOWS)[number];
+
+/** The tab a link names: a workflow of the screen, or one of the further processes. */
+const tabOf = (tab: string | null) => (WORKFLOWS as readonly string[]).includes(tab ?? "") || tab?.startsWith(PROCESS_TAB_PREFIX) ? (tab ?? undefined) : undefined;
 
 /** The processes (Direct Access elements of `processes`) this screen has workflows of its own for. */
 const HANDLED_PROCESSES = ["createProcess", "renewProcess", "restoreProcess", "transferProcess"];
@@ -36,7 +38,7 @@ export function DomainsPage() {
   const support = objectSupport(discovery, "domainName");
   const [params] = useSearchParams();
   // Kept for the connection, so that the screen is as it was left; a link that names a tab or a name wins.
-  const [workflow, setWorkflow] = useDraftState<WorkflowId>("domains/workflow", "info", WORKFLOWS.find((id) => id === params.get("tab")));
+  const [workflow, setWorkflow] = useDraftState<string>("domains/workflow", "info", tabOf(params.get("tab")));
   const [name, setName] = useDraftState("domains/name", "", params.get("name") ?? undefined);
   const [clone, setClone] = useDraftState<RegisterClone | undefined>("domains/clone", undefined);
   const [lookUpAtOnce] = useState(() => params.get("run") === "1");
@@ -45,15 +47,13 @@ export function DomainsPage() {
   const labels: Record<WorkflowId, string> = {
     info: t("domains.page.info"), check: t("domains.page.check"), register: t("domains.page.register"), change: t("domains.page.change"),
     renew: t("domains.page.renew"), restore: t("domains.page.restore"), transfer: t("domains.page.transfer"), delete: t("domains.page.delete"),
-    processes: t("dynamic.tabs.furtherProcesses"),
   };
   const descriptions: Record<WorkflowId, string> = {
     info: t("domains.page.infoDescription"), check: t("domains.page.checkDescription"), register: t("domains.page.registerDescription"),
     change: t("domains.page.changeDescription"), renew: t("domains.page.renewDescription"), restore: t("domains.page.restoreDescription"),
     transfer: t("domains.page.transferDescription"), delete: t("domains.page.deleteDescription"),
-    processes: t("dynamic.tabs.furtherProcessesDescription"),
   };
-  const workflows = WORKFLOWS.filter((id) => id !== "processes" || further).map((id) => ({ id, label: labels[id] }));
+  const workflows = WORKFLOWS.map((id) => ({ id, label: labels[id] }));
   const header = <PageHeader title={t("domains.page.title")} description={t("domains.page.description")} />;
 
   if (!session || discovery.status === "not-started") {
@@ -103,13 +103,12 @@ export function DomainsPage() {
     restore: <RestorePanel {...panelProps} />,
     transfer: <TransferPanel {...panelProps} />,
     delete: <DeletePanel {...panelProps} />,
-    processes: further ? <FurtherProcessesPanel context={further} id={name} onIdChange={setName} /> : null,
   };
 
   return (
     <>
       {header}
-      <WorkflowTabs label={t("domains.page.tabsLabel")} workflows={workflows} descriptions={descriptions} panels={panels} selected={workflow === "processes" && !further ? "info" : workflow} onSelect={setWorkflow} />
+      <WorkflowTabsWithProcesses label={t("domains.page.tabsLabel")} workflows={workflows} descriptions={descriptions} panels={panels} selected={workflow} onSelect={setWorkflow} further={further} id={name} onIdChange={setName} />
     </>
   );
 }

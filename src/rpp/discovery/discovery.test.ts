@@ -4,6 +4,7 @@ import { DiscoveryError } from "../errors/DiscoveryError";
 import {
   advertisedExtensions,
   defaultPreset,
+  extensionEffect,
   extensionsOfPreset,
   findPreset,
   findVersion,
@@ -130,6 +131,16 @@ describe("capability queries", () => {
     expect(supportsObject(snapshot, "organisation")).toBe(false);
     expect(findVersion(snapshot, "1.0")?.baseUrl).toBe(BASE);
     expect(findVersion(snapshot, "9.9")).toBeUndefined();
+  });
+
+  it("says whether the server applies an extension under a preset, whatever this client implements", () => {
+    expect(extensionEffect(snapshot, epp)).toEqual({ status: "in-effect" });
+    expect(extensionEffect(snapshot, planets)).toEqual({ status: "not-in-effect", preset: { id: "urn:ietf:params:rpp:preset:epp-compatible", version: "1.0" } });
+    expect(extensionEffect(snapshot, planets, { id: "org.example.rpp.preset.planets", version: "1.1" })).toEqual({ status: "in-effect" });
+    expect(extensionEffect(snapshot, { ...planets, version: "1.1" }, { id: "org.example.rpp.preset.planets", version: "1.1" }).status).toBe("not-in-effect");
+    const { snapshot: noPresets } = parseDiscoveryDocument(document({ presets: [] }), SOURCE);
+    expect(extensionEffect(noPresets, planets)).toEqual({ status: "in-effect" });
+    expect(extensionEffect(noPresets, { id: "other", version: "1.0" })).toEqual({ status: "not-in-effect", preset: undefined });
   });
 });
 

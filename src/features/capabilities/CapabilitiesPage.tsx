@@ -11,9 +11,9 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { t } from "@/i18n";
 import { isResourceType } from "@/rpp/core/types/resources";
 import type { CapabilitySnapshot, PresetCapability, VersionedReference } from "@/rpp/discovery/capability-types";
-import { advertisedExtensions } from "@/rpp/discovery/capabilities";
+import { advertisedExtensions, extensionEffect } from "@/rpp/discovery/capabilities";
 import { detectExtensions, type ExtensionAvailability } from "@/rpp/discovery/extensionDetection";
-import { activationOf, BUNDLED_EXTENSIONS, findExtensionModule } from "@/rpp/extensions/ExtensionRegistry";
+import { BUNDLED_EXTENSIONS } from "@/rpp/extensions/ExtensionRegistry";
 import { originOf, referenceLabel, unmodelledMembers } from "./capabilityView";
 
 const Row = DefinitionRow;
@@ -228,10 +228,10 @@ function ObjectBadge({ type }: { type: string }) {
   const module = isResourceType(type) ? undefined : BUNDLED_EXTENSIONS.find((candidate) => candidate.objects.includes(type));
   const known = isResourceType(type) || module !== undefined;
   const badge = (
-    <Badge tone={known ? "success" : "warning"} dot>
+    <Badge tone={known ? "success" : "info"} dot>
       <code>{type}</code>
       {module && <span className="font-normal">{t("capabilities.objects.ofExtension", { name: module.displayName })}</span>}
-      {!known && <span className="font-normal">{t("capabilities.objects.unknown")}</span>}
+      {!known && <span className="font-normal">{t("capabilities.objects.generic")}</span>}
     </Badge>
   );
   if (known) return badge;
@@ -252,27 +252,25 @@ function clientSupportText(availability: ExtensionAvailability): string {
       return availability.match.kind === "exact"
         ? t("capabilities.extensions.supported")
         : t("capabilities.extensions.supportedCompatible", { implemented: availability.match.implemented });
-    case "version-mismatch": return t("capabilities.extensions.otherVersion", { versions: availability.supportedVersions.join(", ") });
-    case "unrecognized": return t("capabilities.extensions.unsupported");
+    case "version-mismatch": return t("capabilities.extensions.genericOtherVersion", { versions: availability.supportedVersions.join(", ") });
+    case "unrecognized": return t("capabilities.extensions.generic");
   }
 }
 
-/** Whether a supported extension applies to the requests of this client, which depends on the preset they are made under. */
-function InEffect({ snapshot, id, preset }: { snapshot: CapabilitySnapshot; id: string; preset: VersionedReference | undefined }) {
-  const module = findExtensionModule(id);
-  if (!module) return null;
-  const activation = activationOf(module, snapshot, preset);
-  if (activation.status === "active") return <Badge tone="success" dot>{t("capabilities.extensions.inEffect")}</Badge>;
-  if (activation.status === "not-in-preset") {
-    return (
-      <Badge tone="warning" dot>
-        {activation.preset
-          ? t("capabilities.extensions.notInPreset", { preset: referenceLabel(activation.preset) })
-          : t("capabilities.extensions.noPresetInEffect")}
-      </Badge>
-    );
-  }
-  return null;
+/**
+ * Whether the server applies an extension to the requests of this client, which depends on the preset they are made
+ * under. Shown for every advertised extension: one without a module of its own is still handled generically.
+ */
+function InEffect({ snapshot, extension, preset }: { snapshot: CapabilitySnapshot; extension: VersionedReference; preset: VersionedReference | undefined }) {
+  const effect = extensionEffect(snapshot, extension, preset);
+  if (effect.status === "in-effect") return <Badge tone="success" dot>{t("capabilities.extensions.inEffect")}</Badge>;
+  return (
+    <Badge tone="warning" dot>
+      {effect.preset
+        ? t("capabilities.extensions.notInPreset", { preset: referenceLabel(effect.preset) })
+        : t("capabilities.extensions.noPresetInEffect")}
+    </Badge>
+  );
 }
 
 function ExtensionEntry({
@@ -289,8 +287,8 @@ function ExtensionEntry({
     <article aria-label={t("capabilities.extensions.ariaLabel", { reference: referenceLabel(advertised) })} className="flex flex-col gap-2">
       <h3 className="flex flex-wrap items-center gap-2">
         <span>{advertised.name ?? advertised.id}</span>
-        <Badge tone={status === "available" ? "success" : status === "version-mismatch" ? "warning" : "neutral"}>{clientSupportText(availability)}</Badge>
-        {status === "available" && <InEffect snapshot={snapshot} id={advertised.id} preset={preset} />}
+        <Badge tone={status === "available" ? "success" : "info"}>{clientSupportText(availability)}</Badge>
+        <InEffect snapshot={snapshot} extension={advertised} preset={preset} />
       </h3>
       <Rows>
         <Row term={t("capabilities.extensions.identifier")}>

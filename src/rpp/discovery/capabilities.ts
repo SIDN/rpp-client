@@ -44,3 +44,22 @@ export function supportsObject(snapshot: CapabilitySnapshot, objectType: string)
 export function findVersion(snapshot: CapabilitySnapshot, version: string): ServerVersion | undefined {
   return snapshot.versions.find((entry) => entry.version === version);
 }
+
+export type ExtensionEffect =
+  | { status: "in-effect" }
+  /** Not applied: the preset in effect (`preset`) does not include it, or no preset is in effect. */
+  | { status: "not-in-effect"; preset: VersionedReference | undefined };
+
+/**
+ * Whether the server applies an extension, as it advertises it (exact identifier and version), to requests made under
+ * `preset` (else its default preset). A server without presets applies what its `extensions` list (json, Presets).
+ * This says nothing about whether this client implements the extension; see `activationOf` for that.
+ */
+export function extensionEffect(snapshot: CapabilitySnapshot, extension: VersionedReference, preset?: VersionedReference): ExtensionEffect {
+  if (snapshot.presets.length === 0) {
+    return snapshot.extensions.some((listed) => sameReference(listed, extension)) ? { status: "in-effect" } : { status: "not-in-effect", preset: undefined };
+  }
+  const inEffect = preset ? findPreset(snapshot, preset.id, preset.version) : defaultPreset(snapshot);
+  if (inEffect?.extensions.some((listed) => sameReference(listed, extension))) return { status: "in-effect" };
+  return { status: "not-in-effect", preset: inEffect && { id: inEffect.id, version: inEffect.version } };
+}

@@ -81,7 +81,8 @@ describe("capabilities screen", () => {
     const objects = screen.getByRole("region", { name: "Objects" });
     expect(within(objects).getByText("domainName")).toBeInTheDocument();
     expect(objects).toHaveTextContent("spaceship");
-    expect(objects).toHaveTextContent("not known to this client");
+    expect(objects).toHaveTextContent("spaceshipgeneric support by this client");
+    expect(objects).not.toHaveTextContent("not known");
 
     const versions = screen.getByRole("region", { name: "Server" });
     expect(versions).toHaveTextContent("https://elsewhere.example.test/rpp");
@@ -95,7 +96,11 @@ describe("capabilities screen", () => {
 
     const extensions = screen.getByRole("region", { name: "Extensions" });
     expect(extensions).toHaveTextContent("DNSSEC");
-    expect(extensions).toHaveTextContent("not supported by this client");
+    // An extension without a module of its own is still handled generically, and in effect under the preset in use.
+    const dnssec = within(extensions).getByRole("article", { name: /secDNS/ });
+    expect(dnssec).toHaveTextContent("generic support by this client");
+    expect(dnssec).toHaveTextContent("in effect for requests");
+    expect(extensions).not.toHaveTextContent("not supported");
     expect(extensions).toHaveTextContent("In presetsplanets 1.0");
     expect(extensions.querySelector("a")).toBeNull();
   });
@@ -130,7 +135,7 @@ describe("capabilities screen", () => {
 
     renderPage({ status: "ready", snapshot: undefined as never }, document(true, "0.1.0"));
     expect(screen.getByRole("article", { name: "Extension de.denic.rpp.rri 0.1.0" })).toHaveTextContent(
-      "this client supports version 0.2.0 and its later minor versions only",
+      "generic support by this client; its own support needs version 0.2.0 or a later minor version",
     );
   });
 

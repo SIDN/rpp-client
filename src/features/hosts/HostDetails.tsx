@@ -1,3 +1,4 @@
+import { MemberRows } from "@/features/dynamic/ObjectView";
 import { addressRecordsOf, ipVersionOf } from "@/application/hosts/hostData";
 import { DefinitionList, DefinitionRow, Nothing } from "@/components/common/definition";
 import { t } from "@/i18n";
@@ -104,18 +105,7 @@ export function HostDetails({ host }: { host: Host }) {
             </ul>
           )}
         </DefinitionRow>
-        {others.length > 0 && (
-          <DefinitionRow term={t("hosts.details.otherMembers")}>
-            <dl className="flex flex-col gap-2">
-              {others.map(([key, member]) => (
-                <div key={key}>
-                  <dt><code>{key}</code></dt>
-                  <dd><code className="break-all text-xs">{JSON.stringify(member)}</code></dd>
-                </div>
-              ))}
-            </dl>
-          </DefinitionRow>
-        )}
+        <MemberRows type={"host"} members={others} />
       </DefinitionList>
 
       <details className="rounded-md border border-border">

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Copy, Plus, Puzzle, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Plus, X } from "lucide-react";
 import {
   errorId,
   getTemplate,
@@ -13,6 +13,7 @@ import {
 import { createElement, type ReactNode } from "react";
 import { MEMBER_KEYWORD } from "@/rpp/schemas/formSchema";
 import { ORIGIN_OPTION } from "./uiSchema";
+import { OriginBadge } from "./OriginBadge";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 
@@ -27,19 +28,6 @@ function Identifier({ schema }: { schema: Record<string, unknown> }) {
   return typeof member === "string" ? <code className="text-xs font-normal text-muted-foreground">{member}</code> : null;
 }
 
-function Origin({ origin }: { origin: unknown }) {
-  if (typeof origin !== "string") return null;
-  return (
-    <span
-      className="inline-flex items-center gap-1 rounded-sm bg-info-soft px-1.5 py-0.5 text-xs font-normal text-info-ink"
-      title={t("dynamic.form.originTitle", { definition: origin })}
-    >
-      <Puzzle aria-hidden className="size-3" />
-      <span className="sr-only">{t("dynamic.form.originPrefix")}</span>
-      <code>{origin}</code>
-    </span>
-  );
-}
 
 export function FieldTemplate(props: FieldTemplateProps) {
   const {
@@ -80,7 +68,7 @@ export function FieldTemplate(props: FieldTemplateProps) {
           )}
           {required && <span className="sr-only">{t("dynamic.form.required")}</span>}
           <Identifier schema={schema} />
-          <Origin origin={options[ORIGIN_OPTION]} />
+          <OriginBadge origin={options[ORIGIN_OPTION]} />
         </label>
       )}
       {displayLabel && description}
@@ -102,7 +90,7 @@ export function TitleFieldTemplate({ id, title, required, schema, uiSchema, opti
         </span>
       )}
       <Identifier schema={schema as Record<string, unknown>} />
-      <Origin origin={options[ORIGIN_OPTION]} />
+      <OriginBadge origin={options[ORIGIN_OPTION]} />
       {optionalDataControl}
     </legend>
   );

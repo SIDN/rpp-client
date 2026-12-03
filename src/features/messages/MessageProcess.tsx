@@ -4,7 +4,8 @@ import { Link } from "react-router-dom";
 import type { ProcessView } from "@/application/messages/process";
 import { Nothing } from "@/components/common/definition";
 import { buttonVariants } from "@/components/ui/button-variants";
-import { OtherMembers, Timestamp } from "../shared/objectParts";
+import { Timestamp } from "../shared/objectParts";
+import { MemberRows } from "../dynamic/ObjectView";
 import { processLink } from "./processLink";
 
 /** A process of a message as a table of its members, with a link to the screen of its object. */
@@ -42,7 +43,11 @@ export function MessageProcess({ process, objectType, objectId }: { process: Pro
           ))}
         </tbody>
       </table>
-      {process.others.length > 0 && <OtherMembers members={process.others} />}
+      {process.others.length > 0 && (
+        <dl className="divide-y divide-border">
+          <MemberRows type={process.type} members={process.others} />
+        </dl>
+      )}
     </section>
   );
 }

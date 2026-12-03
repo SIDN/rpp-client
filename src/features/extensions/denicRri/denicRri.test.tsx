@@ -247,7 +247,7 @@ describe("domain names under DENIC RRI", () => {
     await waitFor(() => expect(panel().getByText("Found foo.de")).toBeInTheDocument());
     expect(panel().getByRole("link", { name: "DENIC-1000022-GR" })).toHaveAttribute("href", "/request-contacts?tab=info&name=DENIC-1000022-GR&run=1");
     expect(panel().getByRole("link", { name: "DENIC-1000022-AB" })).toBeInTheDocument();
-    expect(panel().queryByText("Other members")).toBeNull();
+    expect(panel().queryByText("generalRequest", { selector: "dt code" })).toBeNull();
   });
 
   it("keeps them as unknown members while the extension is not in effect", async () => {
@@ -255,7 +255,7 @@ describe("domain names under DENIC RRI", () => {
     typeName("foo.de");
     fireEvent.click(panel().getByRole("button", { name: "Get info" }));
     await waitFor(() => expect(panel().getByText("Found foo.de")).toBeInTheDocument());
-    expect(panel().getByText("Other members")).toBeInTheDocument();
+    expect(panel().getByText("generalRequest", { selector: "dt code" })).toBeInTheDocument();
     expect(panel().queryByRole("link", { name: "DENIC-1000022-GR" })).toBeNull();
   });
 

@@ -4,6 +4,10 @@ import { useDiscoveryState } from "@/app/discovery-context";
 import { objectLinkOf, type ObjectLink } from "@/application/dynamic/objectLinks";
 import { isJsonObject } from "@/rpp/core/types/json";
 import { resolveNode, shapeOf, definitionRef } from "@/rpp/schemas/schemaWalk";
+import { readDefinitionOf } from "@/rpp/dynamic/objectModel";
+import { memberOrigins } from "@/rpp/schemas/formSchema";
+import { OriginBadge } from "./OriginBadge";
+import { usePresetSchema } from "../shared/presetSchema";
 import { humanizeIdentifier } from "@/lib/humanize";
 import { Badge } from "@/components/ui/badge";
 import { isSensitiveName } from "@/rpp/client/redaction";
@@ -20,6 +24,13 @@ function isDateTime(document: unknown, schemas: readonly unknown[]): boolean {
 
 /** Finds the link of an embedded object; none before discovery. */
 const LinkContext = createContext<(value: unknown) => ObjectLink | undefined>(() => undefined);
+
+/** How embedded objects link to their screens: by the object types of discovery and the schema's reference views. */
+function useLinkOf(document: unknown) {
+  const discovery = useDiscoveryState();
+  const offered = discovery.status === "ready" || discovery.status === "partial" ? discovery.snapshot.objects : undefined;
+  return useMemo(() => (candidate: unknown) => (offered ? objectLinkOf(candidate, { offered, schema: document }) : undefined), [offered, document]);
+}
 
 /** `secret`: the value is inside a member that holds a secret (such as `authInfo`); its text is hidden until asked for. */
 function Value({
@@ -121,9 +132,7 @@ function Members({
  */
 export function ObjectView({ document, definition, value }: { document: unknown; definition: string | undefined; value: unknown }) {
   const schemas = document !== undefined && definition !== undefined ? [definitionRef(definition)] : [];
-  const discovery = useDiscoveryState();
-  const offered = discovery.status === "ready" || discovery.status === "partial" ? discovery.snapshot.objects : undefined;
-  const linkOf = useMemo(() => (candidate: unknown) => (offered ? objectLinkOf(candidate, { offered, schema: document }) : undefined), [offered, document]);
+  const linkOf = useLinkOf(document);
   return (
     <LinkContext.Provider value={linkOf}>
       <div className="flex flex-col gap-4">
@@ -134,6 +143,44 @@ export function ObjectView({ document, definition, value }: { document: unknown;
         )}
         <JsonView label={t("dynamic.view.json")} value={value} />
       </div>
+    </LinkContext.Provider>
+  );
+}
+
+/**
+ * Members of an object that its screen does not model, such as those an extension adds: rows of the screen's own
+ * definition list, each labelled like the others and marked with the extension's definition it comes from. The values
+ * are shown as the read view of the object's type in the Preset Schema describes them (dates, nested objects and lists,
+ * links to embedded objects, hidden secrets). Without a schema, or for a type it does not define, they are shown as
+ * received; a member the read view does not declare is marked.
+ */
+export function MemberRows({ type, members }: { type: string | undefined; members: readonly (readonly [string, unknown])[] }) {
+  const { query } = usePresetSchema(members.length > 0);
+  const document = query.data?.document;
+  const definition = readDefinitionOf(document, type);
+  const linkOf = useLinkOf(document);
+  const shape = shapeOf(document, definition === undefined ? [] : [definitionRef(definition)]);
+  const origins = definition === undefined ? new Map<string, string>() : memberOrigins(document, definition);
+  // A type an extension defines as a whole (such as `ext.verification.domainStatusMessage`) has all its members from it.
+  const originOf = (member: string) => origins.get(member) ?? (definition?.startsWith("ext.") && member !== "@type" ? definition : undefined);
+  return (
+    <LinkContext.Provider value={linkOf}>
+      {members.map(([key, member]) => {
+        const memberSchemas = shape.properties.get(key) ?? [];
+        return (
+          <div key={key} className="grid gap-1 py-3 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6">
+            <dt className="flex flex-col items-start gap-1">
+              <span className="font-medium">{humanizeIdentifier(key)}</span>
+              <code className="text-xs text-muted-foreground">{key}</code>
+              <OriginBadge origin={originOf(key)} />
+              {definition !== undefined && memberSchemas.length === 0 && <Badge tone="warning">{t("dynamic.view.notInSchema")}</Badge>}
+            </dt>
+            <dd className="min-w-0 break-words">
+              <Value document={document} schemas={memberSchemas} value={member} depth={0} secret={isSensitiveName(key)} />
+            </dd>
+          </div>
+        );
+      })}
     </LinkContext.Provider>
   );
 }

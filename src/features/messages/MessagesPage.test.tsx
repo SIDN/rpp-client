@@ -318,8 +318,10 @@ describe("message details", () => {
     fireEvent.click(screen.getByRole("button", { name: "Details of M-7" }));
     const view = within(screen.getByRole("article", { name: "Message M-7" }));
     expect(view.getByText("This client does not know this message type")).toBeInTheDocument();
-    expect(dd(view, "Other members")).toHaveTextContent("detail");
-    expect(dd(view, "Other members")).toHaveTextContent("extra");
+    // Each member is a row of its own, labelled from its identifier.
+    const row = view.getByText("detail", { selector: "dt code" }).closest("div") as HTMLElement;
+    expect(row).toHaveTextContent("Detail");
+    expect(row.querySelector("dd")).toHaveTextContent("extra");
   });
 });
 

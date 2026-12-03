@@ -1,9 +1,10 @@
+import { MemberRows } from "@/features/dynamic/ObjectView";
 import { t } from "@/i18n";
 import { cardDataOf } from "@/application/organisations/card";
 import { DefinitionList, DefinitionRow, Nothing } from "@/components/common/definition";
 import { isJsonObject } from "@/rpp/core/types/json";
 import type { User } from "@/rpp/core/types/objects";
-import { JsonView, OtherMembers } from "../shared/objectParts";
+import { JsonView } from "../shared/objectParts";
 import { StatusList } from "./parts";
 
 const MODELLED = new Set(["@type", "id", "details", "description", "status", "organisation", "processes"]);
@@ -48,11 +49,7 @@ export function UserDetails({ user }: { user: User }) {
             </ul>
           )}
         </DefinitionRow>
-        {others.length > 0 && (
-          <DefinitionRow term={t("organisations.details.otherMembers")}>
-            <OtherMembers members={others} />
-          </DefinitionRow>
-        )}
+        <MemberRows type={"user"} members={others} />
       </DefinitionList>
 
       <JsonView label={t("organisations.details.rawUser")} value={user} />

@@ -1,3 +1,4 @@
+import { MemberRows } from "@/features/dynamic/ObjectView";
 import { dataOf, hasAddress, localizedAddressesOf, postalModeOfContact, type AddressData } from "@/application/contacts/contactCard";
 import { t } from "@/i18n";
 import { DefinitionList, DefinitionRow, Nothing } from "@/components/common/definition";
@@ -114,18 +115,7 @@ export function ContactDetails({ contact }: { contact: Contact }) {
             </ul>
           )}
         </DefinitionRow>
-        {others.length > 0 && (
-          <DefinitionRow term={t("contacts.details.otherMembers")}>
-            <dl className="flex flex-col gap-2">
-              {others.map(([key, member]) => (
-                <div key={key}>
-                  <dt><code>{key}</code></dt>
-                  <dd><code className="break-all text-xs">{JSON.stringify(member)}</code></dd>
-                </div>
-              ))}
-            </dl>
-          </DefinitionRow>
-        )}
+        <MemberRows type={"contact"} members={others} />
       </DefinitionList>
 
       <details className="rounded-md border border-border">

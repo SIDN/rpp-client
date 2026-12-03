@@ -177,6 +177,13 @@ export function describeObjectType(
   };
 }
 
+/** The read view of a type in the schema, such as `contact.read` or `ext.verification.domainStatusMessage.read`. */
+export function readDefinitionOf(document: unknown, type: string | undefined): string | undefined {
+  if (document === undefined || type === undefined || type === "") return undefined;
+  const name = `${schemaPrefixOf(document, type)}.read`;
+  return Object.hasOwn(definitionsOf(document), name) ? name : undefined;
+}
+
 /** A model for an object type when no schema is available: only what the identifier gives (Rule 1 and 2). */
 export function bareObjectModel(type: string, options: { irregularPlurals?: Readonly<Record<string, string>> } = {}): DynamicObjectModel {
   return {

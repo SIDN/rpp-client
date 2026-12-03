@@ -1341,6 +1341,7 @@ export const nl: Messages = {
   "nav.exchanges.label": "Uitwisselingen",
   "nav.exchanges.purpose": "Alle verzoeken en antwoorden van deze sessie, zonder geheimen.",
   "nav.group.developer": "Ontwikkelaar",
+  "nav.experimental": "experimenteel",
   "nav.group.registry": "Register",
   "nav.hosts.label": "Hosts",
   "nav.hosts.purpose": "Nameservers beheren.",

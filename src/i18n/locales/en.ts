@@ -1341,6 +1341,7 @@ export const en: Messages = {
   "nav.exchanges.label": "Exchanges",
   "nav.exchanges.purpose": "Every request and response of this session, with secrets removed.",
   "nav.group.developer": "Developer",
+  "nav.experimental": "experimental",
   "nav.group.registry": "Registry",
   "nav.hosts.label": "Hosts",
   "nav.hosts.purpose": "Manage name servers.",

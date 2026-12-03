@@ -18,7 +18,8 @@ function SidebarLink({ item, collapsed, child = false }: { item: NavItem; collap
       to={item.to}
       // A screen with children is only the current one on its own path, not on theirs.
       end={item.to === "/" || item.children !== undefined}
-      title={collapsed ? t(item.labelKey) : undefined}
+      title={collapsed ? `${t(item.labelKey)}${item.experimental ? ` (${t("nav.experimental")})` : ""}` : undefined}
+      aria-label={item.experimental ? `${t(item.labelKey)} ${t("nav.experimental")}` : undefined}
       className={({ isActive }) =>
         cn(
           "relative flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-active focus-visible:outline-accent",
@@ -30,6 +31,11 @@ function SidebarLink({ item, collapsed, child = false }: { item: NavItem; collap
     >
       <Icon aria-hidden className={cn("size-4 shrink-0", collapsed && (child ? "lg:size-4" : "lg:size-5"))} />
       <span className={cn("flex-1 truncate", collapsed && "lg:sr-only")}>{t(item.labelKey)}</span>
+      {item.experimental && (
+        <span className={cn("shrink-0 rounded border border-sidebar-border px-1.5 py-0.5 text-xs text-sidebar-muted", collapsed && "lg:sr-only")}>
+          {t("nav.experimental")}
+        </span>
+      )}
       {item.requires && (
         <CapabilityMark support={objectSupport(discovery, item.requires)} className={cn("text-sidebar-muted", collapsed && "lg:absolute lg:top-1 lg:right-1.5")} />
       )}

@@ -42,6 +42,16 @@ function renderAt(path: string, discovery: DiscoveryState = { status: "not-start
 }
 
 describe("application shell", () => {
+  it("labels only Overview, Processes and Search as experimental in the sidebar", () => {
+    renderAt("/");
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    for (const label of ["Overview", "Processes", "Search"]) {
+      const link = within(nav).getByRole("link", { name: `${label} experimental` });
+      expect(within(link).getByText("experimental")).toBeInTheDocument();
+    }
+    expect(within(nav).getAllByText("experimental")).toHaveLength(3);
+  });
+
   it("has landmarks, a skip link and the connection status", () => {
     renderAt("/");
     expect(screen.getByRole("navigation", { name: "Primary" })).toBeInTheDocument();

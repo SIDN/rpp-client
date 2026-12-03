@@ -35,6 +35,7 @@ export interface NavItem {
   requires?: ResourceType;
   /** What the screen is for, shown while it is not built yet. */
   purposeKey: string;
+  experimental?: boolean;
   /**
    * The extension that defines the object of this screen, and that object. The item is only listed while the server
    * advertises the extension, and marked as offered while the extension is active and the object listed.
@@ -63,7 +64,7 @@ export const NAVIGATION: readonly NavGroup[] = [
     id: "registry",
     labelKey: "nav.group.registry",
     items: [
-      { to: "/overview", labelKey: "nav.overview.label", icon: LayoutDashboard, purposeKey: "nav.overview.purpose" },
+      { to: "/overview", labelKey: "nav.overview.label", icon: LayoutDashboard, purposeKey: "nav.overview.purpose", experimental: true },
       {
         to: "/domains",
         labelKey: "nav.domainNames.label",
@@ -90,8 +91,8 @@ export const NAVIGATION: readonly NavGroup[] = [
         children: [{ to: "/organisations/users", labelKey: "nav.users.label", icon: UsersRound, requires: "user", purposeKey: "nav.users.purpose" }],
       },
       { to: "/messages", labelKey: "nav.messages.label", icon: Inbox, requires: "message", purposeKey: "nav.messages.purpose" },
-      { to: "/processes", labelKey: "nav.processes.label", icon: ListChecks, purposeKey: "nav.processes.purpose" },
-      { to: "/search", labelKey: "nav.search.label", icon: Search, purposeKey: "nav.search.purpose" },
+      { to: "/processes", labelKey: "nav.processes.label", icon: ListChecks, purposeKey: "nav.processes.purpose", experimental: true },
+      { to: "/search", labelKey: "nav.search.label", icon: Search, purposeKey: "nav.search.purpose", experimental: true },
     ],
   },
   {

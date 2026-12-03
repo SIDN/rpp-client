@@ -71,3 +71,20 @@ describe("applying a partial update (json §5.2.2)", () => {
     expect(fail([{ op: "remove", path: "/registrant", match: { id: "REG-1" } }])).toContain("match needs an array");
   });
 });
+
+describe("add on an array member the object does not have yet", () => {
+  const bare = { "@type": "domainName", name: "example.example" };
+  const contact = { label: "tech", object: { "@type": "contact", id: "REG-200" } };
+
+  it("appends to an empty array when the schema says the member is an array", () => {
+    const result = applyPatch(bare, [{ op: "add", path: "/contacts", value: contact }], { isArray: (path) => path === "/contacts" });
+    expect(result).toEqual({ ...bare, contacts: [contact] });
+  });
+
+  it("sets the member to the value when the schema says nothing, as before", () => {
+    expect(applyPatch(bare, [{ op: "add", path: "/registrant", value: { "@type": "contact", id: "REG-1" } }], { isArray: () => false })).toEqual({
+      ...bare,
+      registrant: { "@type": "contact", id: "REG-1" },
+    });
+  });
+});

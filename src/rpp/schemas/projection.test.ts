@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import presetSchema from "@/test/fixtures/rri-preset-schema.json";
-import { definitionMembers, projectToDefinition } from "./projection";
+import { definitionMembers, isArrayMember, projectToDefinition } from "./projection";
 
 const DOMAIN_READ = {
   "@type": "domainName",
@@ -67,5 +67,21 @@ describe("projection onto a definition", () => {
 
   it("refuses a definition the document does not have", () => {
     expect(() => projectToDefinition(presetSchema, "nothing.update", {})).toThrow("no definition nothing.update");
+  });
+});
+
+describe("array members by the schema (json §5.2.2 steps 2 and 3)", () => {
+  it("tells an array member from others, through allOf, $ref and array indexes", () => {
+    expect(isArrayMember(presetSchema, "domainName.update", "/contacts")).toBe(true);
+    expect(isArrayMember(presetSchema, "domainName.update", "/status")).toBe(true);
+    expect(isArrayMember(presetSchema, "domainName.update", "/registrant")).toBe(false);
+    expect(isArrayMember(presetSchema, "domainName.update", "/contacts/0/object")).toBe(false);
+    expect(isArrayMember(presetSchema, "domainName.update", "/dns/records")).toBe(true);
+  });
+
+  it("says no for what the schema does not declare", () => {
+    expect(isArrayMember(presetSchema, "domainName.update", "/nothing")).toBe(false);
+    expect(isArrayMember(presetSchema, "nothing.update", "/contacts")).toBe(false);
+    expect(isArrayMember(presetSchema, "domainName.update", "")).toBe(false);
   });
 });

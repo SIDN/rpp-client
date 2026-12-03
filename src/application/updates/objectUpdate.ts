@@ -1,6 +1,6 @@
 import { t } from "@/i18n";
 import { applyPatch, type PatchOperation } from "@/rpp/operations/patch";
-import { definitionMembers, hasDefinition, projectToDefinition } from "@/rpp/schemas/projection";
+import { definitionMembers, hasDefinition, isArrayMember, projectToDefinition } from "@/rpp/schemas/projection";
 
 /**
  * Data elements with `onDemand` Visibility (data objects §2.4): an operation's output holds them only when
@@ -42,7 +42,7 @@ export function fullUpdateOf(
   if (!hasDefinition(schema, definition)) return { status: "unavailable", reason: t("updates.full.noDefinition", { definition }) };
   let edited: object;
   try {
-    edited = applyPatch(current, operations, { absentIsRemoved: true });
+    edited = applyPatch(current, operations, { absentIsRemoved: true, isArray: (path) => isArrayMember(schema, definition, path) });
   } catch (error) {
     return { status: "unavailable", reason: (error as Error).message };
   }

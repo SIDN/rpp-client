@@ -60,3 +60,12 @@ describe("full update from the edits of a partial one", () => {
     });
   });
 });
+
+describe("full update of a domain without contacts", () => {
+  it("adds the first contact as an array of one labelled reference", () => {
+    const domain = { "@type": "domainName", name: "foo.de", registrant: { "@type": "contact", id: "DENIC-1" }, status: [] };
+    const contact = { label: "registrant", object: { "@type": "contact", id: "DENIC-2" } };
+    const full = fullUpdateOf(presetSchema, "domainName.update", domain, [{ op: "add", path: "/contacts", value: contact }]);
+    expect(full).toMatchObject({ status: "ready", body: { contacts: [contact] } });
+  });
+});

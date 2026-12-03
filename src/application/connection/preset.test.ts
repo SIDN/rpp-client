@@ -70,6 +70,16 @@ describe("resolvePreset", () => {
     expect(resolved.chosen?.version).toBe("1");
     expect(resolved.problem).toContain("decimal");
   });
+
+  it("names the later compatible version the server offers for a saved earlier one", () => {
+    const resolved = resolvePreset(settings({ selection: { id: "org.example.rpp.preset.planets", version: "1.0" } }), two);
+    expect(resolved.chosen?.version).toBe("1.1");
+    expect(resolved.preset).toMatchObject({ id: "org.example.rpp.preset.planets", version: "1.1" });
+    expect(resolvePreset(settings({ selection: { id: "org.example.rpp.preset.planets", version: "1.2" } }), two)).toMatchObject({
+      preset: undefined,
+      problem: expect.stringContaining("1.2"),
+    });
+  });
 });
 
 describe("session preset", () => {

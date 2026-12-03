@@ -1,6 +1,6 @@
 import type { ContactReference, DnsData, Identifier, LabelledReference, ProvMetadata, RppObject } from "../../../core/types/objects";
 
-// The objects of the DENIC RRI extension 0.4.0 (§JSON Schema). They are kept here, not in the core types.
+// The objects of the DENIC RRI extension 0.2.0 (§JSON Schema). They are kept here, not in the core types.
 
 /** `ext.rri.requestContact.reference` */
 export type RequestContactReference = RppObject<"requestContact", { id: Identifier }>;

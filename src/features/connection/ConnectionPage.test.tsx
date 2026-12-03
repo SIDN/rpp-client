@@ -264,6 +264,26 @@ describe("preset section", () => {
     });
   });
 
+  it("applies a saved earlier preset version to the later compatible one the server offers", async () => {
+    localStorage.setItem(
+      "rpp-client.connection",
+      JSON.stringify({
+        baseUrl: "https://rpp.example.test",
+        allowInsecureHttp: false,
+        auth: { type: "none" },
+        preset: { signalling: "header", selection: { id: "org.example.rpp.preset.planets", version: "1.0" } },
+        updateMode: "partial",
+      }),
+    );
+    fetchMock.mockImplementation(async () => answer(twoPresets()));
+    renderConnection();
+    connect();
+    await screen.findByText("Capabilities read");
+    expect(screen.getByRole("combobox", { name: "Preset" })).toHaveValue("org.example.rpp.preset.planets@1.1");
+    expect(screen.getByText(/saved choice is org\.example\.rpp\.preset\.planets version 1\.0\. The server offers the backwards-compatible version 1\.1/)).toBeInTheDocument();
+    expect(screen.getByText("RPP-Preset: preset=org.example.rpp.preset.planets;version=1.1")).toBeInTheDocument();
+  });
+
   it("stores the preset with a bookmark only when the bookmark is saved", async () => {
     const profile = {
       baseUrl: "https://rpp.example.test",

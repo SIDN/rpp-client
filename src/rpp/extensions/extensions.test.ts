@@ -17,7 +17,7 @@ const SOURCE = {
   correlation: { clientTransactionId: null, serverTransactionId: null, resultCode: null },
 };
 
-const RRI = { "@type": "extension", id: "de.denic.rpp.rri", name: "DENIC RRI", version: "0.4.0", url: DENIC_RRI.schemaId };
+const RRI = { "@type": "extension", id: "de.denic.rpp.rri", name: "DENIC RRI", version: "0.2.0", url: DENIC_RRI.schemaId };
 const BASE_PRESET = { "@type": "preset", id: "urn:ietf:params:rpp:preset:base", version: "1.0", defaultPreset: true, extensions: [] };
 const RRI_PRESET = { "@type": "preset", id: "de.denic.rpp.preset.rri", version: "1.0", defaultPreset: false, extensions: [RRI] };
 
@@ -47,7 +47,8 @@ describe("extension activation", () => {
     const snapshot = snapshotOf();
     expect(activationOf(DENIC_RRI, snapshot, { id: "de.denic.rpp.preset.rri", version: "1.0" })).toMatchObject({
       status: "active",
-      advertised: { id: "de.denic.rpp.rri", version: "0.4.0" },
+      advertised: { id: "de.denic.rpp.rri", version: "0.2.0" },
+      match: { kind: "exact" },
     });
   });
 
@@ -68,11 +69,43 @@ describe("extension activation", () => {
     expect(extensionObjectTypes(snapshot).size).toBe(0);
   });
 
-  it("matches the version exactly", () => {
-    const other = { ...RRI, version: "0.1.0" };
-    const snapshot = snapshotOf({ extensions: [other], presets: [{ ...RRI_PRESET, extensions: [other], defaultPreset: true }] });
-    expect(activationOf(DENIC_RRI, snapshot)).toMatchObject({ status: "version-mismatch", supportedVersions: ["0.4.0"] });
-    expect(detectExtensions(advertisedExtensions(snapshot), BUNDLED_EXTENSIONS).advertised[0]?.status).toBe("version-mismatch");
+  it("refuses an earlier minor version and another major version", () => {
+    for (const version of ["0.1.0", "1.0.0"]) {
+      const other = { ...RRI, version };
+      const snapshot = snapshotOf({ extensions: [other], presets: [{ ...RRI_PRESET, extensions: [other], defaultPreset: true }] });
+      expect(activationOf(DENIC_RRI, snapshot)).toMatchObject({ status: "version-mismatch", supportedVersions: ["0.2.0"] });
+      expect(detectExtensions(advertisedExtensions(snapshot), BUNDLED_EXTENSIONS).advertised[0]?.status).toBe("version-mismatch");
+      expect(extensionObjectTypes(snapshot).size).toBe(0);
+    }
+  });
+
+  it("accepts a later, backwards-compatible minor version (core §12, Semantic Versioning)", () => {
+    const later = { ...RRI, version: "0.4.0" };
+    const snapshot = snapshotOf({ extensions: [later], presets: [{ ...RRI_PRESET, extensions: [later], defaultPreset: true }] });
+    expect(activationOf(DENIC_RRI, snapshot)).toEqual({
+      status: "active",
+      advertised: expect.objectContaining({ version: "0.4.0" }),
+      match: { kind: "compatible", implemented: "0.2.0" },
+    });
+    expect(detectExtensions(advertisedExtensions(snapshot), BUNDLED_EXTENSIONS).advertised[0]).toMatchObject({
+      status: "available",
+      match: { kind: "compatible", implemented: "0.2.0" },
+    });
+    expect([...extensionObjectTypes(snapshot).keys()]).toEqual(["requestContact"]);
+    expect(activationOf(DENIC_RRI, snapshotOf({ extensions: [later], presets: [] }))).toMatchObject({ status: "active", match: { kind: "compatible" } });
+  });
+
+  it("prefers the version it implements exactly when the server advertises several", () => {
+    const later = { ...RRI, version: "0.4.0" };
+    const both = [later, RRI];
+    const snapshot = snapshotOf({ extensions: both, presets: [{ ...RRI_PRESET, extensions: both, defaultPreset: true }] });
+    expect(activationOf(DENIC_RRI, snapshot)).toMatchObject({ status: "active", advertised: { version: "0.2.0" }, match: { kind: "exact" } });
+  });
+
+  it("applies a saved preset choice to a later compatible preset version", () => {
+    const snapshot = snapshotOf({ presets: [BASE_PRESET, { ...RRI_PRESET, version: "1.2" }] });
+    expect(activationOf(DENIC_RRI, snapshot, { id: "de.denic.rpp.preset.rri", version: "1.0" }).status).toBe("active");
+    expect(activationOf(DENIC_RRI, snapshot, { id: "de.denic.rpp.preset.rri", version: "2.0" })).toMatchObject({ status: "not-in-preset", preset: undefined });
   });
 
   it("uses the extensions list of a server without presets", () => {

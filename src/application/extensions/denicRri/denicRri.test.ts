@@ -224,7 +224,7 @@ describe("extension capability", () => {
     exchangeId: "x-1",
     correlation: { clientTransactionId: null, serverTransactionId: null, resultCode: null },
   };
-  const RRI = { id: "de.denic.rpp.rri", version: "0.4.0" };
+  const RRI = { id: "de.denic.rpp.rri", version: "0.2.0" };
   const ready = (objects: string[]): DiscoveryState => ({
     status: "ready",
     snapshot: parseDiscoveryDocument(

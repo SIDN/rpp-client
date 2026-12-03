@@ -2,7 +2,7 @@ import { useConnection } from "@/app/connection-context";
 import { Callout } from "@/components/ui/callout";
 import { Field, Select } from "@/components/ui/field";
 import type { CapabilitySnapshot } from "@/rpp/discovery/capability-types";
-import { defaultPreset } from "@/rpp/discovery/capabilities";
+import { defaultPreset, findPreset } from "@/rpp/discovery/capabilities";
 import { t } from "@/i18n";
 
 const DEFAULT = "default";
@@ -17,8 +17,9 @@ export function PresetPanel({ snapshot }: { snapshot: CapabilitySnapshot }) {
   const { selection } = presetSettings;
   const serverDefault = defaultPreset(snapshot);
 
-  const offered = selection === DEFAULT ? true : snapshot.presets.some((preset) => preset.id === selection.id && preset.version === selection.version);
-  const value = selection === DEFAULT ? DEFAULT : offered ? `${selection.id}@${selection.version}` : MISSING;
+  // The saved choice may name an earlier, backwards-compatible version of what the server offers now.
+  const matched = selection === DEFAULT ? undefined : findPreset(snapshot, selection.id, selection.version);
+  const value = selection === DEFAULT ? DEFAULT : matched ? `${matched.id}@${matched.version}` : MISSING;
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
@@ -41,7 +42,7 @@ export function PresetPanel({ snapshot }: { snapshot: CapabilitySnapshot }) {
                 {preset.id}, {t("connection.preset.version", { version: preset.version })}
               </option>
             ))}
-            {!offered && selection !== DEFAULT && (
+            {selection !== DEFAULT && !matched && (
               <option value={MISSING} disabled>
                 {t("connection.preset.notOffered", { id: selection.id, version: selection.version })}
               </option>
@@ -50,6 +51,11 @@ export function PresetPanel({ snapshot }: { snapshot: CapabilitySnapshot }) {
         )}
       </Field>
 
+      {selection !== DEFAULT && matched && matched.version !== selection.version && (
+        <p className="text-muted-foreground">
+          {t("connection.preset.compatibleVersion", { id: selection.id, saved: selection.version, version: matched.version })}
+        </p>
+      )}
       {resolvedPreset.problem && (
         <Callout tone="warning" title={t("connection.preset.notSent")}>
           {resolvedPreset.problem}

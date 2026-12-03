@@ -248,7 +248,10 @@ function ObjectBadge({ type }: { type: string }) {
 
 function clientSupportText(availability: ExtensionAvailability): string {
   switch (availability.status) {
-    case "available": return t("capabilities.extensions.supported");
+    case "available":
+      return availability.match.kind === "exact"
+        ? t("capabilities.extensions.supported")
+        : t("capabilities.extensions.supportedCompatible", { implemented: availability.match.implemented });
     case "version-mismatch": return t("capabilities.extensions.otherVersion", { versions: availability.supportedVersions.join(", ") });
     case "unrecognized": return t("capabilities.extensions.unsupported");
   }

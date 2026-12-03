@@ -101,8 +101,8 @@ describe("capabilities screen", () => {
   });
 
   it("tells server-confirmed extensions apart from what this client implements and what is in effect", () => {
-    const rri = { id: "de.denic.rpp.rri", version: "0.4.0", name: "DENIC RRI" };
-    const document = (rriDefault: boolean, version = "0.4.0") => ({
+    const rri = { id: "de.denic.rpp.rri", version: "0.2.0", name: "DENIC RRI" };
+    const document = (rriDefault: boolean, version = "0.2.0") => ({
       ...DOCUMENT,
       objects: ["domainName", "requestContact"],
       extensions: [{ ...rri, version }],
@@ -112,23 +112,31 @@ describe("capabilities screen", () => {
       ],
     });
     const { unmount } = renderPage({ status: "ready", snapshot: undefined as never }, document(true));
-    const entry = screen.getByRole("article", { name: "Extension de.denic.rpp.rri 0.4.0" });
+    const entry = screen.getByRole("article", { name: "Extension de.denic.rpp.rri 0.2.0" });
     expect(entry).toHaveTextContent("supported by this client");
     expect(entry).toHaveTextContent("in effect for requests");
     expect(screen.getByRole("region", { name: "Objects" })).toHaveTextContent("requestContactdefined by the extension DENIC RRI");
     unmount();
 
     const other = renderPage({ status: "ready", snapshot: undefined as never }, document(false));
-    expect(screen.getByRole("article", { name: "Extension de.denic.rpp.rri 0.4.0" })).toHaveTextContent("not in effect: preset base 1.0 does not include it");
+    expect(screen.getByRole("article", { name: "Extension de.denic.rpp.rri 0.2.0" })).toHaveTextContent("not in effect: preset base 1.0 does not include it");
     other.unmount();
 
+    const later = renderPage({ status: "ready", snapshot: undefined as never }, document(true, "0.4.0"));
+    const compatible = screen.getByRole("article", { name: "Extension de.denic.rpp.rri 0.4.0" });
+    expect(compatible).toHaveTextContent("supported by this client as version 0.2.0 (backwards compatible)");
+    expect(compatible).toHaveTextContent("in effect for requests");
+    later.unmount();
+
     renderPage({ status: "ready", snapshot: undefined as never }, document(true, "0.1.0"));
-    expect(screen.getByRole("article", { name: "Extension de.denic.rpp.rri 0.1.0" })).toHaveTextContent("this client supports version 0.4.0 only");
+    expect(screen.getByRole("article", { name: "Extension de.denic.rpp.rri 0.1.0" })).toHaveTextContent(
+      "this client supports version 0.2.0 and its later minor versions only",
+    );
   });
 
   it("names the extensions this client implements that the server does not advertise", () => {
     renderPage({ status: "ready", snapshot: undefined as never });
-    expect(screen.getByRole("region", { name: "Extensions" })).toHaveTextContent("not advertised by this server: de.denic.rpp.rri 0.4.0");
+    expect(screen.getByRole("region", { name: "Extensions" })).toHaveTextContent("not advertised by this server: de.denic.rpp.rri 0.2.0");
   });
 
   it("lists remarks and members it does not interpret", () => {

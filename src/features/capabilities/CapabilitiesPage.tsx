@@ -14,7 +14,9 @@ import type { CapabilitySnapshot, PresetCapability, VersionedReference } from "@
 import { advertisedExtensions, extensionEffect } from "@/rpp/discovery/capabilities";
 import { detectExtensions, type ExtensionAvailability } from "@/rpp/discovery/extensionDetection";
 import { BUNDLED_EXTENSIONS } from "@/rpp/extensions/ExtensionRegistry";
+import type { RppExtensionModule } from "@/rpp/extensions/ExtensionModule";
 import { EntryJson } from "./EntryJson";
+import { ExtensionSchemaJson } from "./ExtensionSchemaJson";
 import { originOf } from "@/lib/origin";
 import { referenceLabel, unmodelledMembers } from "./capabilityView";
 
@@ -37,6 +39,15 @@ function References({ items }: { items: readonly VersionedReference[] }) {
 }
 
 export function CapabilitiesPage() {
+  return (
+    <>
+      <ServerCapabilities />
+      <ClientExtensions />
+    </>
+  );
+}
+
+function ServerCapabilities() {
   const discovery = useDiscoveryState();
 
   const header = <PageHeader title={t("capabilities.page.title")} description={t("capabilities.page.description")} />;
@@ -82,6 +93,71 @@ export function CapabilitiesPage() {
       {header}
       <Document snapshot={discovery.snapshot} warnings={discovery.status === "partial" ? discovery.warnings : []} />
     </>
+  );
+}
+
+/** What this client implements, kept apart from what the server advertises; shown whatever the connection state. */
+function ClientExtensions() {
+  return (
+    <Section id="client-extensions" title={t("capabilities.client.title")} description={t("capabilities.client.description")}>
+      <ul className="flex flex-col gap-6">
+        {BUNDLED_EXTENSIONS.map((module) => (
+          <li key={module.id}>
+            <ClientExtensionEntry module={module} />
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function ClientExtensionEntry({ module }: { module: RppExtensionModule }) {
+  const added = Object.entries(module.addedMembers);
+  return (
+    <article aria-label={t("capabilities.client.ariaLabel", { name: module.displayName })} className="flex flex-col gap-2">
+      <h3>{module.displayName}</h3>
+      <Rows>
+        <Row term={t("capabilities.extensions.identifier")}>
+          <code className="break-all">{module.id}</code>
+        </Row>
+        <Row term={t("capabilities.client.versions")}>{module.supportedVersions.join(", ")}</Row>
+        <Row term={t("capabilities.client.objects")}>
+          {module.objects.length === 0 ? <None>{t("capabilities.client.noObjects")}</None> : module.objects.map((type, index) => (
+            <span key={type}>
+              {index > 0 && ", "}
+              <code>{type}</code>
+            </span>
+          ))}
+        </Row>
+        <Row term={t("capabilities.client.addedMembers")}>
+          {added.length === 0 ? (
+            <None>{t("capabilities.client.noMembers")}</None>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {added.map(([object, members]) => (
+                <li key={object}>
+                  <code>{object}</code>: {members.map((member, index) => (
+                    <span key={member}>
+                      {index > 0 && ", "}
+                      <code>{member}</code>
+                    </span>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Row>
+        <Row term={t("capabilities.client.specification")}>
+          <a href={module.specification} target="_blank" rel="noreferrer" className="break-all underline underline-offset-2">
+            {module.specification}
+          </a>
+        </Row>
+        <Row term={t("capabilities.client.schemaId")}>
+          <code className="break-all">{module.schemaId}</code>
+        </Row>
+      </Rows>
+      <ExtensionSchemaJson module={module} />
+    </article>
   );
 }
 

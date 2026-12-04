@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DiscoveryContext } from "@/app/discovery-context";
 import { ConnectionContext, type ConnectionApi } from "@/app/connection-context";
 import { DiscoveryError } from "@/rpp/errors/DiscoveryError";
@@ -55,10 +55,34 @@ function renderPage(state: DiscoveryState, document: unknown = DOCUMENT) {
   );
 }
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("capabilities screen", () => {
+  it("downloads and shows the JSON Schema of a bundled extension on request", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{"title":"RPP SIDN EPP extension"}', { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    renderPage({ status: "not-started" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    const article = screen.getByRole("article", { name: /SIDN EPP/ });
+    const summary = within(article).getByText("Show the JSON Schema");
+    fireEvent.click(summary);
+    fireEvent(summary.closest("details")!, new Event("toggle"));
+    expect(await within(article).findByLabelText("JSON Schema of RPP SIDN EPP")).toHaveTextContent("RPP SIDN EPP extension");
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("raw.githubusercontent.com/pawel-kow/ietf-rpp-api-epp-proxy-python/main/.spec/sidn-epp-extension.schema.json");
+  });
+
   it("asks for a connection before discovery", () => {
     renderPage({ status: "not-started" });
     expect(screen.getByText("Connect to a server first")).toBeInTheDocument();
+  });
+
+  it("lists the extensions this client supports at the bottom, also without a connection", () => {
+    renderPage({ status: "not-started" });
+    const section = screen.getByRole("region", { name: "Extensions supported by this client" });
+    expect(section).toHaveTextContent("de.denic.rpp.rri");
+    expect(section).toHaveTextContent("nl.sidn.rpp.epp");
+    expect(within(screen.getByRole("article", { name: /SIDN EPP/ })).getByText("0.1.0")).toBeInTheDocument();
+    expect(section.compareDocumentPosition(screen.getByText("Connect to a server first")) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it("says that reading is in progress", () => {

@@ -40,7 +40,15 @@ let sequence = 0;
 export function createSession(
   profile: ConnectionProfile,
   credentials: Credentials | undefined,
-  options: { fetch?: typeof fetch; /** Milliseconds to wait for any request; asked for each one. */ timeoutMs?: () => number; /** Called after every request, to know the connection is in use. */ onUsed?: () => void } = {},
+  options: {
+    fetch?: typeof fetch;
+    /** Milliseconds to wait for any request; asked for each one. */
+    timeoutMs?: () => number;
+    /** Categories of the server's debug log to ask for (`RPP-Debug`); asked for each request. */
+    debugLogCategories?: () => readonly string[];
+    /** Called after every request, to know the connection is in use. */
+    onUsed?: () => void;
+  } = {},
 ): Session {
   let authentication: AuthenticationProvider;
   if (profile.auth.type === "basic") {
@@ -69,6 +77,7 @@ export function createSession(
     preset: () => preset,
     fetch: options.fetch,
     timeoutMs: options.timeoutMs,
+    debugLogCategories: options.debugLogCategories,
   });
   return {
     id: ++sequence,

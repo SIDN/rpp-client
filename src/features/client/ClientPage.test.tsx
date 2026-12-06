@@ -103,4 +103,33 @@ describe("client icon", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Client settings" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Client" })).toBeInTheDocument();
   });
+
+  it("asks the server for no debug log, one of its default categories, or categories typed by hand", () => {
+    renderPage();
+    const choice = screen.getByRole("combobox", { name: "Log to ask for" });
+    expect(choice).toHaveValue("off");
+    expect(screen.queryByText("The log can hold personal data")).not.toBeInTheDocument();
+
+    fireEvent.change(choice, { target: { value: "wire" } });
+    expect(stored()).toMatchObject({ serverDebugCategories: ["wire"] });
+    expect(screen.getByText("The log can hold personal data")).toBeInTheDocument();
+
+    fireEvent.change(choice, { target: { value: "custom" } });
+    const categories = screen.getByRole("textbox", { name: "Categories" });
+    fireEvent.change(categories, { target: { value: "wire, registry" } });
+    expect(stored()).toMatchObject({ serverDebugCategories: ["wire", "registry"] });
+    fireEvent.change(categories, { target: { value: "wire 1bad" } });
+    expect(screen.getByText(/Not a valid category name: 1bad/)).toBeInTheDocument();
+    expect(stored()).toMatchObject({ serverDebugCategories: ["wire", "registry"] });
+
+    fireEvent.change(choice, { target: { value: "off" } });
+    expect(stored()).toMatchObject({ serverDebugCategories: [] });
+  });
+
+  it("shows stored categories that are not a default one as typed by hand", () => {
+    localStorage.setItem("rpp-client.settings", JSON.stringify({ serverDebugCategories: ["wire", "proxy"] }));
+    renderPage();
+    expect(screen.getByRole("combobox", { name: "Log to ask for" })).toHaveValue("custom");
+    expect(screen.getByRole("textbox", { name: "Categories" })).toHaveValue("wire, proxy");
+  });
 });

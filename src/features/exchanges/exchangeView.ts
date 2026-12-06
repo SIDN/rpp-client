@@ -1,6 +1,7 @@
 import type { ExchangeRecord } from "@/rpp/client/diagnostics";
 import type { Tone } from "@/components/ui/badge-variants";
 import { t } from "@/i18n";
+import { formatStructured, tokensText } from "@/lib/structuredText";
 
 export interface ExchangeSummary {
   method: string;
@@ -31,13 +32,10 @@ export function summarize(record: ExchangeRecord): ExchangeSummary {
   return { ...base, outcome: String(outcome.status), tone, resultCode: outcome.headers["rpp-code"] };
 }
 
-/** Pretty-printed when the body is complete JSON; anything else, including a clipped body, is shown as it is. */
+/** The body with its JSON or XML laid out (`lib/structuredText.ts`), as plain text; anything else is shown as it is. */
 export function formatBody(text: string): { text: string; formatted: boolean } {
-  try {
-    return { text: JSON.stringify(JSON.parse(text), null, 2), formatted: true };
-  } catch {
-    return { text, formatted: false };
-  }
+  const result = formatStructured(text);
+  return { text: tokensText(result.tokens), formatted: result.structured };
 }
 
 /** Newest first; every word of the query has to occur in the method, address, status, result code or transaction ids. */

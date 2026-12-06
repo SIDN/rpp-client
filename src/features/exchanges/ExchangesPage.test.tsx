@@ -247,3 +247,98 @@ describe("exchanges screen", () => {
     });
   });
 });
+
+describe("server debug log", () => {
+  async function gzipBase64(text: string): Promise<string> {
+    const stream = (new Response(text).body as ReadableStream<BufferSource>).pipeThrough(new CompressionStream("gzip"));
+    const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    return btoa(String.fromCharCode(...bytes));
+  }
+
+  function debugSession(respond: () => Response | Promise<Response>, categories: readonly string[] = ["wire"]) {
+    return createSession(PROFILE, { password: "hunter2" }, { fetch: async () => respond(), debugLogCategories: () => categories });
+  }
+
+  it("is not shown when the request asked for none and the response has none", async () => {
+    const session = debugSession(() => rpp({}), []);
+    await session.transport.send({ method: "GET", target: "domainNames/example.test" });
+    renderPage(session);
+    expect(screen.queryByRole("heading", { name: "Server debug log" })).not.toBeInTheDocument();
+  });
+
+  it("shows the decoded lines and that they were cut off", async () => {
+    const value = `:${await gzipBase64("DEBUG sent <pw>***</pw>\nDEBUG received 1000")}:;truncated`;
+    const session = debugSession(() => rpp({}, { headers: { "RPP-Debug-Log": value } }));
+    await session.transport.send({ method: "GET", target: "domainNames/example.test" });
+    renderPage(session);
+    expect(screen.getByRole("heading", { name: "Server debug log" })).toBeInTheDocument();
+    expect(screen.getByText("RPP-Debug: wire")).toBeInTheDocument();
+    const log = await screen.findByLabelText("Server debug log, formatted", { selector: "pre" });
+    expect(log).toHaveTextContent("DEBUG sent <pw>***</pw>");
+    expect(log).toHaveTextContent("DEBUG received 1000");
+    expect(screen.getByText("The log is cut off")).toBeInTheDocument();
+  });
+
+  it("copies the decoded log", async () => {
+    const writeText = vi.fn(async () => undefined);
+    stubClipboard(writeText);
+    const value = `:${await gzipBase64("line one")}:`;
+    const session = debugSession(() => rpp({}, { headers: { "RPP-Debug-Log": value } }));
+    await session.transport.send({ method: "GET", target: "a" });
+    renderPage(session);
+    fireEvent.click(await screen.findByRole("button", { name: "Copy log" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("line one"));
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+
+  it("says when the server sent no log although one was asked for", async () => {
+    const session = debugSession(() => rpp({}));
+    await session.transport.send({ method: "GET", target: "a" });
+    renderPage(session);
+    expect(screen.getByText("The server sent no log")).toBeInTheDocument();
+  });
+
+  it("reports a header that cannot be read", async () => {
+    const session = debugSession(() => rpp({}, { headers: { "RPP-Debug-Log": "wire" } }));
+    await session.transport.send({ method: "GET", target: "a" });
+    renderPage(session);
+    expect(await screen.findByText("The RPP-Debug-Log header could not be read")).toBeInTheDocument();
+    expect(screen.getByText("The field is not a byte sequence")).toBeInTheDocument();
+  });
+
+  it("lays out and colours the XML in the log, switches to the text as received, and copies what is shown", async () => {
+    const writeText = vi.fn(async () => undefined);
+    stubClipboard(writeText);
+    const text = '2026-12-06 18:07:46,550 DEBUG tcp_client: Sent message: <?xml version="1.0"?>\n<r><login><user>U</user><password>***</password></login></r>';
+    const value = `:${await gzipBase64(text)}:`;
+    const withLog = debugSession(() => rpp({}, { headers: { "RPP-Debug-Log": value } }));
+    await withLog.transport.send({ method: "GET", target: "a" });
+    renderPage(withLog);
+
+    const formatted = await screen.findByLabelText("Server debug log, formatted", { selector: "pre" });
+    expect(formatted.textContent).toContain("Sent message:\n<?xml version=\"1.0\"?>\n<r>\n  <login>\n    <user>U</user>\n    <password>***</password>\n  </login>\n</r>");
+    expect(within(formatted).getAllByText("login")[0]).toHaveClass("text-info-ink");
+    expect(within(formatted).getByText("DEBUG")).toHaveClass("text-muted-foreground");
+    expect(within(formatted).getByText("***")).toHaveClass("italic");
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy log" }));
+    await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(formatted.textContent));
+
+    const view = screen.getByRole("group", { name: "View of Server debug log" });
+    fireEvent.click(within(view).getByRole("button", { name: "As received" }));
+    expect(within(view).getByRole("button", { name: "As received" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByLabelText("Server debug log", { selector: "pre" }).textContent).toBe(text);
+    fireEvent.click(screen.getByRole("button", { name: "Copy log" }));
+    await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(text));
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+
+  it("offers no switch for text without XML, JSON or log lines in it", async () => {
+    const value = `:${await gzipBase64("nothing structured here")}:`;
+    const session = debugSession(() => rpp({}, { headers: { "RPP-Debug-Log": value } }));
+    await session.transport.send({ method: "GET", target: "a" });
+    renderPage(session);
+    expect(await screen.findByLabelText("Server debug log", { selector: "pre" })).toHaveTextContent("nothing structured here");
+    expect(screen.queryByRole("group", { name: "View of Server debug log" })).not.toBeInTheDocument();
+  });
+});

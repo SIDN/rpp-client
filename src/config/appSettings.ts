@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SAVED_SEARCH_LIMIT } from "@/application/search/savedSearches";
 import { DEFAULT_DOH_ENDPOINT } from "@/rpp/discovery/doh";
+import { isStructuredFieldToken } from "@/rpp/client/serverDebugLog";
 
 export type TimeDisplay = "local" | "utc";
 
@@ -26,6 +27,11 @@ export interface AppSettings {
   sessionIdleMinutes: number;
   /** Record what the client does besides requests to the RPP server (such as DNS lookups) in the console at the bottom. */
   debugMode: boolean;
+  /**
+   * Categories of the server's debug log to ask for with every request (`RPP-Debug`, a convention of the proxy server,
+   * not RPP); empty asks for none. Not secret, but the log the server returns can hold personal data.
+   */
+  serverDebugCategories: readonly string[];
   /** How many searches the Search screen keeps; the oldest are dropped beyond it. */
   savedSearchLimit: number;
 }
@@ -45,6 +51,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   requestTimeoutSeconds: 5,
   sessionIdleMinutes: 60,
   debugMode: false,
+  serverDebugCategories: [],
   savedSearchLimit: SAVED_SEARCH_LIMIT.default,
 };
 
@@ -61,6 +68,7 @@ const storedSettingsSchema = z.object({
   requestTimeoutSeconds: z.number().int().min(TIMEOUT_SECONDS.min).max(TIMEOUT_SECONDS.max).catch(DEFAULT_SETTINGS.requestTimeoutSeconds),
   sessionIdleMinutes: z.number().int().min(SESSION_IDLE_MINUTES.min).max(SESSION_IDLE_MINUTES.max).catch(DEFAULT_SETTINGS.sessionIdleMinutes),
   debugMode: z.boolean().catch(DEFAULT_SETTINGS.debugMode),
+  serverDebugCategories: z.array(z.string().refine(isStructuredFieldToken)).max(20).catch([]),
   savedSearchLimit: z.number().int().min(SAVED_SEARCH_LIMIT.min).max(SAVED_SEARCH_LIMIT.max).catch(DEFAULT_SETTINGS.savedSearchLimit),
 });
 

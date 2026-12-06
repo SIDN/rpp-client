@@ -52,6 +52,12 @@ export interface TransportConfig {
   onExchange?: ExchangeListener;
   /** Receives each request as it starts, is sent, is answered and is read. Throwing from it does not affect the request. */
   onProgress?: ProgressListener;
+  /**
+   * Categories of the server's debug log to ask for in `RPP-Debug` (a convention of the proxy server, not RPP; see
+   * `serverDebugLog.ts`). Sent to the base origin only, unless the request sets the header itself. Empty or undefined
+   * sends none. A function is asked for every request, so the choice can change while the transport lives.
+   */
+  debugLogCategories?: readonly string[] | (() => readonly string[] | undefined);
   /** RPP-Cltrid for requests that give none. Default: `rpp-client-` and eight random digits, never repeated by one transport. */
   newClientTransactionId?: () => string;
   /** Lower-case header names redacted in diagnostics, besides the built-in ones. */

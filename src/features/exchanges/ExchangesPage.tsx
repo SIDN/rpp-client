@@ -16,8 +16,10 @@ import { SHOW_EXCHANGE_PARAM } from "@/components/protocol/exchangeHref";
 import { REDACTED } from "@/rpp/client/redaction";
 import type { ExchangeLog, ExchangeRecord } from "@/rpp/client/diagnostics";
 import { formFromRequest, FROM_EXCHANGE_PARAM } from "@/application/developer/rawRequest";
-import { filterExchanges, formatBody, rawExchange, rawRequest, rawResponse, summarize } from "./exchangeView";
+import { filterExchanges, rawExchange, rawRequest, rawResponse, summarize } from "./exchangeView";
 import { ReplayDialog } from "./ReplayDialog";
+import { ServerDebugLog } from "./ServerDebugLog";
+import { StructuredText } from "@/components/protocol/StructuredText";
 
 const NONE: readonly ExchangeRecord[] = [];
 const noSubscription = () => () => {};
@@ -221,6 +223,8 @@ export function ExchangeDetail({ record, actions, showOpenRawRequest = true }: {
           </>
         )}
       </Section>
+
+      <ServerDebugLog record={record} />
     </div>
   );
 }
@@ -326,7 +330,6 @@ function HeadersTable({ label, headers }: { label: string; headers: Record<strin
 
 function Body({ label, text, truncated = false, emptyText }: { label: string; text: string | undefined; truncated?: boolean; emptyText: string }) {
   if (text === undefined) return <p className="text-sm text-muted-foreground">{emptyText}</p>;
-  const body = formatBody(text);
   return (
     <div className="flex flex-col gap-2">
       {truncated && (
@@ -334,13 +337,7 @@ function Body({ label, text, truncated = false, emptyText }: { label: string; te
           {t("exchanges.detail.bodyTruncatedDescription")}
         </Callout>
       )}
-      <pre
-        tabIndex={0}
-        aria-label={body.formatted ? t("exchanges.detail.formattedBody", { label }) : label}
-        className="max-h-[28rem] overflow-auto rounded-md border border-border bg-muted/50 p-3 font-mono text-xs"
-      >
-        {body.text}
-      </pre>
+      <StructuredText text={text} label={label} />
     </div>
   );
 }

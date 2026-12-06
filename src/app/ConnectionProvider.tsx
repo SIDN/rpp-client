@@ -39,6 +39,12 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     timeoutSeconds.current = settings.requestTimeoutSeconds;
   }, [settings.requestTimeoutSeconds]);
   const timeoutMs = useCallback(() => timeoutSeconds.current * 1000, []);
+  // Likewise the categories of the server's debug log.
+  const debugCategories = useRef(settings.serverDebugCategories);
+  useEffect(() => {
+    debugCategories.current = settings.serverDebugCategories;
+  }, [settings.serverDebugCategories]);
+  const debugLogCategories = useCallback(() => debugCategories.current, []);
   const idleMs = useRef(settings.sessionIdleMinutes * 60_000);
   useEffect(() => {
     idleMs.current = settings.sessionIdleMinutes * 60_000;
@@ -54,7 +60,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
   const [startup] = useState(() => {
     const profile = autoConnectProfile(loadSettings());
     try {
-      return profile && { profile, session: createSession(profile, undefined, { timeoutMs, onUsed }) };
+      return profile && { profile, session: createSession(profile, undefined, { timeoutMs, debugLogCategories, onUsed }) };
     } catch {
       return undefined;
     }
@@ -75,7 +81,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
       const stored = loadProfile();
       const profile = stored?.baseUrl === kept.profile.baseUrl ? { ...kept.profile, preset: stored.preset } : kept.profile;
       try {
-        const resumed = createSession(profile, kept.password === undefined ? undefined : { password: kept.password }, { timeoutMs, onUsed });
+        const resumed = createSession(profile, kept.password === undefined ? undefined : { password: kept.password }, { timeoutMs, debugLogCategories, onUsed });
         setSession((current) => current ?? resumed);
         markResumableUsed();
       } catch {
@@ -85,7 +91,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [timeoutMs, onUsed]);
+  }, [timeoutMs, debugLogCategories, onUsed]);
 
   // An open connection that has not been used for the maximum idle time is closed, and its password forgotten.
   useEffect(() => {
@@ -141,7 +147,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
       presetSettings,
       resolvedPreset,
       connect(profile: ConnectionProfile, credentials: Credentials | undefined) {
-        const next = createSession(profile, credentials, { timeoutMs, onUsed });
+        const next = createSession(profile, credentials, { timeoutMs, debugLogCategories, onUsed });
         lastUsed.current = Date.now();
         session?.authentication.clearSession();
         saveProfile(profile);
@@ -166,7 +172,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
         void clearResumable();
       },
     }),
-    [session, lastProfile, presetSettings, resolvedPreset, queryClient, timeoutMs],
+    [session, lastProfile, presetSettings, resolvedPreset, queryClient, timeoutMs, debugLogCategories],
   );
 
   return (

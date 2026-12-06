@@ -17,6 +17,7 @@ import type { ResponseBody, RppHttpResponse } from "./response";
 import type { RppTransport, TransportConfig } from "./RppTransport";
 import { assertAllowed, createOriginPolicy, resolveTarget } from "./url";
 import { createClientTransactionIdGenerator } from "./transactionId";
+import { DEBUG_REQUEST_HEADER, buildDebugHeaderValue } from "./serverDebugLog";
 import { TransportError } from "../errors/TransportError";
 
 const BODILESS_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD"]);
@@ -173,6 +174,18 @@ export function createFetchTransport(config: TransportConfig): RppTransport {
     // With media type signalling the preset is also named in the Content-Type of a request without content.
     if (bodyText !== undefined || preset?.method === "media-type") {
       headers.set("Content-Type", buildContentType(preset));
+    }
+
+    // The debug log shows the server's handling of the request, so it is asked of the server only.
+    const debugCategories = typeof config.debugLogCategories === "function" ? config.debugLogCategories() : config.debugLogCategories;
+    if (debugCategories && url.origin === policy.base.origin && !headers.has(DEBUG_REQUEST_HEADER)) {
+      let debugHeader: string | undefined;
+      try {
+        debugHeader = buildDebugHeaderValue(debugCategories);
+      } catch (cause) {
+        throw new TransportError("invalid-request", cause instanceof Error ? cause.message : "Invalid debug log category", { cause });
+      }
+      if (debugHeader !== undefined) headers.set(DEBUG_REQUEST_HEADER, debugHeader);
     }
 
     snapshot.headers = redactHeaders(headers, sensitiveHeaders);

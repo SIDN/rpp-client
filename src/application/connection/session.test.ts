@@ -16,3 +16,19 @@ describe("session timeout", () => {
     await expect(session.transport.send({ method: "GET", target: "a" })).rejects.toMatchObject({ kind: "timeout" });
   });
 });
+
+describe("session debug log", () => {
+  it("asks the server for the debug log categories it is given, read afresh for each request", async () => {
+    const sent: (string | null)[] = [];
+    const fetch: typeof globalThis.fetch = async (_url, init) => {
+      sent.push(new Headers(init?.headers).get("RPP-Debug"));
+      return new Response(null, { status: 204 });
+    };
+    let categories: readonly string[] = [];
+    const session = createSession(PROFILE, undefined, { fetch, debugLogCategories: () => categories });
+    await session.transport.send({ method: "GET", target: "a" });
+    categories = ["wire"];
+    await session.transport.send({ method: "GET", target: "a" });
+    expect(sent).toEqual([null, "wire"]);
+  });
+});

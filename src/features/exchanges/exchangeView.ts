@@ -2,6 +2,7 @@ import type { ExchangeRecord } from "@/rpp/client/diagnostics";
 import type { Tone } from "@/components/ui/badge-variants";
 import { t } from "@/i18n";
 import { formatStructured, tokensText } from "@/lib/structuredText";
+import { DEBUG_LOG_HEADER, DEBUG_REQUEST_HEADER } from "@/rpp/client/serverDebugLog";
 
 export interface ExchangeSummary {
   method: string;
@@ -88,3 +89,13 @@ export function rawResponse(record: ExchangeRecord): string {
 export function rawExchange(record: ExchangeRecord): string {
   return `${rawRequest(record)}\n\n${rawResponse(record)}`;
 }
+
+/** The `RPP-Debug` value the request sent, if any. */
+export const askedFor = (record: ExchangeRecord): string | undefined => record.request.headers[DEBUG_REQUEST_HEADER.toLowerCase()];
+
+/** The encoded `RPP-Debug-Log` value of the response, if any. */
+export const logValue = (record: ExchangeRecord): string | undefined =>
+  record.outcome.kind === "response" ? record.outcome.headers[DEBUG_LOG_HEADER.toLowerCase()] : undefined;
+
+/** Whether the request asked for the server's log or the response carries one. */
+export const hasServerDebugLog = (record: ExchangeRecord): boolean => askedFor(record) !== undefined || logValue(record) !== undefined;

@@ -6,7 +6,8 @@ import { StructuredText } from "@/components/protocol/StructuredText";
 import { Callout } from "@/components/ui/callout";
 import { t } from "@/i18n";
 import type { ExchangeRecord } from "@/rpp/client/diagnostics";
-import { DEBUG_LOG_HEADER, DEBUG_REQUEST_HEADER, decodeDebugLog, type DecodedDebugLog } from "@/rpp/client/serverDebugLog";
+import { askedFor, hasServerDebugLog, logValue } from "./exchangeView";
+import { DEBUG_REQUEST_HEADER, decodeDebugLog, type DecodedDebugLog } from "@/rpp/client/serverDebugLog";
 
 type DecodeState = { value: string; result: DecodedDebugLog } | undefined;
 
@@ -31,13 +32,21 @@ function useDecodedDebugLog(value: string | undefined): DecodedDebugLog | undefi
  * asked for it or the response carries one.
  */
 export function ServerDebugLog({ record }: { record: ExchangeRecord }) {
-  const asked = record.request.headers[DEBUG_REQUEST_HEADER.toLowerCase()];
-  const value = record.outcome.kind === "response" ? record.outcome.headers[DEBUG_LOG_HEADER.toLowerCase()] : undefined;
-  const decoded = useDecodedDebugLog(value);
-  if (asked === undefined && value === undefined) return null;
-
+  if (!hasServerDebugLog(record)) return null;
   return (
     <Section id="server-debug-log" title={t("exchanges.serverDebug.title")} description={t("exchanges.serverDebug.description")}>
+      <ServerDebugLogContent record={record} />
+    </Section>
+  );
+}
+
+/** The log of one exchange, without a heading of its own. */
+export function ServerDebugLogContent({ record }: { record: ExchangeRecord }) {
+  const asked = askedFor(record);
+  const value = logValue(record);
+  const decoded = useDecodedDebugLog(value);
+  return (
+    <div className="flex flex-col gap-3">
       {asked !== undefined && (
         <p className="text-sm text-muted-foreground">
           {t("exchanges.serverDebug.asked")} <code>{DEBUG_REQUEST_HEADER}: {asked}</code>
@@ -69,7 +78,7 @@ export function ServerDebugLog({ record }: { record: ExchangeRecord }) {
           )}
         </div>
       ) : null}
-    </Section>
+    </div>
   );
 }
 

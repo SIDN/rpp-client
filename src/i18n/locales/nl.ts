@@ -1156,6 +1156,8 @@ export const nl: Messages = {
   "exchanges.detail.duration": "Duur",
   "exchanges.detail.exchange": "Uitwisseling",
   "exchanges.detail.name": "Naam",
+  "exchanges.detail.collapseValue": "Toon minder van {name}",
+  "exchanges.detail.expandValue": "Toon de hele waarde van {name}",
   "exchanges.detail.noHeaders": "Geen headers.",
   "exchanges.detail.noResponse": "Geen antwoord: {errorKind}",
   "exchanges.detail.none": "geen",

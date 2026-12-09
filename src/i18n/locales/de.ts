@@ -1156,6 +1156,8 @@ export const de: Messages = {
   "exchanges.detail.duration": "Dauer",
   "exchanges.detail.exchange": "Austausch",
   "exchanges.detail.name": "Name",
+  "exchanges.detail.collapseValue": "Weniger von {name} anzeigen",
+  "exchanges.detail.expandValue": "Gesamten Wert von {name} anzeigen",
   "exchanges.detail.noHeaders": "Keine Header.",
   "exchanges.detail.noResponse": "Keine Antwort: {errorKind}",
   "exchanges.detail.none": "keine",

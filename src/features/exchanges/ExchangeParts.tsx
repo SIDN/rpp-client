@@ -1,7 +1,28 @@
+import { useState } from "react";
 import { StructuredText } from "@/components/protocol/StructuredText";
 import { Callout } from "@/components/ui/callout";
 import { t } from "@/i18n";
 import { REDACTED } from "@/rpp/client/redaction";
+
+const SHORT_VALUE = 120;
+
+/** A long value (such as the server's debug log) shows its start; activating it shows all of it, and again shortens it. */
+function HeaderValue({ name, value }: { name: string; value: string }) {
+  const [open, setOpen] = useState(false);
+  if (value.length <= SHORT_VALUE) return <>{value}</>;
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-label={t(open ? "exchanges.detail.collapseValue" : "exchanges.detail.expandValue", { name })}
+      title={t(open ? "exchanges.detail.collapseValue" : "exchanges.detail.expandValue", { name })}
+      onClick={() => setOpen(!open)}
+      className="w-full cursor-pointer text-left font-mono break-all hover:underline"
+    >
+      {open ? value : `${value.slice(0, SHORT_VALUE)}…`}
+    </button>
+  );
+}
 
 export function HeadersTable({ label, headers }: { label: string; headers: Record<string, string> }) {
   const entries = Object.entries(headers);
@@ -22,7 +43,7 @@ export function HeadersTable({ label, headers }: { label: string; headers: Recor
               {name}
             </th>
             <td className="py-1.5 font-mono text-xs break-all">
-              {value === REDACTED ? <span className="italic text-muted-foreground">{value}</span> : value}
+              {value === REDACTED ? <span className="italic text-muted-foreground">{value}</span> : <HeaderValue name={name} value={value} />}
             </td>
           </tr>
         ))}

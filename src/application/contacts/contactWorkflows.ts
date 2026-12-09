@@ -1,3 +1,4 @@
+import { statusMembersOf, type StatusEntryInput } from "@/rpp/core/status/createStatus";
 import { type ObjectUpdate, fullUpdateOptions } from "@/application/updates/objectUpdate";
 import type { Availability, Contact, ContactCreate, ContactUpdate, TransferProcess } from "@/rpp/core/types/objects";
 import { t } from "@/i18n";
@@ -22,15 +23,19 @@ export interface CreateContactInput {
   authInfo?: string;
   /** Where the registry keeps the name, organisation and address; default the Card and its localization. */
   mode?: PostalMode;
+  /** Statuses to set at creation (label, reason, due), as typed in a form; blank rows are dropped. */
+  statuses?: readonly StatusEntryInput[];
   /** Members of `contact.create` the client has no fields for, such as those of an extension (json §7). */
   extensionMembers?: ExtensionMembers;
 }
 
 export function createBody(input: CreateContactInput): ContactCreate {
+  const status = statusMembersOf("contact", input.statuses ?? []);
   return withExtensionMembers<ContactCreate>(
     {
       "@type": "contact",
       id: parseContactId(input.id),
+      ...(status && { status }),
       contactInfo: cardOf(input.data, input.mode),
       ...(input.authInfo && { authInfo: { "@type": "authInfo", method: "authinfo", authdata: input.authInfo } }),
     },

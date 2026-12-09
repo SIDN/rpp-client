@@ -63,12 +63,15 @@ const answer = (body: unknown, init: { status?: number; code?: string; type?: st
     headers: { ...(body === undefined ? {} : { "Content-Type": init.type ?? "application/rpp+json" }), "RPP-Code": init.code ?? "01000", "RPP-Svtrid": "S-7" },
   });
 
-function renderPage(responder: Responder, discovery: DiscoveryState = discoveryWith(["domainName"]), entry = "/", settings: AppSettings = DEFAULT_SETTINGS) {
+function renderPage(responder: Responder, discovery: DiscoveryState = discoveryWith(["domainName"]), entry = "/", settings: AppSettings = DEFAULT_SETTINGS, schema?: unknown) {
   const calls: { method: string; path: string; headers: Headers; body: unknown }[] = [];
   const session = createSession(PROFILE, undefined, {
     fetch: async (input, init) => {
       const url = input as URL;
       // The Preset Schema, which screens read for the members they have no fields for, is not one of the calls tested here.
+      if (url.pathname.includes("/presets/") && schema !== undefined) {
+        return new Response(JSON.stringify(schema), { status: 200, headers: { "Content-Type": "application/schema+json", "RPP-Code": "01000" } });
+      }
       if (url.pathname.includes("/presets/")) return new Response(null, { status: 404, headers: { "RPP-Code": "02001" } });
       const request = {
         method: init?.method ?? "GET",
@@ -281,6 +284,48 @@ describe("check and register", () => {
     await waitFor(() => expect(panel().getByText("Not available")).toBeInTheDocument());
     expect(panel().getByText("In use")).toBeInTheDocument();
     expect(panel().queryByRole("button", { name: "Register this name" })).toBeNull();
+  });
+
+  describe("statuses at registration", () => {
+    const SCHEMA = {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      "rpp:preset": { id: "p", version: "1.0" },
+      $defs: {
+        "domainName.create": { type: "object", properties: { name: { type: "string" }, status: { type: "array", items: { $ref: "#/$defs/domainStatus.create" } } } },
+        "domainStatus.create": { type: "object", properties: { label: { type: "string" }, reason: { type: "string" }, due: { type: "string" } } },
+      },
+    };
+
+    it("sends the statuses entered and shows a server refusal at the row, keeping the values", async () => {
+      const { calls } = renderPage(
+        () =>
+          answer(
+            { type: "urn:ietf:params:rpp:error", title: "Invalid", status: 400, errors: [{ type: "urn:ietf:params:rpp:error", result: "02005", paths: ["$.status[0].due"], reason: "Due is not supported" }] },
+            { status: 400, code: "02005", type: "application/problem+json" },
+          ),
+        discoveryWith(["domainName"]),
+        "/",
+        DEFAULT_SETTINGS,
+        SCHEMA,
+      );
+      openTab("Register");
+      typeName("example.test");
+      fireEvent.click(await panel().findByRole("button", { name: "Add status" }));
+      fireEvent.change(panel().getByLabelText("Status"), { target: { value: "clientHold" } });
+      fireEvent.change(panel().getByLabelText("Reason"), { target: { value: "dispute" } });
+      fireEvent.click(panel().getByRole("button", { name: "Register domain" }));
+      const row = await panel().findByRole("group", { name: "Status 1" });
+      await waitFor(() => expect(within(row).getByText("Due is not supported")).toBeInTheDocument());
+      expect(calls[0]?.body).toMatchObject({ status: [{ "@type": "domainStatus", label: "clientHold", reason: "dispute" }] });
+      expect(panel().getByLabelText("Reason")).toHaveValue("dispute");
+    });
+
+    it("offers no editor when the schema has no status on create", async () => {
+      renderPage(() => answer(DOMAIN, { status: 201 }));
+      openTab("Register");
+      expect(await panel().findByText(/cannot be offered/)).toBeInTheDocument();
+      expect(panel().queryByRole("button", { name: "Add status" })).toBeNull();
+    });
   });
 
   it("registers with what was entered", async () => {

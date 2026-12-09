@@ -248,6 +248,13 @@ describe("check and create", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it("says statuses are not accepted when contact.create has no status", async () => {
+    renderPage(() => answer(CONTACT, { status: 201 }));
+    await openForm("Create");
+    expect(await panel().findByText(/does not accept statuses/)).toBeInTheDocument();
+    expect(panel().queryByRole("button", { name: "Add status" })).toBeNull();
+  });
+
   it("clones a contact to the Create tab with its details and no identifier", async () => {
     renderPage(() => answer(CONTACT), discoveryWith(["contact"]), "none", "/contacts?tab=info&name=FO-1&run=1");
     await panel().findByText("Found FO-1");

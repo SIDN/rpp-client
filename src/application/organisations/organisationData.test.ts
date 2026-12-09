@@ -265,3 +265,10 @@ describe("describeOrganisationOperation", () => {
     ]);
   });
 });
+
+describe("create body statuses", () => {
+  it("sends the statuses as entered, replacing the plain locks", () => {
+    const body = createBody({ id: "org-1", data: { ...EMPTY_ORGANISATION, roles: [{ name: "registrar", roleId: "", linkProhibited: false }] }, statuses: [{ label: "hold", reason: "review", due: "" }] });
+    expect(body.status).toEqual([{ "@type": "organisationStatus", label: "hold", reason: "review" }]);
+  });
+});

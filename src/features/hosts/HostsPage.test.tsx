@@ -61,12 +61,15 @@ const answer = (body: unknown, init: { status?: number; code?: string } = {}) =>
     headers: { ...(body === undefined ? {} : { "Content-Type": "application/rpp+json" }), "RPP-Code": init.code ?? "01000", "RPP-Svtrid": "S-7" },
   });
 
-function renderPage(responder: Responder, discovery: DiscoveryState = discoveryWith(["host"]), entry = "/") {
+function renderPage(responder: Responder, discovery: DiscoveryState = discoveryWith(["host"]), entry = "/", schema?: unknown) {
   const calls: { method: string; path: string; body: unknown }[] = [];
   const session = createSession(PROFILE, undefined, {
     fetch: async (input, init) => {
       const url = input as URL;
       // The Preset Schema, which screens read for the members they have no fields for, is not one of the calls tested here.
+      if (url.pathname.includes("/presets/") && schema !== undefined) {
+        return new Response(JSON.stringify(schema), { status: 200, headers: { "Content-Type": "application/schema+json", "RPP-Code": "01000" } });
+      }
       if (url.pathname.includes("/presets/")) return new Response(null, { status: 404, headers: { "RPP-Code": "02001" } });
       const request = {
         method: init?.method ?? "GET",
@@ -183,6 +186,32 @@ describe("check and create", () => {
     expect(panel().getByLabelText("Host name")).toHaveValue("");
     expect(panel().getByLabelText("IP address 1")).toHaveValue("192.0.2.1");
     expect(panel().getByLabelText("IP address 2")).toHaveValue("2001:db8::1");
+  });
+
+  it("sends the statuses entered when the schema's create view has status, and a note when it has not", async () => {
+    const schema = {
+  $schema: "https://json-schema.org/draft/2020-12/schema",
+  "rpp:preset": { id: "p", version: "1.0" },
+  $defs: {
+    "host.create": { type: "object", properties: { status: { type: "array", items: { $ref: "#/$defs/hostStatus.create" } } } },
+    "hostStatus.create": { type: "object", properties: { label: { type: "string" }, reason: { type: "string" }, due: { type: "string" } } },
+  },
+};
+    const { calls } = renderPage(() => answer(HOST, { status: 201 }), discoveryWith(["host"]), "/", schema);
+    openTab("Create");
+    typeName("ns1.example.test");
+    fireEvent.click(await panel().findByRole("button", { name: "Add status" }));
+    fireEvent.change(panel().getByLabelText("Status"), { target: { value: "clientDeleteProhibited" } });
+    fireEvent.change(panel().getByLabelText("Reason"), { target: { value: "keep" } });
+    press("Create host");
+    await waitFor(() => expect(panel().getByText("Created ns1.example.test")).toBeInTheDocument());
+    expect(calls[0]?.body).toMatchObject({ status: [{ "@type": "hostStatus", label: "clientDeleteProhibited", reason: "keep" }] });
+  });
+
+  it("offers no status editor when the schema cannot be read", async () => {
+    renderPage(() => answer(HOST, { status: 201 }));
+    openTab("Create");
+    expect(await panel().findByText(/cannot be offered/)).toBeInTheDocument();
   });
 
   it("creates a host with its ns record and a record for each address", async () => {

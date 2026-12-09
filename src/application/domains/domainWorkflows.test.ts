@@ -75,6 +75,9 @@ describe("check and lookup", () => {
 describe("register", () => {
   it("sends what was entered and nothing else", () => {
     expect(registerBody({ name: "example.test" })).toEqual({ "@type": "domainName", name: "example.test" });
+    expect(
+      registerBody({ name: "example.test", statuses: [{ label: "clientHold", reason: "dispute", due: "2030-01-02T03:04" }, { label: "", reason: "", due: "" }] }).status,
+    ).toEqual([{ "@type": "domainStatus", label: "clientHold", reason: "dispute", due: new Date("2030-01-02T03:04").toISOString() }]);
     expect(registerBody({ name: "example.test", extensionMembers: { properties: { class: "premium" } } })).toEqual({
       "@type": "domainName",
       name: "example.test",

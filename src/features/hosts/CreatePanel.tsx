@@ -18,16 +18,17 @@ import {
   type ExtensionFormValues,
   type ExtensionObjectFieldGroup,
 } from "@/rpp/extensions/extensionObjectFields";
+import { CreateStatusFields, type StatusFormValues } from "../shared/CreateStatusFields";
 import { ExtensionFields, ExtensionFieldsStatus } from "../shared/ExtensionFields";
 import { usePresetObjectExtensionFields } from "../shared/usePresetObjectExtensionFields";
 import { useHandledMembers, useOtherMembers } from "../dynamic/OtherMembers";
 
 /** The members of `host.create` the fields of this screen fill in. */
-const HANDLED_MEMBERS = ["hostName", "dns"] as const;
+const HANDLED_MEMBERS = ["hostName", "dns", "status"] as const;
 
-type CreateValues = AddressValues & ExtensionFormValues;
+type CreateValues = AddressValues & ExtensionFormValues & StatusFormValues;
 
-const EMPTY: CreateValues = { addresses: [], ...extensionFormValuesOf({}, []) };
+const EMPTY: CreateValues = { addresses: [], statuses: [], ...extensionFormValuesOf({}, []) };
 
 export type CreateClone = CloneSource<AddressValues>;
 
@@ -106,6 +107,7 @@ function CreateForm({
     create.start({
       name,
       addresses: values.addresses.map((entry) => entry.value),
+      statuses: values.statuses,
       ...(Object.keys(extensionMembers).length > 0 && { extensionMembers }),
     });
   });
@@ -122,6 +124,7 @@ function CreateForm({
             )}
             <NameField name={name} onNameChange={onNameChange} />
             <AddressFields hint={t("hosts.create.addressesHint")} />
+            <CreateStatusFields object="host" failure={create.failure} />
             {other.section}
             <ExtensionFieldsStatus status={extensionStatus} note={extensionNote} />
             <ExtensionFields groups={extensionGroups} disabled={form.getValues("extensionDisabled")} current={{}} />

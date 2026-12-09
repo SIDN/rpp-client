@@ -1,4 +1,5 @@
 import { SAVED_SEARCH_LIMIT } from "@/application/search/savedSearches";
+import { categoriesOf, choiceOf, parseCategories, type DebugLogChoice } from "@/application/developer/serverDebugLog";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useSettings } from "@/app/settings-context";
@@ -172,6 +173,8 @@ export function ClientPage() {
         </div>
       </Section>
 
+      <ServerDebugLogSection />
+
       <Section id="display" title={t("client.display.title")}>
         <div className="flex max-w-xl flex-col gap-6">
           <Field label={t("client.language.label")} hint={t("client.language.hint")}>
@@ -241,5 +244,63 @@ export function ClientPage() {
         </div>
       </Section>
     </>
+  );
+}
+
+/** Asking the server for the log of each request (`RPP-Debug`); a feature of the proxy server, not of RPP. */
+function ServerDebugLogSection() {
+  const { settings, update } = useSettings();
+  const [choice, setChoice] = useState<DebugLogChoice>(() => choiceOf(settings.serverDebugCategories));
+  const [custom, setCustom] = useState(() => (choiceOf(settings.serverDebugCategories) === "custom" ? settings.serverDebugCategories.join(", ") : ""));
+  const parsed = parseCategories(custom);
+  const customError = parsed.ok ? undefined : t("client.serverDebug.customInvalid", { categories: parsed.invalid.join(" ") });
+
+  return (
+    <Section id="server-debug-log" title={t("client.serverDebug.title")} description={t("client.serverDebug.description")}>
+      <div className="flex max-w-xl flex-col gap-6">
+        <Field label={t("client.serverDebug.label")} hint={t("client.serverDebug.hint")}>
+          {(control) => (
+            <Select
+              {...control}
+              value={choice}
+              onChange={(event) => {
+                const next = event.target.value as DebugLogChoice;
+                setChoice(next);
+                if (next !== "custom") update({ serverDebugCategories: categoriesOf(next) });
+                else if (parsed.ok) update({ serverDebugCategories: parsed.categories });
+              }}
+            >
+              <option value="off">{t("client.serverDebug.off")}</option>
+              <option value="wire">{t("client.serverDebug.wire")}</option>
+              <option value="proxy">{t("client.serverDebug.proxy")}</option>
+              <option value="custom">{t("client.serverDebug.custom")}</option>
+            </Select>
+          )}
+        </Field>
+        {choice === "custom" && (
+          <Field label={t("client.serverDebug.customLabel")} hint={t("client.serverDebug.customHint")} error={customError}>
+            {(control) => (
+              <Input
+                {...control}
+                spellCheck={false}
+                autoComplete="off"
+                placeholder="wire, proxy"
+                value={custom}
+                onChange={(event) => {
+                  setCustom(event.target.value);
+                  const next = parseCategories(event.target.value);
+                  if (next.ok) update({ serverDebugCategories: next.categories });
+                }}
+              />
+            )}
+          </Field>
+        )}
+        {settings.serverDebugCategories.length > 0 && (
+          <Callout tone="warning" title={t("client.serverDebug.warningTitle")}>
+            {t("client.serverDebug.warning")}
+          </Callout>
+        )}
+      </div>
+    </Section>
   );
 }

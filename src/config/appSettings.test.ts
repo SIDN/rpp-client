@@ -29,6 +29,14 @@ describe("app settings", () => {
     expect(loaded).toEqual({ ...DEFAULT_SETTINGS, synthesizeData: false });
   });
 
+  it("asks the server for no debug log unless told otherwise, and keeps only token categories", () => {
+    expect(DEFAULT_SETTINGS.serverDebugCategories).toEqual([]);
+    expect(loadSettings(storageWith(JSON.stringify({ serverDebugCategories: ["wire", "proxy"] }))).serverDebugCategories).toEqual(["wire", "proxy"]);
+    for (const bad of ["wire", ["wire proxy"], [1], ["wire", ""]]) {
+      expect(loadSettings(storageWith(JSON.stringify({ serverDebugCategories: bad }))).serverDebugCategories).toEqual([]);
+    }
+  });
+
   it("waits 5 seconds for a request unless told otherwise, and takes whole seconds from 1 to 300", () => {
     expect(DEFAULT_SETTINGS.requestTimeoutSeconds).toBe(5);
     expect(loadSettings(storageWith(JSON.stringify({ requestTimeoutSeconds: 20 }))).requestTimeoutSeconds).toBe(20);

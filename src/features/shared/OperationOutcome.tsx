@@ -9,6 +9,7 @@ import { Callout } from "@/components/ui/callout";
 import type { ResponseMeta } from "@/rpp/operations/types";
 import type { Operation } from "./useOperation";
 import { t } from "@/i18n";
+import { OperationExchanges } from "@/features/exchanges/OperationExchanges";
 
 function Meta({ meta, exchangeIds }: { meta: ResponseMeta; exchangeIds: readonly string[] }) {
   const invalid = meta.validation.response?.status === "invalid" ? meta.validation.response : undefined;
@@ -114,6 +115,7 @@ export function OperationOutcome<Variables, Data>({
           {result.data !== undefined && children?.(result.data)}
         </>
       )}
+      {!pending && <OperationExchanges ids={exchangeIds} />}
     </div>
   );
 }

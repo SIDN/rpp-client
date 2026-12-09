@@ -1,3 +1,5 @@
+import type { RppFailure } from "@/rpp/errors/RppError";
+import type { StatusFormValues } from "../shared/CreateStatusFields";
 import { t } from "@/i18n";
 import { useState, type ReactNode } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
@@ -258,18 +260,18 @@ export function OrganisationEditForm({ organisation, pending, onSave, onCancel }
   );
 }
 
-interface CreateValues extends OrganisationValues {
+interface CreateValues extends OrganisationValues, StatusFormValues {
   id: string;
 }
 
 /** A new organisation, under the current one unless another parent is typed; its identifier cannot be changed later. */
-export function OrganisationCreateForm({ parentId, existing, pending, onCreate, onCancel }: { parentId: string; existing: readonly string[]; pending: boolean; onCreate(input: CreateOrganisationInput): void; onCancel(): void }) {
-  const form = useForm<CreateValues>({ defaultValues: { id: "", ...toValues({ ...EMPTY_ORGANISATION, parent: parentId }) } });
+export function OrganisationCreateForm({ parentId, existing, pending, failure, onCreate, onCancel }: { parentId: string; existing: readonly string[]; pending: boolean; failure?: RppFailure; onCreate(input: CreateOrganisationInput): void; onCancel(): void }) {
+  const form = useForm<CreateValues>({ defaultValues: { id: "", statuses: [], ...toValues({ ...EMPTY_ORGANISATION, parent: parentId }) } });
   const error = form.formState.errors.id?.message;
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(({ id, ...values }) => onCreate({ id: id.trim(), data: toData(values) }))} noValidate className="flex max-w-xl flex-col gap-8">
+      <form onSubmit={form.handleSubmit(({ id, statuses, ...values }) => onCreate({ id: id.trim(), data: toData(values), statuses }))} noValidate className="flex max-w-xl flex-col gap-8">
         <Field label={t("organisations.field.organisationId")} hint={t("organisations.create.idHint")} error={error}>
           {(control) => (
             <Input
@@ -289,7 +291,7 @@ export function OrganisationCreateForm({ parentId, existing, pending, onCreate, 
             />
           )}
         </Field>
-        <OrganisationFields />
+        <OrganisationFields statuses="create" failure={failure} />
         <Callout tone="info" title={t("organisations.create.usersAfterwardTitle")}>
           {t("organisations.create.usersAfterwardDescription")}
         </Callout>

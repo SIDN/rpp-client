@@ -6,8 +6,8 @@ import type { DiscoveryState } from "@/rpp/discovery/capability-types";
 import { OrganisationsPage } from "./OrganisationsPage";
 import { ORGANISATION, PROFILE, USER_PROFILE, type Call, type Responder, answer, deleted, discoveryWith, renderPage as render } from "./testSupport";
 
-const renderPage = (responder: Responder, options: { discovery?: DiscoveryState; entry?: string; profile?: ConnectionProfile; synthesize?: boolean } = {}) =>
-  render(<OrganisationsPage />, responder, options.discovery, options.entry ?? "/organisations", options.profile ?? USER_PROFILE, options.synthesize ?? false);
+const renderPage = (responder: Responder, options: { discovery?: DiscoveryState; entry?: string; profile?: ConnectionProfile; synthesize?: boolean; schema?: unknown } = {}) =>
+  render(<OrganisationsPage />, responder, options.discovery, options.entry ?? "/organisations", options.profile ?? USER_PROFILE, options.synthesize ?? false, options.schema);
 
 /** Two children of ORG-1, the organisation of the logged-in user. */
 const child = (id: string, users: string[] = []) => ({
@@ -195,6 +195,28 @@ describe("child organisations on the server", () => {
       },
     });
     expect(ids(await table())).toEqual(["ORG-2", "ORG-3", "ORG-4"]);
+  });
+
+  it("sends the statuses entered when organisation.create has status", async () => {
+    const schema = {
+  $schema: "https://json-schema.org/draft/2020-12/schema",
+  "rpp:preset": { id: "p", version: "1.0" },
+  $defs: {
+    "organisation.create": { type: "object", properties: { status: { type: "array", items: { $ref: "#/$defs/organisationStatus.create" } } } },
+    "organisationStatus.create": { type: "object", properties: { label: { type: "string" }, reason: { type: "string" }, due: { type: "string" } } },
+  },
+};
+    const { calls } = renderPage((request) => (request.method === "POST" ? answer(child("ORG-4"), { status: 201 }) : serverWith()(request)), { schema });
+    await table();
+    click("Add organisation");
+    fill("Organisation identifier", "ORG-4");
+    fill("Role 1", "reseller");
+    click(await screen.findByRole("button", { name: "Add status" }).then(() => "Add status"));
+    fill("Status", "hold");
+    fill("Reason", "review");
+    click("Create organisation");
+    await waitFor(() => expect(panel().getByText("Created ORG-4")).toBeInTheDocument());
+    expect(calls.at(-1)?.body).toMatchObject({ status: [{ "@type": "organisationStatus", label: "hold", reason: "review" }] });
   });
 
   it("flags what is missing or listed already before sending a new organisation", async () => {

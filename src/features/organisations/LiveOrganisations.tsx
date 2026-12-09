@@ -150,7 +150,7 @@ export function LiveOrganisations({ parentId, initial }: { parentId: string; ini
         <OrganisationPanel selection={selection} parentId={parentId} onClose={() => choose(undefined)}>
           {selection.mode === "create" && (
             <>
-              <OrganisationCreateForm parentId={parentId} existing={ids} pending={create.pending} onCreate={(input) => create.start(input)} onCancel={() => choose(undefined)} />
+              <OrganisationCreateForm parentId={parentId} existing={ids} pending={create.pending} failure={create.failure} onCreate={(input) => create.start(input)} onCancel={() => choose(undefined)} />
               <OperationOutcome among={[read, change, create, remove]} operation={create} success={t("organisations.outcome.created", { name: create.variables?.id ?? "" })} />
             </>
           )}

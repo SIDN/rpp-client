@@ -1,3 +1,4 @@
+import { statusMembersOf, type StatusEntryInput } from "@/rpp/core/status/createStatus";
 import { t } from "@/i18n";
 import { STATUS_VOCABULARIES } from "@/rpp/core/status/statuses";
 import { isJsonObject } from "@/rpp/core/types/json";
@@ -148,14 +149,21 @@ const contactEntry = (link: ContactLinkData) => ({ label: link.label, object: { 
 export interface CreateOrganisationInput {
   id: string;
   data: OrganisationData;
+  /** Statuses to set at creation (label, reason, due), as typed in a form; they replace the plain locks of `data`. */
+  statuses?: readonly StatusEntryInput[];
 }
 
 export function createBody(input: CreateOrganisationInput): OrganisationCreate {
   const data = cleanOrganisation(input.data);
+  const status = input.statuses
+    ? statusMembersOf("organisation", input.statuses)
+    : data.clientStatuses.length > 0
+      ? data.clientStatuses.map((label) => ({ "@type": "organisationStatus" as const, label }))
+      : undefined;
   return {
     "@type": "organisation",
     id: parseOrganisationId(input.id),
-    ...(data.clientStatuses.length > 0 && { status: data.clientStatuses.map((label) => ({ "@type": "organisationStatus" as const, label })) }),
+    ...(status && { status }),
     roles: Object.fromEntries(data.roles.map((role) => [role.name, roleBody(role)])),
     ...(data.parent && { parent: { "@type": "organisation" as const, id: data.parent } }),
     ...(hasCardData(data.card) && { contactInfo: cardOf(data.card) }),

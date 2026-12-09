@@ -1,3 +1,4 @@
+import { statusMembersOf, type StatusEntryInput } from "@/rpp/core/status/createStatus";
 import { type ObjectUpdate, fullUpdateOptions } from "@/application/updates/objectUpdate";
 import { withExtensionMembers, type ExtensionMembers } from "@/application/extensions/extensionMembers";
 import { t } from "@/i18n";
@@ -109,6 +110,8 @@ export interface RegisterInput {
   authInfo?: string;
   /** The labels `contacts` may have; default `CONTACT_ROLES`. An active extension can define others. */
   contactRoles?: readonly string[];
+  /** Statuses to set at registration (label, reason, due), as typed in a form; blank rows are dropped. */
+  statuses?: readonly StatusEntryInput[];
   /** Members active extensions add to the domain (json §7), such as SIDN properties or DENIC RRI request contacts. */
   extensionMembers?: ExtensionMembers;
 }
@@ -172,10 +175,12 @@ export function registerBody(input: RegisterInput): DomainNameCreate {
     );
   }
   const dns = dnsDataOf(ref.name, input.dnssec, records);
+  const status = statusMembersOf("domainName", input.statuses ?? []);
   return withExtensionMembers<DomainNameCreate>({
     "@type": "domainName",
     name: ref.name,
     ...(dns && { dns }),
+    ...(status && { status }),
     ...(ref.unicode !== undefined && { uName: ref.unicode.normalize("NFC"), lgr: input.lgr }),
     ...(input.registrant && { registrant: { "@type": "contact", id: input.registrant } }),
     ...(contacts && { contacts: contacts.map(({ label, id }) => ({ label, object: { "@type": "contact", id } })) }),

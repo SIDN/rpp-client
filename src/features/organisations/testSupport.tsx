@@ -72,12 +72,15 @@ export const answer = (body: unknown, init: { status?: number; code?: string } =
     headers: { "Content-Type": "application/rpp+json", "RPP-Code": init.code ?? "01000", "RPP-Svtrid": "S-7" },
   });
 
-export function renderPage(page: ReactElement, responder: Responder, discovery: DiscoveryState = discoveryWith(["organisation", "user"]), entry = "/", profile: ConnectionProfile = PROFILE, synthesize = false) {
+export function renderPage(page: ReactElement, responder: Responder, discovery: DiscoveryState = discoveryWith(["organisation", "user"]), entry = "/", profile: ConnectionProfile = PROFILE, synthesize = false, schema?: unknown) {
   const calls: Call[] = [];
   const session = createSession(profile, profile.auth.type === "basic" ? { password: "secret" } : undefined, {
     fetch: async (input, init) => {
       const url = input as URL;
       // The Preset Schema, which the details read for the members they do not model, is not one of the calls tested here.
+      if (url.pathname.includes("/presets/") && schema !== undefined) {
+        return new Response(JSON.stringify(schema), { status: 200, headers: { "Content-Type": "application/schema+json", "RPP-Code": "01000" } });
+      }
       if (url.pathname.includes("/presets/")) return new Response(null, { status: 404, headers: { "RPP-Code": "02001" } });
       const request = {
         method: init?.method ?? "GET",

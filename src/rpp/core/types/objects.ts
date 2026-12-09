@@ -273,7 +273,7 @@ export type DomainNameUpdate = RppObject<
 
 export type HostCreate = RppObject<
   "host",
-  { hostName: string; status?: RppObject<"hostStatus", { label: string; reason?: string }>[]; dns?: DnsData }
+  { hostName: string; status?: RppObject<"hostStatus", { label: string; reason?: string; due?: Timestamp }>[]; dns?: DnsData }
 >;
 export type HostUpdate = HostCreate;
 
@@ -281,7 +281,7 @@ export type ContactCreate = RppObject<
   "contact",
   {
     id: Identifier;
-    status?: RppObject<"contactStatus", { label: string; reason?: string }>[];
+    status?: RppObject<"contactStatus", { label: string; reason?: string; due?: Timestamp }>[];
     contactInfo: Record<string, unknown>;
     disclose?: RppObject<"disclose">;
     authInfo?: AuthInfo;
@@ -290,7 +290,7 @@ export type ContactCreate = RppObject<
 export type ContactUpdate = RppObject<
   "contact",
   {
-    status?: RppObject<"contactStatus", { label: string; reason?: string }>[];
+    status?: RppObject<"contactStatus", { label: string; reason?: string; due?: Timestamp }>[];
     contactInfo: Record<string, unknown>;
     disclose?: RppObject<"disclose">;
   }
@@ -300,7 +300,7 @@ export type OrganisationCreate = RppObject<
   "organisation",
   {
     id: Identifier;
-    status?: RppObject<"organisationStatus", { label: string; reason?: string }>[];
+    status?: RppObject<"organisationStatus", { label: string; reason?: string; due?: Timestamp }>[];
     roles: Record<string, unknown>;
     parent?: OrganisationReference;
     contactInfo?: Record<string, unknown>;
@@ -311,7 +311,7 @@ export type OrganisationCreate = RppObject<
 export type OrganisationUpdate = RppObject<
   "organisation",
   {
-    status?: RppObject<"organisationStatus", { label: string; reason?: string }>[];
+    status?: RppObject<"organisationStatus", { label: string; reason?: string; due?: Timestamp }>[];
     roles: Record<string, unknown>;
     parent?: OrganisationReference;
     contactInfo?: Record<string, unknown>;

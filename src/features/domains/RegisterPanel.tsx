@@ -29,6 +29,7 @@ import {
   type ExtensionFormValues,
   type ExtensionObjectFieldGroup,
 } from "@/rpp/extensions/extensionObjectFields";
+import { CreateStatusFields, type StatusFormValues } from "../shared/CreateStatusFields";
 import { ExtensionFields, ExtensionFieldsStatus } from "../shared/ExtensionFields";
 import { usePresetObjectExtensionFields } from "../shared/usePresetObjectExtensionFields";
 import { rriDomainMembers } from "@/application/extensions/denicRri/rriDomain";
@@ -38,9 +39,9 @@ import { useDomainExtensions } from "./useDomainExtensions";
 import { useHandledMembers, useOtherMembers } from "../dynamic/OtherMembers";
 
 /** The members of `domainName.create` the fields of this screen fill in. */
-const HANDLED_MEMBERS = ["name", "uName", "lgr", "dns", "registrant", "contacts", "nameservers", "authInfo", "processes"] as const;
+const HANDLED_MEMBERS = ["name", "uName", "lgr", "dns", "registrant", "contacts", "nameservers", "authInfo", "processes", "status"] as const;
 
-interface RegisterValues extends PeriodValues, DomainDataValues, DnssecValues, DnsRecordValues, RequestContactValues, ExtensionFormValues {
+interface RegisterValues extends PeriodValues, DomainDataValues, DnssecValues, DnsRecordValues, RequestContactValues, ExtensionFormValues, StatusFormValues {
   authInfo: string;
   uName: string;
   lgr: string;
@@ -57,6 +58,7 @@ const DEFAULTS: RegisterValues = {
   authInfo: "",
   uName: "",
   lgr: "",
+  statuses: [],
   ...DNSSEC_DEFAULTS,
   ...DNS_RECORD_DEFAULTS,
   ...REQUEST_CONTACT_DEFAULTS,
@@ -163,6 +165,7 @@ function RegisterForm({
       dnssec: dnssecOf(values),
       records: recordInputsOf(values.dnsRecords),
       ...domainDataOf(values),
+      statuses: values.statuses,
       contactRoles: extensions.contactRoles,
       ...(Object.keys(extensionMembers).length > 0 && { extensionMembers }),
     });
@@ -210,6 +213,7 @@ function RegisterForm({
             <Field label={t("domains.register.transferPassword")} hint={t("domains.register.transferPasswordHint")}>
               {(control) => <TransferCodeInput name="authInfo" control={control} />}
             </Field>
+            <CreateStatusFields object="domainName" failure={register.failure} />
             {other.section}
             <ExtensionFieldsStatus status={extensionStatus} note={extensionNote} />
             <ExtensionFields groups={extensionGroups} disabled={form.getValues("extensionDisabled")} current={{}} />

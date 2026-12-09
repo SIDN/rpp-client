@@ -81,6 +81,10 @@ describe("check, lookup and create", () => {
   });
 
   it("creates a host without addresses with its ns record alone, and refuses what is not an address", () => {
+    expect(createBody({ name: "ns1.example.net", statuses: [{ label: "clientDeleteProhibited", reason: "keep", due: "" }] }).status).toEqual([
+      { "@type": "hostStatus", label: "clientDeleteProhibited", reason: "keep" },
+    ]);
+    expect(createBody({ name: "ns1.example.net" }).status).toBeUndefined();
     expect(createBody({ name: "ns1.example.net" }).dns?.records).toEqual([{ "@type": "dnsRecord", name: "@", type: "ns", rdata: { nsdname: "ns1.example.net." } }]);
     expect(() => createBody({ name: "ns1.example.test", addresses: ["not an address"] })).toThrow(RppError);
   });

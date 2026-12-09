@@ -1,3 +1,5 @@
+import type { RppFailure } from "@/rpp/errors/RppError";
+import { CreateStatusFields } from "../shared/CreateStatusFields";
 import { Plus, X } from "lucide-react";
 import { t } from "@/i18n";
 import { useId } from "react";
@@ -147,7 +149,7 @@ function Contacts() {
 }
 
 /** The members of an organisation a registrar fills in; the form it sits in holds `OrganisationValues`. */
-export function OrganisationFields() {
+export function OrganisationFields({ statuses = "locks", failure }: { statuses?: "locks" | "create"; failure?: RppFailure } = {}) {
   const { register } = useFormContext<OrganisationValues>();
   return (
     <div className="flex flex-col gap-8">
@@ -157,6 +159,9 @@ export function OrganisationFields() {
       </Field>
       <CardFields legend={t("organisations.fields.contactInformation")} nameLabel={t("organisations.fields.name")} />
       <Contacts />
+      {statuses === "create" ? (
+        <CreateStatusFields object="organisation" failure={failure} />
+      ) : (
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 text-sm font-medium">{t("organisations.fields.locksSetByYou")}</legend>
         {ORGANISATION_CLIENT_STATUSES.map((label) => (
@@ -164,6 +169,7 @@ export function OrganisationFields() {
         ))}
         <p className="text-sm text-muted-foreground">{t("organisations.fields.registryStatusesHint")}</p>
       </fieldset>
+      )}
     </div>
   );
 }

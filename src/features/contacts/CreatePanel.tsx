@@ -22,16 +22,17 @@ import {
   type ExtensionFormValues,
   type ExtensionObjectFieldGroup,
 } from "@/rpp/extensions/extensionObjectFields";
+import { CreateStatusFields, type StatusFormValues } from "../shared/CreateStatusFields";
 import { ExtensionFields, ExtensionFieldsStatus } from "../shared/ExtensionFields";
 import { usePresetObjectExtensionFields } from "../shared/usePresetObjectExtensionFields";
 import { useHandledMembers, useOtherMembers } from "../dynamic/OtherMembers";
 
 /** The members of `contact.create` the fields of this screen fill in. */
-const HANDLED_MEMBERS = ["id", "contactInfo", "authInfo"] as const;
+const HANDLED_MEMBERS = ["id", "contactInfo", "authInfo", "status"] as const;
 
-type CreateValues = ContactValues & ExtensionFormValues & { authInfo: string };
+type CreateValues = ContactValues & ExtensionFormValues & StatusFormValues & { authInfo: string };
 
-const EMPTY: CreateValues = { ...EMPTY_VALUES, authInfo: "", ...extensionFormValuesOf({}, []) };
+const EMPTY: CreateValues = { ...EMPTY_VALUES, authInfo: "", statuses: [], ...extensionFormValuesOf({}, []) };
 
 export type CreateClone = CloneSource<ContactValues>;
 
@@ -121,6 +122,7 @@ function CreateForm({
       data: toData(values),
       authInfo: shape.authInfo ? values.authInfo || undefined : undefined,
       mode: shape.mode,
+      statuses: values.statuses,
       ...(Object.keys(extensionMembers).length > 0 && { extensionMembers }),
     });
   });
@@ -143,6 +145,7 @@ function CreateForm({
                 {(control) => <TransferCodeInput name="authInfo" control={control} />}
               </Field>
             )}
+            <CreateStatusFields object="contact" failure={create.failure} />
             {other.section}
             <ExtensionFieldsStatus status={extensionStatus} note={extensionNote} />
             <ExtensionFields groups={extensionGroups} disabled={form.getValues("extensionDisabled")} current={{}} />

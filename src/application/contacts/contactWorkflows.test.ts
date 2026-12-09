@@ -82,6 +82,9 @@ describe("check, lookup and create", () => {
         properties: { category: "premium" },
       },
     });
+    expect(createBody({ id: "C-2", data: EMPTY_CONTACT, statuses: [{ label: "clientUpdateProhibited", reason: "", due: "" }] }).status).toEqual([
+      { "@type": "contactStatus", label: "clientUpdateProhibited" },
+    ]);
     expect(createBody({ id: "C-2", data: EMPTY_CONTACT })).toEqual({ "@type": "contact", id: "C-2", contactInfo: { "@type": "Card", version: "2.0" } });
   });
 });

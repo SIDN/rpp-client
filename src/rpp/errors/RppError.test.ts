@@ -61,6 +61,16 @@ describe("classifyResponse", () => {
     expect(outcome.failure.warnings).toEqual([]);
   });
 
+  it("uses the standard error result when RPP-Code is missing or blank", () => {
+    for (const headerCode of [null, ""]) {
+      const outcome = classifyResponse(response(404, problem("02303"), headerCode));
+      expect(outcome.ok).toBe(false);
+      if (outcome.ok) continue;
+      expect(outcome.failure.resultCode?.raw).toBe("02303");
+      expect(outcome.failure.warnings).toEqual([expect.stringContaining("no RPP-Code header")]);
+    }
+  });
+
   it("preserves numeric extension codes and identifies every non-core error type", () => {
     const body = {
       type: RPP_ERROR_TYPE,

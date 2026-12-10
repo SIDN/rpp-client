@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Callout } from "@/components/ui/callout";
 import { ExchangeLinks } from "@/components/protocol/ExchangeLinks";
-import { ProblemErrorType, ProblemResultCode, ResultCodeChip } from "@/components/protocol/protocol-badges";
+import { ProblemErrorType, ProblemResultCode, ProblemResultCodes } from "@/components/protocol/protocol-badges";
 import type { RppFailure } from "@/rpp/errors/RppError";
 import { t } from "@/i18n";
 
@@ -46,10 +46,12 @@ function failureExchangeId(failure: RppFailure): string | undefined {
 function Reference({ failure, exchangeIds }: { failure: RppFailure; exchangeIds: readonly string[] }) {
   const resultCode = "resultCode" in failure ? failure.resultCode : undefined;
   const correlation = "correlation" in failure ? failure.correlation : undefined;
-  if (exchangeIds.length === 0 && !resultCode && !correlation?.serverTransactionId) return null;
+  const problem = "problem" in failure ? failure.problem : undefined;
+  const hasResultCodes = Boolean(resultCode?.raw || problem?.errors.some((error) => error.result.raw));
+  if (exchangeIds.length === 0 && !hasResultCodes && !correlation?.serverTransactionId) return null;
   return (
     <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-      {resultCode && <ResultCodeChip code={resultCode.raw} />}
+      <ProblemResultCodes resultCode={resultCode} problem={problem} />
       {correlation?.serverTransactionId && (
         <span>
           RPP-Svtrid <code>{correlation.serverTransactionId}</code>

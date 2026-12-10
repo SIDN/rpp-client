@@ -107,12 +107,12 @@ function describeProblem(problem: RppProblem, statusText = ""): string {
  */
 export function classifyResponse(response: RppHttpResponse): RppOutcome {
   const { status, statusText, body, correlation } = response;
-  const headerCode = correlation.resultCode === null ? undefined : parseResultCode(correlation.resultCode);
+  const headerCode = correlation.resultCode?.trim() ? parseResultCode(correlation.resultCode) : undefined;
   const warnings: string[] = [];
-  const details = (message: string): ResponseDetails => ({
+  const details = (message: string, resultCode = headerCode): ResponseDetails => ({
     status,
     statusText,
-    resultCode: headerCode,
+    resultCode,
     correlation,
     exchangeId: response.exchangeId,
     message,
@@ -143,16 +143,22 @@ export function classifyResponse(response: RppHttpResponse): RppOutcome {
   }
 
   const base = `HTTP ${status}${statusText ? ` ${statusText}` : ""}`;
+  const problemCode = problem?.errors.find((error) => error.type === RPP_ERROR_TYPE)?.result;
+  const responseCode = headerCode ?? problemCode;
   if (status === 401 || status === 403) {
     const kind = status === 401 ? "authentication" : "authorization";
     return {
       ok: false,
       response,
-      failure: { kind, problem, ...details(problem ? `${base}: ${describeProblem(problem, statusText)}` : base) },
+      failure: { kind, problem, ...details(problem ? `${base}: ${describeProblem(problem, statusText)}` : base, responseCode) },
     };
   }
   if (problem) {
-    return { ok: false, response, failure: { kind: "rpp-protocol", problem, ...details(`${base}: ${describeProblem(problem, statusText)}`) } };
+    return {
+      ok: false,
+      response,
+      failure: { kind: "rpp-protocol", problem, ...details(`${base}: ${describeProblem(problem, statusText)}`, responseCode) },
+    };
   }
   return { ok: false, response, failure: { kind: "http", body, ...details(base) } };
 }

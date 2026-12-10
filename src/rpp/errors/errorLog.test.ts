@@ -54,6 +54,7 @@ describe("errorOf", () => {
 
   it("takes the result code of the problem when there is no RPP-Code header", () => {
     expect(errorOf(record(response(409, { ...problem, status: 409, errors: [{ type: "urn:ietf:params:rpp:error", result: "02302", reason: "Exists" }] })))?.resultCode?.raw).toBe("02302");
+    expect(errorOf(record(response(409, { ...problem, status: 409, errors: [{ type: "urn:ietf:params:rpp:error", result: "02302", reason: "Exists" }] }, { "rpp-code": "" })))?.resultCode?.raw).toBe("02302");
     expect(errorOf(record(response(409, { ...problem, status: 409, errors: [{ type: "urn:nl:sidn:rpp:error", result: 7010, reason: "Exists" }] })))?.resultCode).toBeUndefined();
   });
 

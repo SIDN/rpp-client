@@ -6,7 +6,7 @@ import type { ResponseBody, RppHttpResponse } from "@/rpp/client/response";
 import { classifyResponse } from "@/rpp/errors/RppError";
 import { FailureView } from "./FailureView";
 
-const response = (body: ResponseBody): RppHttpResponse => ({
+const response = (body: ResponseBody, resultCode: string | null = null): RppHttpResponse => ({
   status: 404,
   statusText: "Not Found",
   url: "https://rpp.example.test/domainNames/missing.test",
@@ -14,13 +14,13 @@ const response = (body: ResponseBody): RppHttpResponse => ({
   headers: new Headers(),
   body,
   sentClientTransactionId: "C-1",
-  correlation: { clientTransactionId: "C-1", serverTransactionId: "S-1", resultCode: "02303" },
+  correlation: { clientTransactionId: "C-1", serverTransactionId: "S-1", resultCode },
   exchangeId: "x-1",
   durationMs: 1,
 });
 
 describe("FailureView", () => {
-  it("shows extension types and codes separately from standard RPP errors", () => {
+  it.each([null, "02303"] as const)("shows all error codes with or without the RPP-Code header (%s)", (headerCode) => {
     const body = {
       type: "urn:ietf:params:rpp:error",
       title: "Object does not exist",
@@ -31,7 +31,7 @@ describe("FailureView", () => {
       ],
     };
     const outcome = classifyResponse(
-      response({ kind: "json", value: body, text: JSON.stringify(body), mediaType: "application/problem+json" }),
+      response({ kind: "json", value: body, text: JSON.stringify(body), mediaType: "application/problem+json" }, headerCode),
     );
     expect(outcome.ok).toBe(false);
     if (outcome.ok) return;
@@ -42,11 +42,12 @@ describe("FailureView", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("RPP error")).toBeInTheDocument();
-    expect(screen.getAllByText("Extension error")).toHaveLength(2);
-    expect(screen.getByText("urn:nl:sidn:rpp:error")).toBeInTheDocument();
-    expect(screen.getByText("https://example.test/problems/registry-policy")).toBeInTheDocument();
-    expect(screen.getByText("7010")).toBeInTheDocument();
-    expect(screen.getByText("POLICY-7")).toBeInTheDocument();
+    expect(screen.getAllByText("RPP error")).toHaveLength(2);
+    expect(screen.getAllByText("Extension error")).toHaveLength(4);
+    expect(screen.getAllByText("urn:nl:sidn:rpp:error")).toHaveLength(2);
+    expect(screen.getAllByText("https://example.test/problems/registry-policy")).toHaveLength(2);
+    expect(screen.getAllByText("7010")).toHaveLength(2);
+    expect(screen.getAllByText("POLICY-7")).toHaveLength(2);
+    expect(screen.getAllByText("02303")).toHaveLength(2);
   });
 });

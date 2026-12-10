@@ -3,6 +3,8 @@ import { describeStatus, type StatusType } from "@/rpp/core/status/statuses";
 import { Badge } from "@/components/ui/badge";
 import { t } from "@/i18n";
 import { RPP_ERROR_TYPE } from "@/rpp/errors/problem";
+import type { RppProblem } from "@/rpp/errors/problem";
+import type { ParsedResultCode } from "@/rpp/core/status/resultCodes";
 
 /** An RPP result code as received, with what core §18 says it means. The raw code is always shown. */
 export function ResultCodeChip({ code, className }: { code: string; className?: string }) {
@@ -32,6 +34,26 @@ export function ProblemResultCode({ type, code }: { type: string; code: string }
     <Badge tone="info" dot>
       <code className="font-medium">{code === "" ? t("protocol.resultCode.none") : code}</code>
     </Badge>
+  );
+}
+
+export function ProblemResultCodes({ resultCode, problem }: { resultCode: ParsedResultCode | undefined; problem: RppProblem | undefined }) {
+  const codes: { type: string; code: string }[] = [];
+  const add = (type: string, code: string) => {
+    if (code && !codes.some((candidate) => candidate.type === type && candidate.code === code)) codes.push({ type, code });
+  };
+  if (resultCode) add(RPP_ERROR_TYPE, resultCode.raw);
+  for (const error of problem?.errors ?? []) add(error.type, error.result.raw);
+  if (codes.length === 0) return null;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1">
+      {codes.map(({ type, code }) => (
+        <span key={JSON.stringify([type, code])} className="inline-flex flex-wrap items-center gap-1">
+          <ProblemErrorType type={type} />
+          <ProblemResultCode type={type} code={code} />
+        </span>
+      ))}
+    </span>
   );
 }
 

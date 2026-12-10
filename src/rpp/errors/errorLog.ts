@@ -98,7 +98,7 @@ export function errorOf(record: ExchangeRecord): Omit<ErrorEntry, "seq"> | undef
   const problem = parseRppProblem(body);
   const header = outcome.headers["rpp-code"];
   const coreError = problem?.errors.find((error) => error.type === RPP_ERROR_TYPE);
-  const resultCode = header !== undefined ? parseResultCode(header) : coreError?.result;
+  const resultCode = header?.trim() ? parseResultCode(header) : coreError?.result;
   const reason =
     coreError?.reason ||
     (problem?.errors.every((error) => error.type === RPP_ERROR_TYPE) ? problem.errors[0]?.reason : undefined) ||

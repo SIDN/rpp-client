@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ResponseBody, RppHttpResponse } from "../client/response";
 import { DiscoveryError } from "./DiscoveryError";
 import { classifyResponse, isAbort, RppError, toFailure, unwrap } from "./RppError";
-import { RPP_ERROR_TYPE } from "./problem";
+import { parseRppProblem, RPP_ERROR_TYPE } from "./problem";
 import { TransportError } from "./TransportError";
 
 function response(status: number, body: ResponseBody, code: string | null = null): RppHttpResponse {
@@ -22,7 +22,7 @@ function response(status: number, body: ResponseBody, code: string | null = null
 
 const json = (value: unknown): ResponseBody => ({ kind: "json", value, text: JSON.stringify(value), mediaType: "application/rpp+json" });
 const problem = (result: string, status?: number) =>
-  json({ type: RPP_ERROR_TYPE, title: "RPP Error", ...(status ? { status } : {}), errors: [{ type: "t", result, reason: "Because" }] });
+  json({ type: RPP_ERROR_TYPE, title: "RPP Error", ...(status ? { status } : {}), errors: [{ type: RPP_ERROR_TYPE, result, reason: "Because" }] });
 
 describe("classifyResponse", () => {
   it("returns the data of a success", () => {
@@ -59,6 +59,45 @@ describe("classifyResponse", () => {
       message: "HTTP 404: RPP Error: Because (02303)",
     });
     expect(outcome.failure.warnings).toEqual([]);
+  });
+
+  it("preserves numeric extension codes and identifies every non-core error type", () => {
+    const body = {
+      type: RPP_ERROR_TYPE,
+      title: "Object does not exist",
+      status: 404,
+      errors: [
+        { type: RPP_ERROR_TYPE, result: "02303", reason: "Object does not exist" },
+        { type: "urn:nl:sidn:rpp:error", result: 7010, reason: "Contact ID does not exist" },
+        { type: "https://example.test/problems/registry-policy", result: "POLICY-7", reason: "Registry policy refused the request" },
+      ],
+    };
+    const parsed = parseRppProblem(body);
+    expect(parsed?.warnings).toEqual([]);
+    expect(parsed?.errors.map((error) => [error.type, error.result.raw])).toEqual([
+      [RPP_ERROR_TYPE, "02303"],
+      ["urn:nl:sidn:rpp:error", "7010"],
+      ["https://example.test/problems/registry-policy", "POLICY-7"],
+    ]);
+
+    const outcome = classifyResponse(response(404, json(body), "02303"));
+    expect(outcome.ok).toBe(false);
+    if (outcome.ok) return;
+    expect(outcome.failure.message).toBe(
+      "HTTP 404: Object does not exist: Object does not exist (02303); " +
+        "Extension error [urn:nl:sidn:rpp:error]: Contact ID does not exist (7010); " +
+        "Extension error [https://example.test/problems/registry-policy]: Registry policy refused the request (POLICY-7)",
+    );
+  });
+
+  it("does not accept a numeric result for the standard RPP error type", () => {
+    const parsed = parseRppProblem({
+      type: RPP_ERROR_TYPE,
+      title: "RPP Error",
+      errors: [{ type: RPP_ERROR_TYPE, result: 7010, reason: "Invalid standard result" }],
+    });
+    expect(parsed?.errors[0]?.result.raw).toBe("");
+    expect(parsed?.warnings).toContain("errors/0/result: expected a string");
   });
 
   it("says the detail of a problem, and does not repeat the reason phrase as its title", () => {

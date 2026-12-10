@@ -1,6 +1,6 @@
 import { ChevronUp, Terminal, Trash2, X } from "lucide-react";
 import { useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import { ResultCodeChip } from "@/components/protocol/protocol-badges";
+import { ProblemErrorType, ProblemResultCode, ResultCodeChip } from "@/components/protocol/protocol-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -62,7 +62,8 @@ function ErrorRow({ entry }: { entry: ErrorEntry }) {
           <ul className="flex flex-col gap-1.5">
             {problem.errors.map((error, index) => (
               <li key={index} className="flex flex-wrap items-center gap-2">
-                <ResultCodeChip code={error.result.raw} />
+                <ProblemErrorType type={error.type} />
+                <ProblemResultCode type={error.type} code={error.result.raw} />
                 <span>{error.reason || error.result.description}</span>
                 {error.paths.map((path) => (
                   <code key={path} className="text-xs text-sidebar-muted">

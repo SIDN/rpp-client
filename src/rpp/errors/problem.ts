@@ -33,6 +33,17 @@ function extensionsOf(object: Record<string, unknown>, known: ReadonlySet<string
   return Object.fromEntries(Object.entries(object).filter(([key]) => !known.has(key)));
 }
 
+export function extensionErrorDescriptions(problem: RppProblem): string[] {
+  return problem.errors
+    .filter((error) => error.type !== RPP_ERROR_TYPE)
+    .map((error) => {
+      const type = error.type || "unknown type";
+      const reason = error.reason || error.result.description;
+      const code = error.result.raw ? ` (${error.result.raw})` : "";
+      return `Extension error [${type}]: ${reason}${code}`;
+    });
+}
+
 /** Reads an RPP Problem Detail; undefined when the value is not one (its `type` is not the RPP error URN). */
 export function parseRppProblem(value: unknown): RppProblem | undefined {
   if (!isJsonObject(value) || value.type !== RPP_ERROR_TYPE) return undefined;
@@ -49,12 +60,23 @@ export function parseRppProblem(value: unknown): RppProblem | undefined {
         warnings.push(`errors/${index}: expected an object; entry ignored`);
         return;
       }
-      if (typeof entry.result !== "string") warnings.push(`errors/${index}/result: expected a string`);
+      const type = typeof entry.type === "string" ? entry.type : "";
+      const isExtensionError = type !== "" && type !== RPP_ERROR_TYPE;
+      const rawResult =
+        typeof entry.result === "string"
+          ? entry.result
+          : isExtensionError && typeof entry.result === "number" && Number.isSafeInteger(entry.result)
+            ? String(entry.result)
+            : undefined;
+      if (typeof entry.type !== "string") warnings.push(`errors/${index}/type: expected a string`);
+      if (rawResult === undefined) {
+        warnings.push(`errors/${index}/result: expected a string${isExtensionError ? " or a safe integer for an extension error" : ""}`);
+      }
       if (typeof entry.reason !== "string") warnings.push(`errors/${index}/reason: expected a string`);
       if (entry.paths !== undefined && !Array.isArray(entry.paths)) warnings.push(`errors/${index}/paths: expected an array`);
       errors.push({
-        type: typeof entry.type === "string" ? entry.type : "",
-        result: parseResultCode(typeof entry.result === "string" ? entry.result : ""),
+        type,
+        result: parseResultCode(rawResult ?? ""),
         paths: Array.isArray(entry.paths) ? entry.paths.filter((path): path is string => typeof path === "string") : [],
         reason: typeof entry.reason === "string" ? entry.reason : "",
         extensions: extensionsOf(entry, ERROR_MEMBERS),

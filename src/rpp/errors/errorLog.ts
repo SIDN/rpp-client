@@ -1,6 +1,6 @@
 import type { ExchangeListener, ExchangeRecord } from "../client/diagnostics";
 import { parseResultCode, type ParsedResultCode } from "../core/status/resultCodes";
-import { parseRppProblem, type RppProblem } from "./problem";
+import { extensionErrorDescriptions, parseRppProblem, RPP_ERROR_TYPE, type RppProblem } from "./problem";
 
 /** One request that ended in an error, as the redacted exchange recorded it. */
 export interface ErrorEntry {
@@ -17,9 +17,9 @@ export interface ErrorEntry {
   kind: "transport" | "response";
   status: number | undefined;
   statusText: string;
-  /** One line: the problem's title and reason, else the HTTP status, else why no response came. */
+  /** One line: the problem's title, reason and extension errors, else the HTTP status or transport failure. */
   summary: string;
-  /** From the RPP-Code header, else the first error of the problem. */
+  /** From the RPP-Code header, else the standard RPP error entry. */
   resultCode: ParsedResultCode | undefined;
   /** Present when the body is an RPP Problem Detail. */
   problem: RppProblem | undefined;
@@ -97,15 +97,20 @@ export function errorOf(record: ExchangeRecord): Omit<ErrorEntry, "seq"> | undef
 
   const problem = parseRppProblem(body);
   const header = outcome.headers["rpp-code"];
-  const resultCode = header !== undefined ? parseResultCode(header) : problem?.errors[0]?.result;
-  const reason = problem?.errors[0]?.reason || problem?.detail;
+  const coreError = problem?.errors.find((error) => error.type === RPP_ERROR_TYPE);
+  const resultCode = header !== undefined ? parseResultCode(header) : coreError?.result;
+  const reason =
+    coreError?.reason ||
+    (problem?.errors.every((error) => error.type === RPP_ERROR_TYPE) ? problem.errors[0]?.reason : undefined) ||
+    problem?.detail;
   const http = `HTTP ${outcome.status}${outcome.statusText ? ` ${outcome.statusText}` : ""}`;
+  const description = problem ? [problem.title, reason].filter(Boolean).join(": ") : "";
   return {
     ...common,
     kind: "response",
     status: outcome.status,
     statusText: outcome.statusText,
-    summary: problem ? [problem.title, reason].filter(Boolean).join(": ") || http : http,
+    summary: problem ? [description, ...extensionErrorDescriptions(problem)].filter(Boolean).join("; ") || http : http,
     resultCode,
     problem,
     serverTransactionId: outcome.headers["rpp-svtrid"],

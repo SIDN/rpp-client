@@ -53,7 +53,25 @@ describe("errorOf", () => {
   });
 
   it("takes the result code of the problem when there is no RPP-Code header", () => {
-    expect(errorOf(record(response(409, { ...problem, status: 409, errors: [{ type: "t", result: "02302", reason: "Exists" }] })))?.resultCode?.raw).toBe("02302");
+    expect(errorOf(record(response(409, { ...problem, status: 409, errors: [{ type: "urn:ietf:params:rpp:error", result: "02302", reason: "Exists" }] })))?.resultCode?.raw).toBe("02302");
+    expect(errorOf(record(response(409, { ...problem, status: 409, errors: [{ type: "urn:nl:sidn:rpp:error", result: 7010, reason: "Exists" }] })))?.resultCode).toBeUndefined();
+  });
+
+  it("includes each non-core error type and code in the error summary", () => {
+    const body = {
+      type: "urn:ietf:params:rpp:error",
+      title: "Object does not exist",
+      errors: [
+        { type: "urn:ietf:params:rpp:error", result: "02303", reason: "Object does not exist" },
+        { type: "urn:nl:sidn:rpp:error", result: 7010, reason: "Contact ID does not exist" },
+        { type: "https://example.test/problems/registry-policy", result: "POLICY-7", reason: "Registry policy refused the request" },
+      ],
+    };
+    expect(errorOf(record(response(404, body, { "rpp-code": "02303" })))?.summary).toBe(
+      "Object does not exist: Object does not exist; " +
+        "Extension error [urn:nl:sidn:rpp:error]: Contact ID does not exist (7010); " +
+        "Extension error [https://example.test/problems/registry-policy]: Registry policy refused the request (POLICY-7)",
+    );
   });
 
   it("keeps an error whose body is not a Problem Detail", () => {

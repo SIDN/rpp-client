@@ -14,7 +14,7 @@ const response = (body: ResponseBody): RppHttpResponse => ({
   headers: new Headers(),
   body,
   sentClientTransactionId: "C-1",
-  correlation: { clientTransactionId: "C-1", serverTransactionId: "S-1", resultCode: "02303" },
+  correlation: { clientTransactionId: "C-1", serverTransactionId: "S-1", resultCode: null },
   exchangeId: "x-1",
   durationMs: 1,
 });
@@ -48,5 +48,6 @@ describe("FailureView", () => {
     expect(screen.getByText("https://example.test/problems/registry-policy")).toBeInTheDocument();
     expect(screen.getByText("7010")).toBeInTheDocument();
     expect(screen.getByText("POLICY-7")).toBeInTheDocument();
+    expect(screen.getAllByText("02303")).toHaveLength(2);
   });
 });

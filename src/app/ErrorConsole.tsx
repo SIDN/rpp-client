@@ -1,6 +1,6 @@
 import { ChevronUp, Terminal, Trash2, X } from "lucide-react";
 import { useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import { ProblemErrorType, ProblemResultCode, ResultCodeChip } from "@/components/protocol/protocol-badges";
+import { ProblemErrorType, ProblemResultCode, ProblemResultCodes } from "@/components/protocol/protocol-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -53,7 +53,9 @@ function ErrorRow({ entry }: { entry: ErrorEntry }) {
           </span>
           <span className="block truncate text-sm">{entry.summary}</span>
         </span>
-        <span className="hidden sm:block">{entry.resultCode && <ResultCodeChip code={entry.resultCode.raw} />}</span>
+        <span className="hidden sm:block">
+          <ProblemResultCodes resultCode={entry.resultCode} problem={entry.problem} />
+        </span>
       </summary>
 
       <div className="flex flex-col gap-3 px-4 pt-1 pb-4 text-sm sm:pl-[calc(6rem+1.75rem)]">

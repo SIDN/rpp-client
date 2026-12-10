@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Callout } from "@/components/ui/callout";
 import { ExchangeLinks } from "@/components/protocol/ExchangeLinks";
-import { ResultCodeChip } from "@/components/protocol/protocol-badges";
+import { ProblemErrorType, ProblemResultCode, ResultCodeChip } from "@/components/protocol/protocol-badges";
 import type { RppFailure } from "@/rpp/errors/RppError";
 import { t } from "@/i18n";
 
@@ -69,7 +69,8 @@ function Details({ failure }: { failure: RppFailure }): ReactNode {
         {errors.map((error, index) => (
           <li key={index} className="flex flex-col gap-0.5">
             <span className="flex flex-wrap items-center gap-2">
-              <ResultCodeChip code={error.result.raw} />
+              <ProblemErrorType type={error.type} />
+              <ProblemResultCode type={error.type} code={error.result.raw} />
               <span>{error.reason || error.result.description}</span>
             </span>
             {error.paths.length > 0 && (

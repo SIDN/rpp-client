@@ -2,7 +2,7 @@ import type { Correlation, ResponseBody, RppHttpResponse } from "../client/respo
 import { parseResultCode, type ParsedResultCode } from "../core/status/resultCodes";
 import type { ValidationIssue } from "../schemas/validation";
 import { DiscoveryError, type DiscoveryErrorKind } from "./DiscoveryError";
-import { parseRppProblem, type RppProblem } from "./problem";
+import { extensionErrorDescriptions, parseRppProblem, RPP_ERROR_TYPE, type RppProblem } from "./problem";
 import { TransportError, type TransportErrorKind } from "./TransportError";
 
 interface ResponseDetails {
@@ -92,11 +92,12 @@ export type RppOutcome =
   | { ok: false; response: RppHttpResponse; failure: ResponseFailure };
 
 function describeProblem(problem: RppProblem, statusText = ""): string {
-  const first = problem.errors[0];
-  const reason = first ? `${first.reason || problem.detail || first.result.description} (${first.result.raw})` : problem.detail;
+  const coreError = problem.errors.find((error) => error.type === RPP_ERROR_TYPE);
+  const reason = coreError ? `${coreError.reason || problem.detail || coreError.result.description} (${coreError.result.raw})` : problem.detail;
   // A title that only repeats the HTTP reason phrase adds nothing.
   const title = problem.title.toLowerCase() === statusText.toLowerCase() ? "" : problem.title;
-  return [title, reason].filter(Boolean).join(": ") || "RPP error";
+  const description = [title, reason].filter(Boolean).join(": ");
+  return [description, ...extensionErrorDescriptions(problem)].filter(Boolean).join("; ") || "RPP error";
 }
 
 /**

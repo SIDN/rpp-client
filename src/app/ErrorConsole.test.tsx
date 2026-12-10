@@ -17,7 +17,7 @@ const problem = (title: string, result: string, reason: string, detail?: string)
   type: "urn:ietf:params:rpp:error",
   title,
   ...(detail ? { detail } : {}),
-  errors: [{ type: "t", result, reason, paths: ["$.name"] }],
+  errors: [{ type: "urn:ietf:params:rpp:error", result, reason, paths: ["$.name"] }],
 });
 
 function newSession(respond: (path: string) => Response | Promise<Response>): Session {
@@ -67,6 +67,40 @@ describe("error console", () => {
     expect(within(history).getByText("$.name")).toBeInTheDocument();
     expect(within(history).getByText("S-5")).toBeInTheDocument();
     expect(opened).toBeInTheDocument();
+  });
+
+  it("distinguishes standard RPP errors from multiple extension errors", async () => {
+    const body = {
+      type: "urn:ietf:params:rpp:error",
+      title: "Object does not exist",
+      errors: [
+        { type: "urn:ietf:params:rpp:error", result: "02303", reason: "Object does not exist" },
+        { type: "urn:nl:sidn:rpp:error", result: 7010, reason: "Contact ID does not exist" },
+        { type: "https://example.test/problems/registry-policy", result: "POLICY-7", reason: "Registry policy refused the request" },
+      ],
+    };
+    const session = newSession(
+      () =>
+        new Response(JSON.stringify(body), {
+          status: 404,
+          headers: { "Content-Type": "application/problem+json", "RPP-Code": "02303" },
+        }),
+    );
+    render(rendered(session));
+    await send(session, "domainNames/missing.test");
+
+    const toggle = screen.getByRole("button", { name: "Error console, 1 error, 1 new" });
+    expect(toggle).toHaveTextContent("Extension error [urn:nl:sidn:rpp:error]");
+    fireEvent.click(toggle);
+
+    const history = within(screen.getByRole("region", { name: "Error console" }));
+    expect(history.getByText("RPP error")).toBeInTheDocument();
+    expect(history.getAllByText("Extension error")).toHaveLength(2);
+    expect(history.getByText("urn:ietf:params:rpp:error")).toBeInTheDocument();
+    expect(history.getByText("urn:nl:sidn:rpp:error")).toBeInTheDocument();
+    expect(history.getByText("https://example.test/problems/registry-policy")).toBeInTheDocument();
+    expect(history.getByText("7010")).toBeInTheDocument();
+    expect(history.getByText("POLICY-7")).toBeInTheDocument();
   });
 
   it("lists errors newest first, also those that got no answer, and not 'not available'", async () => {

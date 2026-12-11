@@ -104,7 +104,7 @@ const many = (count: number) =>
 
 const rows = () => within(screen.getByRole("table", { name: "Messages" })).getAllByRole("row").slice(1);
 const choose = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const show = () => fireEvent.click(screen.getByRole("button", { name: "Show messages" }));
+const show = () => fireEvent.click(screen.getByRole("button", { name: "First message" }));
 
 describe("messages screen", () => {
   it("waits for a connection", () => {
@@ -116,7 +116,7 @@ describe("messages screen", () => {
   it("says so when the server has no messages", () => {
     renderPage(() => answer([]), { discovery: discoveryWith(["domainName"]) });
     expect(screen.getByRole("status")).toHaveTextContent("This server does not offer messages");
-    expect(screen.queryByRole("button", { name: "Show messages" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "First message" })).toBeNull();
   });
 
   it("asks nothing of the server until told to", () => {
@@ -368,7 +368,7 @@ describe("synthesized data", () => {
     renderPage(() => answer([]), { synthesize: true, connected: false, discovery: { status: "not-started" } });
     expect(screen.getByText("Connect to a server first")).toBeInTheDocument();
     expect(screen.queryByText("Synthesized data")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Show messages" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "First message" })).toBeNull();
   });
 
   it("works on a server that offers no messages, marks itself, and asks nothing of any server", () => {
@@ -414,6 +414,165 @@ describe("synthesized data", () => {
     expect(rows()).toHaveLength(11);
     expect(screen.getByText("Removed SYNTH-001 from the list")).toBeInTheDocument();
     expect(screen.queryByRole("article")).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+});
+
+/**
+ * A queue behind the mocked server. With `epp`, every Retrieve returns the oldest message, marked queued, until it is
+ * acknowledged (core §16.10.1, EPP Compatibility Profile); otherwise each Retrieve returns the next one, marked delivered.
+ */
+function queueOf(count: number, options: { epp?: boolean } = {}): Responder {
+  let ids = Array.from({ length: count }, (_, index) => index + 1);
+  const returned = new Set<number>();
+  return ({ method, path }) => {
+    if (method === "DELETE") {
+      const n = Number(path.split("M-")[1]);
+      ids = ids.filter((id) => id !== n);
+      return answer(undefined, { code: "01000" });
+    }
+    const next = options.epp ? ids[0] : ids.find((id) => !returned.has(id));
+    if (next === undefined) return answer([], { code: "01300" });
+    returned.add(next);
+    return answer([{ ...messageOf(next, "serviceNoticeMessage", { message: `notice ${next}` }), status: options.epp ? "queued" : "delivered" }]);
+  };
+}
+
+const bulkRead = () => fireEvent.click(screen.getByRole("button", { name: "Bulk Read" }));
+const requests = (calls: Call[]) => calls.map((call) => `${call.method} ${call.path}`);
+
+describe("bulk read", () => {
+  it("reads on without acknowledging when the server marks messages delivered, and offers to delete chosen ones", async () => {
+    const { calls } = renderPage(queueOf(12));
+    choose("Show at most", "10");
+    bulkRead();
+    await waitFor(() => expect(screen.getByText(/Read 10 message\(s\), acknowledged 0\. Reached the number asked for\./)).toBeInTheDocument());
+    expect(requests(calls)).toEqual(Array.from({ length: 10 }, () => "GET /messages"));
+    expect(rows()).toHaveLength(10);
+    expect(screen.queryByRole("group", { name: /Acknowledge messages to read the queue/ })).toBeNull();
+
+    const deleteButton = () => screen.getByRole("button", { name: /Delete selected from server/ });
+    expect(deleteButton()).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select M-2" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select M-5" }));
+    expect(deleteButton()).toHaveAccessibleName("Delete selected from server (2)");
+    fireEvent.click(deleteButton());
+    const confirm = within(screen.getByRole("group", { name: "Delete 2 message(s) from the server?" }));
+    expect(confirm.getByText("M-2")).toBeInTheDocument();
+    expect(confirm.getByText("M-5")).toBeInTheDocument();
+    fireEvent.click(confirm.getByRole("button", { name: "Acknowledge 2 message(s)" }));
+
+    await waitFor(() => expect(screen.getByText("Acknowledged 2 message(s)")).toBeInTheDocument());
+    expect(requests(calls).slice(10)).toEqual(["DELETE /messages/M-2", "DELETE /messages/M-5"]);
+    expect(screen.getByRole("checkbox", { name: "Select M-2" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Select M-1" })).toBeEnabled();
+    expect(rows()).toHaveLength(10);
+    expect(screen.getAllByText("Acknowledged, local copy")).toHaveLength(2);
+  });
+
+  it("selects all messages still on the server at once", async () => {
+    renderPage(queueOf(3));
+    bulkRead();
+    await waitFor(() => expect(screen.getByText(/The queue is empty\./)).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all messages still on the server" }));
+    expect(screen.getByRole("button", { name: "Delete selected from server (3)" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all messages still on the server" }));
+    expect(screen.getByRole("button", { name: "Delete selected from server (0)" })).toBeDisabled();
+  });
+
+  it("asks before acknowledging when the server keeps messages queued, then reads the queue by acknowledging", async () => {
+    const { calls } = renderPage(queueOf(3, { epp: true }));
+    bulkRead();
+    const confirm = within(await screen.findByRole("group", { name: "Acknowledge messages to read the queue?" }));
+    expect(confirm.getByText(/keeps M-1 in the queued state/)).toBeInTheDocument();
+    expect(confirm.getByText(/acknowledge up to 25 messages/)).toBeInTheDocument();
+    expect(requests(calls)).toEqual(["GET /messages"]);
+    expect(rows()).toHaveLength(1);
+
+    fireEvent.click(confirm.getByRole("button", { name: "Acknowledge up to 25 messages" }));
+    await waitFor(() => expect(screen.getByText(/Read 3 message\(s\), acknowledged 3\. The queue is empty\./)).toBeInTheDocument());
+    expect(requests(calls)).toEqual(["GET /messages", "DELETE /messages/M-1", "GET /messages", "DELETE /messages/M-2", "GET /messages", "DELETE /messages/M-3", "GET /messages"]);
+    expect(rows()).toHaveLength(3);
+    expect(screen.getAllByRole("checkbox").every((box) => (box as HTMLInputElement).disabled)).toBe(true);
+
+    // Gone from the server, but the copy, with its exchanges, can still be looked through.
+    fireEvent.click(screen.getByRole("button", { name: "Details of M-2" }));
+    const view = within(screen.getByRole("article", { name: "Message M-2" }));
+    expect(view.getByText("Acknowledged: local copy only")).toBeInTheDocument();
+    expect(view.getByText("notice 2")).toBeInTheDocument();
+    expect(view.queryByRole("button", { name: "Acknowledge message" })).toBeNull();
+    expect(view.getByText("Show the 2 exchanges")).toBeInTheDocument();
+  });
+
+  it("says in the confirmation that the server may ignore the type asked for", async () => {
+    renderPage(queueOf(2, { epp: true }));
+    choose("Message type", "autoRenewalMessage");
+    bulkRead();
+    const confirm = within(await screen.findByRole("group", { name: "Acknowledge messages to read the queue?" }));
+    expect(confirm.getByText(/You asked for Auto-renewal only\. A server in the EPP compatibility profile ignores the type/)).toBeInTheDocument();
+  });
+
+  it("acknowledges nothing when the confirmation is declined, and keeps the message read", async () => {
+    const { calls } = renderPage(queueOf(2, { epp: true }));
+    bulkRead();
+    const confirm = within(await screen.findByRole("group", { name: "Acknowledge messages to read the queue?" }));
+    fireEvent.click(confirm.getByRole("button", { name: "Do not do it" }));
+    expect(screen.queryByRole("group", { name: "Acknowledge messages to read the queue?" })).toBeNull();
+    expect(requests(calls)).toEqual(["GET /messages"]);
+    expect(rows()).toHaveLength(1);
+    expect(screen.getByRole("checkbox", { name: "Select M-1" })).toBeEnabled();
+  });
+
+  it("also asks when the status is neither queued nor delivered, and shows it", async () => {
+    renderPage(() => answer([{ ...messageOf(1, "serviceNoticeMessage"), status: "inTransit" }]));
+    bulkRead();
+    const confirm = within(await screen.findByRole("group", { name: "Acknowledge messages to read the queue?" }));
+    expect(confirm.getByText(/did not mark M-1 as delivered \(status: inTransit\)/)).toBeInTheDocument();
+  });
+
+  it("keeps what was read before a failure, and explains the failure", async () => {
+    let n = 0;
+    const queue = queueOf(5);
+    renderPage((call) => (++n === 3 ? answer({ type: "urn:ietf:params:rpp:error", title: "Command failed", status: 500 }, { status: 500, code: "02400" }) : queue(call)));
+    bulkRead();
+    await waitFor(() => expect(screen.getAllByText(/Command failed/).length).toBeGreaterThan(0));
+    expect(rows()).toHaveLength(2);
+  });
+
+  it("downloads the kept messages as JSON", async () => {
+    const created: Blob[] = [];
+    const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+    URL.createObjectURL = (blob: Blob) => {
+      created.push(blob);
+      return "blob:x";
+    };
+    URL.revokeObjectURL = () => {};
+    try {
+      renderPage(queueOf(2));
+      bulkRead();
+      await waitFor(() => expect(rows()).toHaveLength(2));
+      fireEvent.click(screen.getByRole("button", { name: "Download as JSON" }));
+      expect(created).toHaveLength(1);
+      const exported = JSON.parse(await created[0]!.text()) as { messages: { message: { id: string }; exchanges: unknown[] }[] };
+      expect(exported.messages.map((entry) => entry.message.id)).toEqual(["M-1", "M-2"]);
+      expect(exported.messages[0]?.exchanges).toHaveLength(1);
+    } finally {
+      URL.createObjectURL = original.create;
+      URL.revokeObjectURL = original.revoke;
+    }
+  });
+
+  it("reads synthesized messages like a server that marks them delivered, and sends nothing", async () => {
+    const { calls } = renderPage(() => answer([]), { synthesize: true });
+    choose("Show at most", "10");
+    bulkRead();
+    await waitFor(() => expect(screen.getByText(/Read 10 message\(s\), acknowledged 0\./)).toBeInTheDocument());
+    expect(rows()).toHaveLength(10);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select SYNTH-001" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete selected from server (1)" }));
+    expect(screen.getByText(/synthesized examples: they are only marked as acknowledged/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Acknowledge 1 message(s)" }));
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Select SYNTH-001" })).toBeDisabled());
     expect(calls).toHaveLength(0);
   });
 });

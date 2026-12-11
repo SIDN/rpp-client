@@ -27,7 +27,7 @@ import { formatDateTime } from "@/lib/dateTime";
 import { WorkflowTabs } from "@/components/common/WorkflowTabs";
 import { CheckPortfolio } from "./CheckPortfolio";
 import { SelectAllBox } from "./SelectAllBox";
-import { download } from "./download";
+import { download } from "@/lib/download";
 
 const header = () => <PageHeader title={t("portfolio.page.title")} description={t("portfolio.page.description")} />;
 

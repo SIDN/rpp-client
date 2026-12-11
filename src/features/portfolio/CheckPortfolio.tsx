@@ -10,7 +10,7 @@ import { Callout } from "@/components/ui/callout";
 import { Choice } from "@/components/ui/choice";
 import { SelectAllBox } from "./SelectAllBox";
 import { useDomainWorkflows } from "../domains/useDomainWorkflows";
-import { download } from "./download";
+import { download } from "@/lib/download";
 
 /** The domain info that can be added to the result file; the name as listed is always in it. */
 const FIELDS = PORTFOLIO_FIELDS.filter((field) => field.id !== "name");

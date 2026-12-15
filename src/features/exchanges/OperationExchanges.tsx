@@ -77,12 +77,18 @@ export function OperationExchanges({ ids }: { ids: readonly string[] }) {
   const records = useExchanges(session?.exchanges);
   if (!session || ids.length === 0) return null;
   const found = ids.map((id) => records.find((record) => record.id === id)).filter((record): record is ExchangeRecord => record !== undefined);
-  const gone = ids.length - found.length;
+  return <ExchangeRecords records={found} gone={ids.length - found.length} />;
+}
+
+/** Exchange records held elsewhere than the session's log, such as the copies kept with messages already acknowledged. */
+export function ExchangeRecords({ records: found, gone = 0 }: { records: readonly ExchangeRecord[]; gone?: number }) {
+  if (found.length === 0 && gone === 0) return null;
+  const total = found.length + gone;
   const logged = found.filter(hasServerDebugLog);
 
   return (
     <div className="flex flex-col gap-3">
-      <Disclosure summary={t(ids.length === 1 ? "shared.exchanges.show.one" : "shared.exchanges.show.other", { count: ids.length })}>
+      <Disclosure summary={t(total === 1 ? "shared.exchanges.show.one" : "shared.exchanges.show.other", { count: total })}>
         {() => (
           <>
         {found.map((record) => (

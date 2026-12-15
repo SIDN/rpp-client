@@ -1,5 +1,6 @@
 import { t } from "@/i18n";
 import type { Message } from "@/rpp/core/types/objects";
+import type { MessageQueue } from "./bulkRead";
 import { MESSAGE_TYPES, messageTypeOf } from "./messages";
 
 export const EXAMPLES_PER_TYPE = 2;
@@ -94,3 +95,26 @@ export function synthesizeMessages(options: { now?: Date; types?: readonly strin
 }
 
 export const isSynthetic = (message: Message): boolean => typeof message.id === "string" && message.id.startsWith(SYNTHETIC_PREFIX);
+
+/**
+ * A made-up queue for a bulk read without a server. It behaves like a server that follows the message lifecycle
+ * (core §16.10): each Retrieve returns the next message not yet returned, marked delivered, and an acknowledgement
+ * removes it. Nothing is sent anywhere, so there are no exchanges.
+ */
+export function createSyntheticQueue(options: { now?: Date } = {}): MessageQueue {
+  let messages = synthesizeMessages(options);
+  const returned = new Set<string>();
+  return {
+    async retrieve(types, signal) {
+      signal.throwIfAborted();
+      const next = messages.find((message) => !returned.has(String(message.id)) && (types.length === 0 || types.includes(messageTypeOf(message))));
+      if (next) returned.add(String(next.id));
+      return { messages: next ? [next] : [], exchange: undefined, meta: undefined };
+    },
+    async acknowledge(id, signal) {
+      signal.throwIfAborted();
+      messages = messages.filter((message) => message.id !== id);
+      return { exchange: undefined, meta: undefined };
+    },
+  };
+}

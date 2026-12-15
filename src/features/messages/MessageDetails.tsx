@@ -13,16 +13,21 @@ import { MessageProcess } from "./MessageProcess";
 import { extensionDefinitionOf, readDefinitionOf } from "@/rpp/dynamic/objectModel";
 import { OriginBadge } from "@/components/common/OriginBadge";
 import { usePresetSchema } from "../shared/presetSchema";
+import type { CachedMessage } from "@/application/messages/messageCache";
+import { ExchangeRecords } from "@/features/exchanges/OperationExchanges";
 
 /** Everything the server sent of a message, by the fields of its type; what this client does not know is shown as received. */
 export function MessageDetails({
   message,
   pending,
   onAcknowledge,
+  cached,
 }: {
   message: Message;
   pending: boolean;
   onAcknowledge(id: string): void;
+  /** The copy a bulk read kept, with the exchanges that carried it. */
+  cached?: CachedMessage;
 }) {
   const view = viewOf(message);
   const processView = processViewOf(view.process);
@@ -41,6 +46,12 @@ export function MessageDetails({
         <OriginBadge compact member={false} origin={extensionDefinitionOf(query.data?.document, view.type)} />
         {synthetic && <Badge tone="warning">{t("messages.synthetic.example")}</Badge>}
       </header>
+
+      {cached?.acknowledgedAt !== undefined && (
+        <Callout tone="info" title={t("messages.bulk.acknowledgedTitle")}>
+          {t("messages.bulk.acknowledgedDescription")} <Timestamp value={cached.acknowledgedAt} />
+        </Callout>
+      )}
 
       {!view.known &&
         (described ? (
@@ -84,6 +95,7 @@ export function MessageDetails({
 
       {processView && <MessageProcess process={processView} objectType={view.objectType} objectId={view.objectId} />}
 
+      {cached?.acknowledgedAt === undefined && (
       <div className="flex flex-col gap-2">
         <ConfirmAction
           trigger={t("messages.action.acknowledge")}
@@ -97,6 +109,9 @@ export function MessageDetails({
             : t("messages.confirm.acknowledgeDescription")}
         </ConfirmAction>
       </div>
+      )}
+
+      {cached && <ExchangeRecords records={cached.exchanges} />}
 
       <JsonView label={t("messages.details.rawMessage", { id: view.id })} value={message} />
     </article>

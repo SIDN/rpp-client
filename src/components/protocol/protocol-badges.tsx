@@ -1,14 +1,29 @@
 import { parseResultCode } from "@/rpp/core/status/resultCodes";
 import { describeStatus, type StatusType } from "@/rpp/core/status/statuses";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
 import { RPP_ERROR_TYPE } from "@/rpp/errors/problem";
 import type { RppProblem } from "@/rpp/errors/problem";
 import type { ParsedResultCode } from "@/rpp/core/status/resultCodes";
 
 /** An RPP result code as received, with what core §18 says it means. The raw code is always shown. */
-export function ResultCodeChip({ code, className }: { code: string; className?: string }) {
+export function ResultCodeChip({ code, className, errorType, nonStandard = false }: { code: string; className?: string; errorType?: string; nonStandard?: boolean }) {
   const parsed = parseResultCode(code);
+  if (nonStandard) {
+    const title = t("protocol.resultCode.nonStandardTitle", { type: errorType || "?" });
+    return (
+      <Badge tone="info" dot tabIndex={0} className={cn("group/code relative cursor-help", className)}>
+        <code className="font-medium">{code === "" ? t("protocol.resultCode.none") : code}</code>
+        <span
+          role="tooltip"
+          className="pointer-events-none absolute top-full left-0 z-50 mt-1 hidden w-max max-w-72 rounded-md border bg-surface px-2 py-1 text-xs font-normal whitespace-normal text-surface-foreground shadow-md group-hover/code:block group-focus/code:block"
+        >
+          {title}
+        </span>
+      </Badge>
+    );
+  }
   const tone = !parsed.wellFormed ? "warning" : parsed.outcome === "success" ? "success" : "danger";
   return (
     <Badge tone={tone} dot className={className} title={parsed.description}>
@@ -30,11 +45,7 @@ export function ProblemErrorType({ type }: { type: string }) {
 
 export function ProblemResultCode({ type, code }: { type: string; code: string }) {
   if (type === RPP_ERROR_TYPE) return <ResultCodeChip code={code} />;
-  return (
-    <Badge tone="info" dot>
-      <code className="font-medium">{code === "" ? t("protocol.resultCode.none") : code}</code>
-    </Badge>
-  );
+  return <ResultCodeChip code={code} nonStandard errorType={type} />;
 }
 
 export function ProblemResultCodes({ resultCode, problem }: { resultCode: ParsedResultCode | undefined; problem: RppProblem | undefined }) {

@@ -172,3 +172,19 @@ describe("failures as errors", () => {
     expect(toFailure(rpp)).toBe(rpp.failure);
   });
 });
+
+describe("non-standard error entries", () => {
+  it("keeps the code as text, 4 digits or numeric, and flags the entry", () => {
+    const problem = parseRppProblem({
+      type: "urn:ietf:params:rpp:error",
+      title: "t",
+      errors: [
+        { type: "urn:nl:sidn:rpp:error", result: "0710", reason: "a" },
+        { type: "urn:nl:sidn:rpp:error", result: 7010, reason: "b" },
+        { type: "urn:ietf:params:rpp:error", result: "02303", reason: "c" },
+      ],
+    });
+    expect(problem?.errors.map((e) => [e.result.raw, e.nonStandard])).toEqual([["0710", true], ["7010", true], ["02303", false]]);
+    expect(problem?.warnings).toEqual([]);
+  });
+});

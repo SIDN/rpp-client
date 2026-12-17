@@ -61,17 +61,21 @@ function ErrorRow({ entry }: { entry: ErrorEntry }) {
       <div className="flex flex-col gap-3 px-4 pt-1 pb-4 text-sm sm:pl-[calc(6rem+1.75rem)]">
         {problem?.detail && <p>{problem.detail}</p>}
         {problem && problem.errors.length > 0 && (
-          <ul className="flex flex-col gap-1.5">
+          <ul className="grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1.5">
             {problem.errors.map((error, index) => (
-              <li key={index} className="flex flex-wrap items-center gap-2">
-                <ProblemErrorType type={error.type} />
-                <ProblemResultCode type={error.type} code={error.result.raw} />
-                <span>{error.reason || error.result.description}</span>
-                {error.paths.map((path) => (
-                  <code key={path} className="text-xs text-sidebar-muted">
-                    {path}
-                  </code>
-                ))}
+              <li key={index} className="col-span-2 grid grid-cols-subgrid items-baseline">
+                <span className="flex flex-wrap items-center gap-1 justify-self-start">
+                  <ProblemErrorType type={error.type} />
+                  <ProblemResultCode type={error.type} code={error.result.raw} />
+                </span>
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span>{error.reason || (error.nonStandard ? "" : error.result.description)}</span>
+                  {error.paths.map((path) => (
+                    <code key={path} className="text-xs text-sidebar-muted">
+                      {path}
+                    </code>
+                  ))}
+                </span>
               </li>
             ))}
           </ul>

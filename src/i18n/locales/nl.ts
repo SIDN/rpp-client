@@ -1942,6 +1942,7 @@ export const nl: Messages = {
   "protocol.progress.totalTime": "In totaal {time}",
   "protocol.progress.waitingForRegistry": "Wachten op het register",
   "protocol.resultCode.none": "geen code",
+  "protocol.resultCode.nonStandardTitle": "Niet-standaard foutcode, gedefinieerd door een extensie of registry: {type}",
   "protocol.status.notDefined": "niet gedefinieerd in het concept",
   "references.checked": "Overgenomen uit de drafts op main op {date}.",
   "references.count": "{shown} van {total} documenten.",

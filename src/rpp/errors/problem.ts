@@ -6,6 +6,8 @@ export const RPP_ERROR_TYPE = "urn:ietf:params:rpp:error";
 /** One entry of the `errors` list of a Problem Detail (core §9). */
 export interface RppProblemError {
   type: string;
+  /** True when `type` is not the RPP error URN: a registry-specific error whose code is not a core §18 code. */
+  nonStandard: boolean;
   result: ParsedResultCode;
   /** JSONPaths (RFC 9535) into the request. */
   paths: string[];
@@ -76,6 +78,7 @@ export function parseRppProblem(value: unknown): RppProblem | undefined {
       if (entry.paths !== undefined && !Array.isArray(entry.paths)) warnings.push(`errors/${index}/paths: expected an array`);
       errors.push({
         type,
+        nonStandard: isExtensionError,
         result: parseResultCode(rawResult ?? ""),
         paths: Array.isArray(entry.paths) ? entry.paths.filter((path): path is string => typeof path === "string") : [],
         reason: typeof entry.reason === "string" ? entry.reason : "",

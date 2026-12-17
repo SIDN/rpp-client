@@ -1942,6 +1942,7 @@ export const de: Messages = {
   "protocol.progress.totalTime": "Insgesamt {time}",
   "protocol.progress.waitingForRegistry": "Warten auf die Registry",
   "protocol.resultCode.none": "kein Code",
+  "protocol.resultCode.nonStandardTitle": "Nicht standardisierter Fehlercode, definiert von einer Erweiterung oder Registry: {type}",
   "protocol.status.notDefined": "im Entwurf nicht definiert",
   "references.checked": "Übernommen aus den Drafts auf main am {date}.",
   "references.count": "{shown} von {total} Dokumenten.",

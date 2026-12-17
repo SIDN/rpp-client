@@ -67,16 +67,16 @@ function Details({ failure }: { failure: RppFailure }): ReactNode {
     const errors = failure.problem?.errors ?? [];
     if (errors.length === 0) return null;
     return (
-      <ul className="mt-2 flex flex-col gap-2">
+      <ul className="mt-2 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-2">
         {errors.map((error, index) => (
-          <li key={index} className="flex flex-col gap-0.5">
-            <span className="flex flex-wrap items-center gap-2">
+          <li key={index} className="col-span-2 grid grid-cols-subgrid items-baseline">
+            <span className="flex flex-wrap items-center gap-1 justify-self-start">
               <ProblemErrorType type={error.type} />
               <ProblemResultCode type={error.type} code={error.result.raw} />
-              <span>{error.reason || error.result.description}</span>
             </span>
+            <span>{error.reason || (error.nonStandard ? "" : error.result.description)}</span>
             {error.paths.length > 0 && (
-              <span className="text-xs">
+              <span className="col-start-2 text-xs">
                 {t("protocol.failure.at")} {error.paths.map((path) => <code key={path} className="mr-2">{path}</code>)}
               </span>
             )}

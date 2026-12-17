@@ -49,6 +49,12 @@ describe("protocol badges", () => {
     expect(screen.getByText("Object does not exist")).toBeInTheDocument();
   });
 
+  it("marks a registry-specific code as non-standard, with its numeric value", () => {
+    render(<ResultCodeChip code="7010" nonStandard errorType="urn:nl:sidn:rpp:error" />);
+    expect(screen.getByText("7010")).toBeInTheDocument();
+    expect(screen.getByRole("tooltip", { hidden: true })).toHaveTextContent("urn:nl:sidn:rpp:error");
+  });
+
   it("flags a malformed or empty result code", () => {
     render(
       <>

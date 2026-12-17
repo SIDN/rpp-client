@@ -33,16 +33,6 @@ export function ResultCodeChip({ code, className, errorType, nonStandard = false
   );
 }
 
-export function ProblemErrorType({ type }: { type: string }) {
-  const standard = type === RPP_ERROR_TYPE;
-  return (
-    <span className="inline-flex min-w-0 flex-wrap items-center gap-1">
-      <Badge tone={standard ? "neutral" : "info"}>{t(standard ? "protocol.failure.standardError" : "protocol.failure.extensionError")}</Badge>
-      <code className="break-all text-xs">{type || t("protocol.failure.unknownErrorType")}</code>
-    </span>
-  );
-}
-
 export function ProblemResultCode({ type, code }: { type: string; code: string }) {
   if (type === RPP_ERROR_TYPE) return <ResultCodeChip code={code} />;
   return <ResultCodeChip code={code} nonStandard errorType={type} />;
@@ -57,12 +47,9 @@ export function ProblemResultCodes({ resultCode, problem }: { resultCode: Parsed
   for (const error of problem?.errors ?? []) add(error.type, error.result.raw);
   if (codes.length === 0) return null;
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1">
+    <span className="inline-flex flex-wrap items-center gap-2">
       {codes.map(({ type, code }) => (
-        <span key={JSON.stringify([type, code])} className="inline-flex flex-wrap items-center gap-1">
-          <ProblemErrorType type={type} />
-          <ProblemResultCode type={type} code={code} />
-        </span>
+        <ProblemResultCode key={JSON.stringify([type, code])} type={type} code={code} />
       ))}
     </span>
   );

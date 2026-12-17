@@ -96,11 +96,6 @@ describe("error console", () => {
     fireEvent.click(toggle);
 
     const history = within(screen.getByRole("region", { name: "Error console" }));
-    expect(history.getAllByText("RPP error")).toHaveLength(2);
-    expect(history.getAllByText("Extension error")).toHaveLength(4);
-    expect(history.getAllByText("urn:ietf:params:rpp:error")).toHaveLength(2);
-    expect(history.getAllByText("urn:nl:sidn:rpp:error")).toHaveLength(2);
-    expect(history.getAllByText("https://example.test/problems/registry-policy")).toHaveLength(2);
     expect(history.getAllByText("7010")).toHaveLength(2);
     expect(history.getAllByText("POLICY-7")).toHaveLength(2);
   });

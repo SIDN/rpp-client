@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Callout } from "@/components/ui/callout";
 import { ExchangeLinks } from "@/components/protocol/ExchangeLinks";
-import { ProblemErrorType, ProblemResultCode, ProblemResultCodes } from "@/components/protocol/protocol-badges";
+import { ProblemResultCode, ProblemResultCodes } from "@/components/protocol/protocol-badges";
 import type { RppFailure } from "@/rpp/errors/RppError";
 import { t } from "@/i18n";
 
@@ -47,11 +47,12 @@ function Reference({ failure, exchangeIds }: { failure: RppFailure; exchangeIds:
   const resultCode = "resultCode" in failure ? failure.resultCode : undefined;
   const correlation = "correlation" in failure ? failure.correlation : undefined;
   const problem = "problem" in failure ? failure.problem : undefined;
-  const hasResultCodes = Boolean(resultCode?.raw || problem?.errors.some((error) => error.result.raw));
+  const listed = (failure.kind === "rpp-protocol" || failure.kind === "authentication" || failure.kind === "authorization") && (problem?.errors.length ?? 0) > 0;
+  const hasResultCodes = !listed && Boolean(resultCode?.raw || problem?.errors.some((error) => error.result.raw));
   if (exchangeIds.length === 0 && !hasResultCodes && !correlation?.serverTransactionId) return null;
   return (
     <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-      <ProblemResultCodes resultCode={resultCode} problem={problem} />
+      {!listed && <ProblemResultCodes resultCode={resultCode} problem={problem} />}
       {correlation?.serverTransactionId && (
         <span>
           RPP-Svtrid <code>{correlation.serverTransactionId}</code>
@@ -70,9 +71,8 @@ function Details({ failure }: { failure: RppFailure }): ReactNode {
       <ul className="mt-2 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-2">
         {errors.map((error, index) => (
           <li key={index} className="col-span-2 grid grid-cols-subgrid items-baseline">
-            <span className="flex flex-wrap items-center gap-1 justify-self-start">
-              <ProblemErrorType type={error.type} />
-              <ProblemResultCode type={error.type} code={error.result.raw} />
+            <span className="justify-self-start">
+                            <ProblemResultCode type={error.type} code={error.result.raw} />
             </span>
             <span>{error.reason || (error.nonStandard ? "" : error.result.description)}</span>
             {error.paths.length > 0 && (

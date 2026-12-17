@@ -42,12 +42,10 @@ describe("FailureView", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getAllByText("RPP error")).toHaveLength(2);
-    expect(screen.getAllByText("Extension error")).toHaveLength(4);
-    expect(screen.getAllByText("urn:nl:sidn:rpp:error")).toHaveLength(2);
-    expect(screen.getAllByText("https://example.test/problems/registry-policy")).toHaveLength(2);
-    expect(screen.getAllByText("7010")).toHaveLength(2);
-    expect(screen.getAllByText("POLICY-7")).toHaveLength(2);
-    expect(screen.getAllByText("02303")).toHaveLength(2);
+    expect(screen.queryByText("RPP error")).not.toBeInTheDocument();
+    expect(screen.queryByText("Extension error")).not.toBeInTheDocument();
+    expect(screen.getAllByText("7010")).toHaveLength(1);
+    expect(screen.getAllByText("POLICY-7")).toHaveLength(1);
+    expect(screen.getAllByText("02303")).toHaveLength(1);
   });
 });
